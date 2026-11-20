@@ -1,0 +1,60 @@
+/**
+ * @file Datei.cpp
+ * @brief Komponente: Laufzeitbibliothek – Dateioperationen.
+ *
+ * Verantwortung:
+ *   Umsetzung von REQ-SYN-06 (Beispiel 26):
+ *     „Emma.txt notiert sich: ...“ / „schreibt sich auf: ...“ → Anhängen
+ *     „Emma.txt wird mit: ... überschrieben“                  → Überschreiben
+ *     „Flurina liest Emma.txt und merkt sich was drinnen steht“ → Lesen
+ *   Alles UTF-8, beim Schreiben mit automatischem Zeilenumbruch.
+ *
+ * Rolle in der Pipeline:
+ *   Laufzeitgegenstück der DateiOperation-Knoten.
+ */
+
+// ---------------------------------------------------------------------------
+// Geplante Typen und Schnittstellen
+// ---------------------------------------------------------------------------
+//
+// Funktionen:
+//   - deu_datei_anhaengen(Dateiname, Text, Fehlerort)
+//   - deu_datei_schreiben(Dateiname, Text, Fehlerort)
+//   - deu_datei_lesen(Dateiname, Fehlerort) → Text (gesamter Inhalt)
+//
+// Dateiname: nullterminierter UTF-8-Text aus dem FILE_TOKEN (z. B.
+// „Emma.txt“), relativ zum Arbeitsverzeichnis des laufenden Programms
+// (vorläufig, F-024).
+//
+// ---------------------------------------------------------------------------
+// Algorithmen / Ablauf
+// ---------------------------------------------------------------------------
+//
+//   - Jede Operation öffnet und schließt die Datei selbst (wie im
+//     Python-Äquivalent mit „with open“); kein Dateizustand zwischen
+//     Anweisungen.
+//   - Schreiben: Bytes des Textes + „\n“ (immer LF, auch unter Windows –
+//     vorläufig, F-067). Binärmodus, damit keine Umwandlung erfolgt.
+//   - Lesen: ganze Datei in einen Text; Zeilenumbrüche bleiben enthalten.
+//   - Windows: Dateinamen von UTF-8 nach UTF-16 umwandeln und die
+//     Wide-API verwenden, sonst scheitern Umlaute im Namen.
+//   - Es werden KEINE Erfolgsmeldungen ausgegeben (anders als das
+//     C++-Äquivalent von Beispiel 26, siehe F-064).
+//
+// ---------------------------------------------------------------------------
+// Randfälle und Fehlerbedingungen (F-067)
+// ---------------------------------------------------------------------------
+//
+//   - Datei existiert nicht (Lesen), keine Berechtigung, Verzeichnis statt
+//     Datei, Platte voll: vorläufig Laufzeitfehler mit Fehlerort und
+//     Programmabbruch.
+//   - Gelesene Datei ist kein gültiges UTF-8: vorläufig Laufzeitfehler
+//     (Alternative: Bytes unverändert übernehmen).
+//   - Leere Datei → leerer Text.
+//   - Sehr große Dateien: Größe vorab ermitteln, sonst schrittweise lesen.
+//
+// ---------------------------------------------------------------------------
+// Abhängigkeiten von offenen Fragen
+// ---------------------------------------------------------------------------
+//
+//   F-024 (Pfade), F-067 (Fehlerverhalten, Zeilenumbruch), F-070.

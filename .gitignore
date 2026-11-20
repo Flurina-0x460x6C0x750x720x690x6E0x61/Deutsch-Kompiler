@@ -1,0 +1,45 @@
+# Build-Verzeichnisse
+/build/
+/build-*/
+/cmake-build-*/
+/out/
+
+# CMake-Artefakte (falls versehentlich im Quellbaum konfiguriert)
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+CMakeUserPresets.json
+cmake_install.cmake
+install_manifest.txt
+CTestTestfile.cmake
+Testing/
+compile_commands.json
+Makefile
+*.ninja
+.ninja_deps
+.ninja_log
+
+# Objektdateien, Bibliotheken, Programme
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dll
+*.dylib
+*.exe
+*.out
+
+# Zwischenausgaben des Kompilers (LLVM-IR, Bitcode, Assembler)
+*.ll
+*.bc
+*.s
+
+# Editoren und Werkzeuge
+.vscode/
+.idea/
+*.swp
+*~
+.cache/
+.clangd/
