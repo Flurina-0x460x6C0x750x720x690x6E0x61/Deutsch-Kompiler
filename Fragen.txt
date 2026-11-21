@@ -54,6 +54,12 @@ Vorschläge:
       erleichtern Tests erheblich (siehe Teststrategie).
 Betrifft:   treiber/Kommandozeile, treiber/Treiber, codegen/Werkzeugkette
 
+Antwort:Da ich hauptsächlich Linux verwende, will ich es zuerst nur auf Linux laufbar haben und Windows vorerst ignorieren. Ich hab es schon aus der Spezifikation.md angepasst.
+Das Programm sollte per default so heißen wie das Hauptprogramm.deu, nur ohne der Endung. Der Kompiler sollte in der Version 1.0.0 keine Bibliotheken generieren, sondern nur ein einzelnes Programm.
+Das heißt im Beispiel `deutsch Hauptprogramm.deu Multiplikation.deu` sollte das entgültige Programm einfach nur `Hauptprogramm` heißen.
+Das Ziel sollte per Default der Ordner sein, in dem der Kompiler aufgerufen wird. Man sollte den Ausgabeordner mit `--Ziel` oder `-z` festlegen können. Man sollte den Namen vom Endprogramm mit `--Name` oder mit `-n` ändern können.
+
+
 --------------------------------------------------------------------------------
 F-002  Schreibweise und Verhalten der Optionen --hilfe / --Version
 --------------------------------------------------------------------------------
@@ -71,6 +77,32 @@ Vorschläge:
   (c) Versionsausgabe z. B. `deutsch <Kompiler-Version> (Sprachstandard
       <Version>)`, siehe auch F-012.
 Betrifft:   treiber/Kommandozeile
+
+Antwort:
+Bei `deutsch --hilfe` sollte `Hilfe` groß geschrieben werden müssen (genau so wie Version großgeschrieben werden muss), was ich in Spezifikationen.md jedoch schon angepasst habe.
+Bei `deutsch --Hilfe`, `deutsch -h` oder falschen/fehlenden Argumentationen sollte folgendes ausgegeben werden:
+`
+Kompellierung:
+deutsch <Hauptprogramm.deu> [<Bibliothek1.deu> ... <BibliothekN.deu>]
+         [--Ziel, -z <Zielordner>]
+         [--Name, -n <Name>]
+
+Das Programm und die Bibliothek müssen eine in UTF-8 codierte Textdatei sein.
+
+Hilfeabfrage:
+deutsch --Hilfe
+
+deutsch -h
+
+
+Versionsabfrage:
+deutsch --Version
+
+deutsch -v
+`
+
+Bei `--Version` und `-v` sollte nur die Versionsnummer zurückgegeben werden, in der Form `x.x.x`.
+
 
 --------------------------------------------------------------------------------
 F-003  Abbildung Modulname → Datei, Verhältnis Kommandozeile ↔ Import
@@ -96,6 +128,18 @@ Vorschläge:
       → Bequemer, aber Build-Ergebnis hängt vom Dateisystem ab.
 Betrifft:   module/Modulaufloesung, treiber/Treiber
 
+Antwort:
+- Ich hab mich bei der Einbindung von Modulen an Python orientiert, wo die Dateien auch auf `.py` enden, jedoch diese Endung beim Import nicht mit angegeben wird. Das gleiche sollte auch hier angewendet werden.
+- Die Bibliotheken, die im Hauptprogramm eingebunden werden sollten, müssen über die Kommandozeile angegeben werden, wobei dort die Reihenfolge dieser nicht relevant ist.
+- Wenn eine eingebundene Bibliothek nicht übergeben wird, sollte es erst einmal eine Warnung geben, dass ein Modul in Zeile <Zeilennummer> nicht übergeben wurde. Wenn jedoch nun Funktionen von diesem nicht übergebenen Modul verwendet wird, sollte der Kompiliervorgang abgebrochen werden, und eine Fehlermeldung geben, die in diese Richtung geht:
+`
+Die Bibliothek <Bibliothekname> in Zeile <Zeilenname> wurde für die Kompilierung nicht übergeben, und kann dadurch nicht gefunden werden.
+In Zeile <Zeilennummer> wird die Funktion <Funktionsname> von diesem Modul verwendet.
+`
+Wenn eine Bibliothek übergeben wird, die nicht eingebunden wird, sollte es nur einen Hinweis geben, dass diesee Bibliothek nicht verwendet wird, aber der Kompiler sollte so tun, als ob diese Bibliothek nicht übergeben wurde.
+- Das Hauptprogramm sollte immer die erste Datei sein. Auch hier hab ich mich auch wieder von Python inspirieren lassen, wo man eine eingebundene Bibliothek auch als Hauptprogramm verwenden kann.
+- Diesen Punkt beantworte ich bei F-008.
+
 --------------------------------------------------------------------------------
 F-004  Zyklische und doppelte Modulabhängigkeiten
 --------------------------------------------------------------------------------
@@ -111,6 +155,17 @@ Vorschläge:
       gegenseitig genutzt werden.
       → Deutlich komplexer (Initialisierungsreihenfolge, F-006).
 Betrifft:   module/Abhaengigkeitsgraph, diagnose/Meldungskatalog
+
+Antwort:
+Hier würde ich unter der Haube das Prinzip von C und C++ verwenden, wo mit
+```
+#ifndef __<Bibliothekenname>_H<PP bei C++>__
+#define __<Bibliothekenname>_H<PP bei C++>__
+...
+#endif
+```
+verhindert wird, dass mehrere Deklarationen von der gleichen Funktion von der gleichen Bibliothek im Programm umherschwiren.
+Da ich die (hypothetischen) Nutzer von dieser Programmiersprache damit nicht nerve, würde ich das den Kompiler erledigen lassen, und es für die Nutzer unsichtbar machen.
 
 --------------------------------------------------------------------------------
 F-005  Namensräume und Sichtbarkeit zwischen Modulen
@@ -137,6 +192,22 @@ Vorschläge:
         Kopplung und erschwert separate Kompilierung.
 Betrifft:   semantik/Symboltabelle, semantik/Namensaufloesung,
             codegen/Namensmangling
+
+Antwort:
+- Funktionen sollten nicht in den globalen Namensraum importiert werden, sondern über <Bibliotheksname>.<Funktionsname>. Ich hab es schon in Spezifikationen.md angepasst.
+- Es sollten nur die Namen der Funktionen und Strukturen eingebunden, und die Variablen nicht. Es sollte jedoch so wie in Python alles ausgeführt werden, was keine Funktions- oder Strukturdefinittion ist und nicht nach `Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.` steht, egal wo es festgelegt wurde. Sonst sollte nur das ausgeführt werden, was im Hauptprogramm angewiesen wird.
+- Wenn eine Funktion oder eine Struktur über eine Bibliothek eingebunden wird, werden Namenskollisionen über <Bibliothekenname>.<Funktions- Strukturname> und einer Variable im Hauptprogramm verhindert, falls die Funktion/Struktur gleich wie die Variable heißen sollte. Wenn jedoch zwei Module gleich heißen, die ins gleiche Programm aufgenommen werden sollten, dann sollte der Kompiler die Bibliothek nehmen, die diesem mit diesem Namen übergeben wurde. Wenn bei der Übergabe zwei Bibliotheken mit dem gleichen Namen übergeben wurde, sollte der Kompiler sagen, dass diese doppelt übergeben wurde, und diese als eine behandeln, wobei die erste Bibliothek als 'die richtige' angesehen wird, sofern diese existiert. Falls jedoch zwei Bibliotheken mit dem gleichen Namen, aber mit zwei unterschiedlichen Pfaden übergeben wurde, sollte der Kompiler abbrechen, und sagen, dass dieser die Namen nicht auflösen kann, falls wo eine dieser Bibliotheken eingebunden werden sollte. Der Kompiler sollte die Überprüfung der Einbindung jedoch überspringen, und gleich diese Fehlermeldung ausgeben.
+- Ja, Imports sind transitiv, aber dann sollte auf folgendes geachtet werden:
+Wenn Bibliothek B von Bibliothek A importiert wird, und dann das Hauptprogramm, welches A einbindet, muss eine Funktion, die das Hauptprogramm von B nutzen will, wie folgt aufrufen: 
+```
+A.B.<Funktionsname, die in B definiert und deklariert wurde>
+```
+anstatt wie folgt, wenn B direkt vom Hauptprogramm aufgefurfen wird, und dann das Hauptprogramm diese Funktion verwenden will, wenn B direkt im Hauptprogramm importiert werden würde:
+```
+B.<Funktionsname, die in B definiert und deklariert wurde>
+```
+Wenn jedoch eine Funktion oder Struktur nach dem Marker `Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.` definiert und deklariert wird, wird diese nicht an das Programm/Bibliothek weiter gereicht, die die Bibliothek aufruft, wo diese nach diesem Marker definiert und deklariert wurde. Dieser Code wird dann auch nicht kompiliert, wodurch es beim Reverse Engeneering nicht auftaucht.
+- Es gibt eine qualifizierte Schreibweise bei Funktionsaufrufe von Bibliotheken und bei der Verwendung von Strukturen von Bibliotheken, und die wird mit einem Punkt ohne Whitespace dahinter. Auf Strukturen gehe ich in den späteren Antworten ein.
 
 --------------------------------------------------------------------------------
 F-006  Ausführung von Top-Level-Code in Bibliotheken, Initialisierungsreihenfolge
@@ -165,6 +236,13 @@ Vorschläge:
 Betrifft:   semantik/SemantischeAnalyse, codegen/LlvmIrGenerator
             (Erzeugung von main und Modul-Initialisierern), module/*
 
+Antwort:
+- Im `Beispiel 24` existiert in `Multiplikation.deu` kein 'Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.', der Code von der Bibliothek sollte jedoch trotzdem nicht ausgeführt werden, da das Ausführen meiner Meinung nach unintuitiv wäre. Der Marker ist nur als Hilfe gedacht, damit man psychologisch sieht, was ausgeführt wird. Ich hab es im Beispiel 24 angepasst.
+- Das `Beispiel 25` verhält sich dadurch genau so wie es im Python-Äquivalent steht.
+- Der Marker sollte keine Pflicht sein, genauso wie es in Python keine Pflicht ist.
+- Da der Marker optional ist, dürfen nach diesem auch Funktionsdefinitionen und Strukturdefinitionen existieren. Diese werden jedoch dann nicht weiter gegeben, falls der Code zu einer Bibliothek wird.
+- Die Ausführung der Befehle richtet sich danach, welche Datei als erstes dem Kompiler, und somit als Hauptprogramm, übergeben wurde. Wenn in diesem Beispiel Multiplikation.deu als erstes übergeben wird, wird `Paul übergibt Flurina die Zahlen 2 und 3 und merkt sich die Zahl/das Ergebnis/etc, welches Flurina zurückgibt.` und `Emma übergibt Flurina die Zahlen 2 und 3 und merkt sich die Zahl/das Ergebnis/etc, welches Flurina zurückgibt.` sollte beim kompilieren ignoriert werden.
+
 --------------------------------------------------------------------------------
 F-007  Separate Kompilierung vs. Gesamtprogramm-Übersetzung
 --------------------------------------------------------------------------------
@@ -183,6 +261,11 @@ Vorschläge:
   (b) Separate Kompilierung mit Schnittstellendateien.
       → Deutlich aufwendiger (Schnittstellenformat, Versionierung).
 Betrifft:   treiber/Treiber, codegen/*, module/*
+
+Antwort:
+Was hier gemeint ist, ist dass beim folgenden Aufruf:
+`deutsch <Hauptprogramm> <Bibliothek 1> <Bibliothek 2>`
+dass zuerst vom Hauptprogramm geschaut wird, welche Bibliotheken dort eingebunden wurden, und welche Funktionen dort verwendet werden. Dann wird das gleiche mit der Bibliothek 1 gemacht und dann mit Bibliothek 2, bis man bei der letzten angekommen ist. Danach sollte alles in eine einzelne Datei geschrieben werden, wo bei den Funktionsaufrufe nur ein Jupmbefehl mit den Befehlen steht, die benötigt werden, dass die benötigten Werte in die richtigen Variablen geschrieben werden, faslls notwendig, und dann sollte es in eine einzelne Binärdatei kompiliert werden. Ich hab mich da etwas blöd ausgetrückt.
 
 --------------------------------------------------------------------------------
 F-008  Dateiprüfung: Lücken in der Pre-Flight-Pipeline
@@ -211,6 +294,18 @@ Vorschläge:
   (b) Alle Meldungen um den Dateinamen ergänzen (siehe F-010).
 Betrifft:   quelle/Dateipruefung, diagnose/Meldungskatalog
 
+Antwort:
+- Wenn eine Datei nicht in UTF-8 codiert ist, sollte der Kompiler sich ordnungsgemäß beenden (also auch alle Dateien schließen), aber davor noch eine Meldung ausgeben, dass eine Datei (mit Dateiname) veruscht worden ist zu kompilieren, diese aber nicht in UTF-8 codiert war.
+- Es sollte zuerst die Binärprüfung durchgeführt werden, und dann die UTF-8 Prüfung. UTF-16/UTF-32/etc sollten als `falsche Codierung` aufgenommen werden.
+- `.DEU` und `.Deu` sollten valide Endungen sein. Dateien ohne Endung sollten die gleiche Prüfung wie die Dateien mit einer abweichenden Endung.
+- Bei einer nicht existierenden Datei sollte ein Fehler in die Richtung `Datei existiert nicht` geworfen werden, sofern auf diese durch eine Einbindung zugegriffen wird, ohne Zugriff durch eine Einbindung, sollte einfach eine Warnung einer nicht existierenden Datei ausgegeben werden.
+Eine unlesbare Datei sollte schon bei der Prüfung von `Ist es eine Datei, die ich akzeptiere?` hinausgeworfen werden.
+Bei einem Verzeichnis sollte der Kompiler wie bei einer nicht existierenden Datei reagieren.
+Bei einer leeren Datei sollte der Kompiler erst dann sagen, dass er mit dieser nichts anfangen kann, wenn auf eine Funktion/eine Struktur verweisen sollte, die in der Bibliothek existieren sollte, aber da diese leer ist, nicht existiert. Dieses Fehlverhalten, sollte immer passieren, wenn der Fall vorkommt, dass auf eine Funktion/Struktur zugegriffen werden sollte, die nicht existiert.
+- UTF-8-BOM sollte akzeptiert werden, und erst danach anfangen mit dem eigentlichen Arbeiten.
+- Da liegst du mit deiner Vermutung richtig. Diese sollte zwar in UTF-8 geöffnet werden (so wie es im Python Code klar zu sehen ist), aber es sollte keine Prüfung erfolgen.
+- Da übernehme ich deinen Vorschlag für die Fehlermeldung.
+
 --------------------------------------------------------------------------------
 F-009  Erkennung von „<Erkannte Codierung>“ und „<Erkannter Dateityp Header>“
 --------------------------------------------------------------------------------
@@ -230,6 +325,9 @@ Vorschläge:
   (b) libmagic/uchardet verwenden.
       → Genauer, aber zusätzliche Abhängigkeit, Windows-Portierung schwerer.
 Betrifft:   quelle/Dateipruefung
+
+Antwort:
+Ich würde da gar nicht so sehr zwischen den einzelnen Dateitypen unterscheiden. Ich würde sagen, dass bis zu dem Punkt geschaut wird, wo normalerweise die Magic Bytes stehen. Falls bis dort hin keine Hinweise darauf zeigen, dass es kein Programmcode ist, welcher in UTF-8 codiert ist, dann sollte der Kompiler sauber abbrechen.
 
 --------------------------------------------------------------------------------
 F-010  Format von Fehlermeldungen, Abbruchverhalten, Exit-Codes
@@ -257,6 +355,11 @@ Vorschläge:
   (b) Texte exakt wie spezifiziert, Position nur wo gefordert.
 Betrifft:   diagnose/*, parser/Parser (Fehlererholung), treiber/Treiber
 
+Antwort:
+Beim Format der Fehlermeldungen und Warnhinweise stimme ich dir zu. Auch bei der Ausgabe von den Fehlern nehme ich deinen Vorschlag an. Der Vorschlag mit der Fehlersammlung ist auch eine gute Idee, da es das Debuggen einfacher macht.
+Bei den Fehlermeldungen würde ich noch etwas erweitern. Ich bin zwar dafür, dass wir 0 für Erfolg und 1 für Kompilierfehler nehmen, jedoch würde ich die restlichen Fehler in Blöcke gruppieren, wo die Fehlerfamilien gruppiert werden. Zum Beispiel 'leere Datei' gehört zur selben Familie wie 'nicht existierende Datei'. Da würde ich die Fehlercodeblöcke realistisch dimensionieren. Diese sollten mit `#define FEHLERCODENAME <Fehlercode>` gesammelt in einer Datei haben, damit man einen Ort hat, wo man sehen kann, welche Fehler auftreten können. Bei den Fehlercodes im Programm würde ich ins positive gehen, und bei den Fehlercodes bei den Tests, würde ich ins negative gehen. Die Fehlercodes sollten in eigene Header Dateien, wobei die Header Datei für die Fehlercodes für die Tests sollte im Ordner Tests sein und die Header Datei für die Fehlercodes für das Programm im Root Verzeichnis vom Projekt.
+Ich würde bei den Fehlermeldungen zwar die in den Spezifikationen vorgegebenen Texte als Grundlage nehmen, aber für jede Zuweisung von Werten oder aktionen wie 'reden' oder 'flüstern', würde ich es um 5 Synonyme erweitern. Diese Synonyme sollten in einer Datei festgehalten werden, was diese machen.
+
 --------------------------------------------------------------------------------
 F-011  Zählweise von Spalten und Zeilen
 --------------------------------------------------------------------------------
@@ -271,6 +374,9 @@ Vorschläge:
       → Entspricht der Darstellung in den meisten Editoren (außer Tab).
 Betrifft:   quelle/Quelldatei, quelle/Quellposition, diagnose/*
 
+Antwort:
+Ich würde bei deinem Vorschlag nur den Tab auf den Wert setzen, den die meisten Texteditoren als Standard umgesetzt haben.
+
 --------------------------------------------------------------------------------
 F-012  Versionsnummern von Spezifikation, Sprachstandard und Kompiler
 --------------------------------------------------------------------------------
@@ -283,6 +389,9 @@ Vorschläge:
   (a) Start mit 0.1.0 für Kompiler und Sprachstandard; bis 1.0.0 gelten
       Breaking Changes als erlaubt; keine Versionsangabe im Quelltext.
 Betrifft:   treiber/Version, CMakeLists.txt (Projektversion)
+
+Antwort:
+Der Kompiler sollte mit 0.1.0 starten, und wenn dieser fertig ist, werde ich drei Programme schreiben, die, wenn sie erfolgreich und richtig kompileiren, den Kompiler auf 1.0.0 heben, da ich dann weiß, dass der Kompiler einen, für den normalen Programmieralltag in den unteren HTL Klassen, theoretisch funktionalen würde.
 
 
 ################################################################################
@@ -309,6 +418,10 @@ Vorschläge:
       NFC-Normalisierung.
       → Allgemeiner, benötigt aber Unicode-Tabellen im Kompiler.
 Betrifft:   lexer/Lexer, quelle/Utf8
+
+Antwort:
+Ich hatte das doppelte a-z wohl ausversehen doppelt geschrieben und das ẞ hab ich anscheinend übersehen. Ich hab es schon angepasst. Die anderen Buchstaben sind für diesen Kompiler irrelevant, da diese in der Deutschen Sprache praktisch gar nicht vorkommen, wodurch ich diese nicht aufgenommen.
+Ich würde deinen Vorschlag b nehmen.
 
 --------------------------------------------------------------------------------
 F-014  Großgeschriebene Schlüsselwörter widersprechen REQ-LEX-01
@@ -349,6 +462,11 @@ Vorschläge:
         (Vorläufige Architekturentscheidung, siehe lexer/Token.hpp.)
 Betrifft:   lexer/*, parser/*, lexer/Wortschatz
 
+Antwort:
+Ich würde sagen, dass geschaut wird, wie viele Wörter vor dem Zuweisungsverb steht. Wenn mehr als ein Wort davor steht, sollte der erste Buchstabe vom Satz in einen Kleinbuchstaben umgewandelt werden, da es sich dann um einen Satzanfang handelt, und diesen schreibt man im Deutschen nun mal groß. Wenn dieser nicht groß geschrieben wird, sollte der Kompiler eine Warnung ausgeben, dass der erste Buchstabe vom Satzanfang nicht groß geschrieben wurde, weil es im Deutschen ein Fehler wäre, aber für den Kompiler irrelevant ist.
+Wenn ein Feld in einer Struktur einen Namen wie z. B. `Alter` bekommen hat, dann sollte `Alter` auf das Feld `Alter` zeigen, sonst sollte das Wort `Alter` auf den Wert von einer Zahl zeigen. Wenn man mit `Alter` auf den Wert einer Variable zeigen will, die ein Text, Buchstabe oder Struktur ist, sollte der Kompiler eine Fehlermeldung ausgeben und dne Kompiliervorgang abbrechen. Bei Worten wie `Wert` sollte jeder Typ ausgegeben werden können. Bei Wörter wie `Name` sollte nur auf den Wert von einem Text zeigen. Da würde ich auch jeweils 5 Wörter aufnehmen, die beides können, und diese sollten dann auch in der gleichen Datei sein, wie die mit den Synonymen.
+Keine Wörter von dieser Datei sollte als Bezeichner für eine Variable zulässig sein.
+
 --------------------------------------------------------------------------------
 F-015  Bezeichner, die mit Grammatikwörtern übereinstimmen
 --------------------------------------------------------------------------------
@@ -366,6 +484,9 @@ Vorschläge:
       Pronomen + Feldname, wenn der Feldname KEIN value_noun ist.
       → Beispiel 30 könnte dann nicht auf `Alter` zugreifen.
 Betrifft:   semantik/Pronomenaufloesung, semantik/Namensaufloesung
+
+Antwort:
+Wenn ich deine Frage jetzt richtig verstehe, dann müsste ich diese zusammen mit der vorherigen Frage schon beantwortet haben. Falls nicht, hänge bitte eine weitere Frage an diese Datei an.
 
 --------------------------------------------------------------------------------
 F-016  Pronomen: „wie Whitespace“ vs. Bestandteil der Grammatik
@@ -397,6 +518,9 @@ Vorschläge:
       → Strenger; widerspricht dem „Whitespace“-Gedanken von REQ-LEX-02.
 Betrifft:   lexer/Lexer, parser/Parser, semantik/Pronomenaufloesung
 
+Antwort:
+Der Vorschlag a trifft das was ich mir vorgestellt hab, aber nicht richtig formuliert hatte.
+
 --------------------------------------------------------------------------------
 F-017  Bezug von Pronomen und Attributzugriff („ihr Tank“)
 --------------------------------------------------------------------------------
@@ -420,6 +544,11 @@ Vorschläge:
   (b) Wie spezifiziert, aber mit Warnung bei Zeiger-Fallback.
 Betrifft:   semantik/Pronomenaufloesung, parser/Parser
 
+Antwort:
+- Wenn das Pronomen für den Kompelierforgang in betracht gezogen wird, sollte es sich auf das Subjekt vom Satz beziehen.
+- Es sollte kein Zeiger im Klassischen Sinne sein, sondern wie vorhin gesagt, sich auf die Struktur beziehen.
+- Bei dem Beispiel `Flurina sagt ihren Tank.` und Flurina ein Int ist, dann wird der Wert von Flurina ausgegeben. Wenn Flurina jedoch ein Feld namens `Tank` besitzt, dann sollte das ausgegeben werden, was dort drinnen steht. In einem solchen Fall sollte es für den Kompiler komplett egal sein, welches Wort statt `Tank` steht, weil es ein `entweder es ist ein Feld von der Variable`, oder ein `es ist die ganze Variable gemeint` Situation ist.
+
 --------------------------------------------------------------------------------
 F-018  Komma als Dezimaltrenner kollidiert mit Listen- und Satzkomma
 --------------------------------------------------------------------------------
@@ -439,6 +568,9 @@ Vorschläge:
       → Kollidiert mit REQ-LEX-04 nur, wenn kein Whitespace folgt; möglich,
         aber zwei Schreibweisen für dieselbe Sache.
 Betrifft:   lexer/Lexer
+
+Antwort:
+Es stimmt deine Vermutung a. Ich hatte mich zwischendurch dazu umentschieden vom klassischen Programmiererpunkt als Dezimalkomma zum deutschen Komma umzusteigen, hatte es aber dann nicht sauber ausgebessert. Wenn es jedoch der Fall sein sollte, dass jemand `1,2,4, 5` schreiben sollte, weil diese Person die Leerzeichen vergessen hatte oder diese aus irgendeinem Grund nicht registriert wurden, sollte in der Liste `1,24 und 5` stehen.
 
 --------------------------------------------------------------------------------
 F-019  Zahlenliterale: Wertebereich, Vorzeichen, Zahlwörter
@@ -463,6 +595,9 @@ Vorschläge:
   (b) Nur Ziffern erlauben, Beispiel 21 anpassen.
 Betrifft:   lexer/Lexer, lexer/Wortschatz, semantik/Typ, codegen/*
 
+Antwort:
+Ich würde sagen, dass ich für Zahlen (Sowohl Ganzzahlen, als auch Fließkommazahlen) von Beginn an 256bit reserviere, einfach desshalb, da ich diesen Kompiler für Linguistik begeisterte Programmierer und programmierer Affine Linguistiker, und nicht für Produktivsysteme, wo Geschwindigkeit an erster stelle steht. Die Ungenauigkeiten, die ich selbst in 1.0.0 haben werde, will ich mit Linguistikern und anderen Informatikern im Laufe der Zeit ausmerzen.
+
 --------------------------------------------------------------------------------
 F-020  String-Literale: Escape-Sequenzen, Zeilenumbrüche, Anführungszeichen
 --------------------------------------------------------------------------------
@@ -485,6 +620,13 @@ Vorschläge:
       → Erfordert Klärung, ob Blockinhalt beim Sub-Parsing erneut
         unescaped wird.
 Betrifft:   lexer/Lexer, parser/Parser (Sub-Parser)
+
+Antwort:
+- Es sollten sowohl die einfachen als auch die doppelten Anführungsstriche gelten.
+- Wenn man das einfache Anführungszeichen will, sollte die best Practice sein, die andere Anführungsstriche zu nehmen, aber es sollte auch zum Escapen gehen.
+- Die anderen Anführungsstriche sollten auch erlaubt sein.
+- Wenn ein Anführungszeichen nicht geschlossen wird, sollte ein Fehler an der Position des ersten sein, und sagen, dass dieses nicht geschlossen wirde.
+- mehrzeilige Strings sollten erlaubt sein.
 
 --------------------------------------------------------------------------------
 F-021  Doppelte Anführungszeichen: Block oder String?
@@ -517,6 +659,10 @@ Vorschläge:
       → Spracherweiterung (MINOR).
 Betrifft:   lexer/Lexer, parser/Parser (Sub-Parser)
 
+Antwort:
+Die Unterscheidung zwischen Block und Strings bin ich bei deinem Vorschlag a, wobei ich da die Zuweisungsverben noch hinzunehmen wollen würde, die Anführungsstriche als String einordnen.
+Bei der verschachtelten Schleifen oder Abfragen in Abfragen oder Abfragen in Schleifen, würde ich die Option von verschiedenen Anführungsstrichen nehmen, also die "...", die '...', die ´...´, die `...`, die „...“ und die »...«. Falls jemand mehr als 6 Layer tief gehen will, muss diese Person entweder warten bis eine Idee aufkommt, falls diese aufkommt, und die in einem späteren Release kommt, oder eine eigene Idee einbringen.
+
 --------------------------------------------------------------------------------
 F-022  Einfache Anführungszeichen innerhalb eines Funktionskörpers
 --------------------------------------------------------------------------------
@@ -534,6 +680,10 @@ Vorschläge:
       → Fragile Heuristik (z. B. `'Emma' und` würde funktionieren,
         `'Emma'.` nicht).
 Betrifft:   lexer/Lexer, parser/Parser
+
+Antwort:
+Ich hab einmal die Codebeispiele auf doppelte Anführungsstriche ausgebessert. Es sollten jedoch auch folgende Anführungsstriche für Verzweigungen und Schleifen erlaubt sein:
+"...", ´...´, `...`, „...“ und »...«
 
 --------------------------------------------------------------------------------
 F-023  Mehrwortphrasen und Phrasen mit eingebetteten Satzzeichen
@@ -560,6 +710,9 @@ Vorschläge:
       die Zahlen ... stehen“).
 Betrifft:   lexer/Lexer, parser/Phrasenabgleich
 
+Antwort:
+Ich würde sagen, dass es eine Kombination aus beiden deiner Vorschläge sein sollte. Also es sollte eine Phrasenabgleich sein, wo „... eine Liste. Auf der Liste ...“ eine Phrase ist, aber auch „eine Liste, auf der die Zahlen ... stehen“ eine valide Phrase ist. Als einziges Whitespace wovon beliebig viele drinnen sthen dürfen, ist die newline. Bei Tabolatoren innerhalb eines Satzes, als auch mehrere Leerzeichen in einem Satz, sollte als Fehler wahrgenommen werden. Immerhin wäre das für einen Deutschen Text in einem Buch auch irgendwie falsch.
+
 --------------------------------------------------------------------------------
 F-024  Dateinamen-Token (FILE_TOKEN)
 --------------------------------------------------------------------------------
@@ -578,6 +731,11 @@ Vorschläge:
       Zusammenhang mit Variablen; Erweiterung später.
 Betrifft:   lexer/Lexer, codegen/*, laufzeit/Datei
 
+Antwort:
+Dein Vorschlag ist ein sehr guter. Ich würde diesen jedoch nur um zwei Sachen erweitern:
+1) Es muss eine Dateiendung geben, welcher mit einem Punkt getrennt ist, aber die genaue Endung ist egal.
+2) Ein Leerzeichen im Namen und/oder Pfad muss mit `\` escaped werden.
+
 --------------------------------------------------------------------------------
 F-025  Kommentare
 --------------------------------------------------------------------------------
@@ -590,6 +748,14 @@ Vorschläge:
   (b) Natürlichsprachlich, z. B. `Anmerkung: ... .`
       → Passt zum Sprachstil, erfordert aber Terminator-Regeln.
 Betrifft:   lexer/Lexer
+
+Antwort:
+Ich würde den Weg mit der Anmerkung gehen, wobei ich da zwischen mehrzeiliger Anmerkung und einzeiliger Anmerkung unterscheiden würde:
+mehrzeilig: Anmerkung: "
+...
+"
+einzeilig: Anmerkung: 
+Bei der mehrzeiligen Anmerkung sollte mit den Anführungsstrichen das gleiche gelten wie bei der Funktion.
 
 --------------------------------------------------------------------------------
 F-026  Statement-Terminator: Sonderfälle
@@ -609,6 +775,9 @@ Vorschläge:
   (a) Fehlender Punkt am Dateiende → Warnung, wird toleriert; `!`/`?`
       nicht erlaubt; leere Blöcke → Warnung.
 Betrifft:   lexer/Lexer, parser/Parser
+
+Antwort:
+Dein Vorschlag ist gut, den akzeptiere ich als solchen im Kompiler. Ich hatte es im Beispiel 26 den Punkt vergessen und hatte ihn hinzugefügt.
 
 --------------------------------------------------------------------------------
 F-027  Synonyme, Alternativen-Notation „/“ und „etc“ in Beispielen
@@ -638,6 +807,9 @@ Vorschläge:
       wächst.
 Betrifft:   lexer/Wortschatz, parser/Parser
 
+Antwort:
+Der Schrägstrich bedeutet eine alternative Möglichkeit das gleiche zu erreichen. Das heißt es ist nicht `wird eingebunden/aufgerufen` gemeint sondern `wird eingebunden` | `wird aufgerufen`. Das muss in der EBNF noch angepasst werden. Ich will am Anfang bei jeder Option mit Alternativen insgesammt 5 Alternativen für die gleiche Operation haben. Könntest du da diese bitte ausarbeiten und dann in einer eigenen Datei dokumentieren? Am besten in die gleiche wie die anderen Optionen schon Dokumentiert sind.
+
 --------------------------------------------------------------------------------
 F-028  Deklination, Kasus, Genus, Plural
 --------------------------------------------------------------------------------
@@ -658,6 +830,9 @@ Vorschläge:
       späterer Version.
       → Python-Äquivalent von Beispiel 30 weicht dann im Feldnamen ab.
 Betrifft:   lexer/Wortschatz, parser/Parser, semantik/*
+
+Antwort:
+Dein Vorschlag klingt für die erste Version sinnvoll. Die nehme ich so auf. Desshalb hab ich jetzt auch Beispiel 30 angepasst.
 
 
 ################################################################################
@@ -689,6 +864,9 @@ Vorschläge:
       ableitbar sind.
       → Großer Umfang (Bedingungen mit und/oder/sonst/gleich).
 Betrifft:   alle Komponenten, insbesondere parser/*, Integrationstests
+
+Antwort:
+Ich würde dich bitten die EBNF anzupassen/zu erweitern. Ich will, dass diese Beispiele in der Version 1.0.0 funktionieren.
 
 --------------------------------------------------------------------------------
 F-030  Bedingungen in Beispiel 35–39 fehlen in der Grammatik
@@ -725,6 +903,9 @@ Vorschläge:
       Erweiterungen.
 Betrifft:   parser/Parser, ast/Ast, semantik/Typpruefung, codegen/*
 
+Antwort:
+-||-
+
 --------------------------------------------------------------------------------
 F-031  Einzeilige Wenn-Anweisung ist zu eng definiert
 --------------------------------------------------------------------------------
@@ -739,6 +920,9 @@ Vorschläge:
       Pronomen als Subjekt erlaubt (bezieht sich auf das Subjekt der
       Bedingung, F-017).
 Betrifft:   parser/Parser, semantik/Pronomenaufloesung
+
+Antwort:
+Es sollten alle `io_statement`s bzw. alle `single_loop_action`s erlaubt sein, es sollte jedoch sollte es kein 'sonst' ohne 'falls' geben. Ich würde auch deinen Vorschlag einbringen.
 
 --------------------------------------------------------------------------------
 F-032  Vergleichsoperatoren und Semantik von „kleiner“
@@ -763,6 +947,13 @@ Vorschläge:
       → Inkonsistenz bleibt, muss dokumentiert werden.
 Betrifft:   semantik/Typpruefung, codegen/LlvmIrGenerator
 
+Antwort:
+- = hab ich in zum Beispiel `Beispiel 37` mit `gleich` aufgezeigt.
+- ≥ und ≤ sollten mit `größer gleich` bzw. `kleiner gleich` umgesetzt werden.
+- „älter“, „schwerer“, „jünger“, „leichter“ haben in den frühen Versionen nur die Einschränkung, dass es nur für Zahlen (Ganzzahlen und Fließkommazahlen) funktioniert.
+- Bei Strings sollte anfangs nur die Option geben, auf gleich zu prüfen.
+- Wenn eine Ganzzahl mit einer Gleitkommazahl verglichen wird, sollte die Ganzzahl in eine Gleitkommazahl umgewandelt werden.
+
 --------------------------------------------------------------------------------
 F-033  Mehrere Anweisungen in einem Satz („... und ...“)
 --------------------------------------------------------------------------------
@@ -778,6 +969,9 @@ Vorschläge:
   (b) Nicht erlaubt; Beispiele 35/36 anpassen.
 Betrifft:   parser/Parser
 
+Antwort:
+Es sollte erlaubt sein. Kannst du das bitte auch in der EBNF erweitern?
+
 --------------------------------------------------------------------------------
 F-034  „besitzt den Wert“ als Zuweisung
 --------------------------------------------------------------------------------
@@ -788,6 +982,9 @@ Vorschläge:
   (a) „besitzt den Wert“ als Synonym zu „hat den Wert“ aufnehmen.
   (b) Beispiel 39 korrigieren.
 Betrifft:   parser/Parser, lexer/Wortschatz
+
+Antwort:
+Es ist wie im Vorschlag a von dir gemeint.
 
 --------------------------------------------------------------------------------
 F-035  Mehrdeutige Anweisungsanfänge, Art der Grammatik
@@ -820,6 +1017,9 @@ Vorschläge:
       (Vorläufige Architekturentscheidung, siehe parser/Parser.hpp.)
 Betrifft:   parser/*
 
+Antwort:
+Ich würde deinen Vorschlag umgesetzt haben.
+
 --------------------------------------------------------------------------------
 F-036  Unquotierte Werte: Bezeichner oder String?
 --------------------------------------------------------------------------------
@@ -847,6 +1047,11 @@ Vorschläge:
       → Strenger und vorhersagbarer.
 Betrifft:   parser/Parser, semantik/Namensaufloesung
 
+Antwort:
+- Bei Beispiel 3 wollte ich, dass der Variable Paul den String "Paul" bekommt, und hatte es übersehen, dass ich da einen Fehler gemacht hab. Ich hab diesen in Spezifikationen.md ausgebessert. Die Beispiele sind unabhängig voneinander.
+- Ich hab es nun in doppelte Anführungszeichen gesetzt, so dass Strings als solches übergeben werden.
+- Wenn Zeichen als Variable verwendet werden sollte, so wie in Beispiel 28, dann sollten einfache Anführungszeichen verwendet werden. Wenn strings verwendet werden, dann sollten doppelte Anführungszeichen verwendet werden. Ich hab es um das Beispiel 40 erweitert, was es veranschaulichen sollte.
+
 --------------------------------------------------------------------------------
 F-037  Unterschied zwischen „heißt“ und „ist“
 --------------------------------------------------------------------------------
@@ -859,6 +1064,10 @@ Vorschläge:
   (b) „heißt“ erzwingt `str` (Zahl → Dezimaldarstellung).
       → Widerspricht Beispiel 2.
 Betrifft:   semantik/Typpruefung
+
+Antwort:
+Die Zuordnung sollte je nach Kontext passieren. Wenn `heißt` im Kontext eines Strings passiert, sollte die Variable ein String sein, in Kombination mit einer Gleitkommazahl sollte die Variable eine Gleitkommazahl sein, und bei einer Ganzzahl eine Ganzzahl.
+Das muss in der EBNF noch erweitert werden.
 
 --------------------------------------------------------------------------------
 F-038  Erlaubte Anweisungen in Funktionskörpern und Blöcken
@@ -878,6 +1087,9 @@ Vorschläge:
   (b) Strikt wie EBNF.
       → Funktionen sehr eingeschränkt.
 Betrifft:   parser/Parser, semantik/SemantischeAnalyse
+
+Antwort:
+Ich hab den Kompiler wie im Vorschlag a geplant, also muss die EBNF wie in den anderen Beispielen angepasst werden.
 
 --------------------------------------------------------------------------------
 F-039  Ein-/Ausgabe-Anweisungen: Varianten und Unterschiede
@@ -900,6 +1112,9 @@ Vorschläge:
       `sagt "<Text>"` wird als Ausgabe eines String-Literals aufgenommen;
       Inversion nach „dann“ wird akzeptiert.
 Betrifft:   parser/Parser, codegen/*
+
+Antwort:
+Das Ziel von meiner Programmiersprache ist wie du es Vorgeschlagen hast.
 
 --------------------------------------------------------------------------------
 F-040  Strukturdefinition vs. Arraydefinition; Feldtypen
@@ -924,6 +1139,14 @@ Vorschläge:
       Standardtyp `str`.
 Betrifft:   parser/Parser, semantik/Typpruefung, semantik/Symboltabelle
 
+Antwort:
+In den Beispielen 28-30 sollte das grammatische Geschlecht keinen Unterschied machen, und der Kompiler sollte bei der Zuweisung der Felder nur die folgenden Schlüsselworte schauen: <Name der Struktur> <Verb, welches eine Zuweisung signalisiert>, <das nächste großgeschriebenes Wort>.
+Die Zuweisung der Typen der einzelnen Felder sollte der Kompiler bei der ersten Zuweisung zu den Feldern entscheiden. Dann sollte per Backtracking diese festgelegt werden. Wenn keine Typenzuweisung möglich ist, dann sollte der Standardtyp ein string sein. Jeder Typ sollte innerhalb der eigenen Bibliothek zugeordnet werden. Wenn zum Beispiel eine Struktur in Bibliothek 1 erstellt wird, aber nicht zugeordnet, aber dann das Hauptprogramm einem Feld dieser Struktur eine Zahl zuordnen will, dann sollte diese Zahl zu einem String gecastet werden, da das Feld durch die nichtfestlegung in Bibliothek 1 automatisch als string festgelegt wurde.
+Der Kompiler sollte die Typen dann automatisch die Werte laut der folgenden Auflistung zuordnen:
+Buchstabe: ''
+String: ""
+Int: 0
+Double: 0,0
 
 ################################################################################
 #  D  TYPSYSTEM, SEMANTIK UND LAUFZEITVERHALTEN
@@ -952,6 +1175,11 @@ Vorschläge:
       Konvertierung ist statisch bekannt).
 Betrifft:   semantik/Typ, semantik/Typpruefung
 
+Antwort:
+Dein Vorschlag ist das, wie ich es auch machen würde. Wenn der Benutzer/die Benutzerin jedoch bei der Aufforderung eine Zahl einzugeben (Flurina fragt nach einer Zahl/einem Alter/einem Gewicht/etc.) einen Buchstaben/einen Text eingibt, sollte dieser nach der Umwandlungsregel umgewandelt werden.
+Bei double zu int sollte gerundet werden, damit es nahe an der Alltagssprache ist.
+Bei String → Double, sollte der String zuerst in einen int umgewandelt werden, und dieser dann in einen double.
+
 --------------------------------------------------------------------------------
 F-042  String → Zahl: UTF-8-Bytes oder Codepoints?
 --------------------------------------------------------------------------------
@@ -965,6 +1193,9 @@ Problem:    REQ-SYN-02 fordert die Summe der vorzeichenlosen UTF-8-Bytes.
 Vorschläge:
   (a) REQ-SYN-02 ist maßgeblich (Bytes); Beispiel 34 korrigieren.
 Betrifft:   semantik/Typpruefung, semantik/Konstantenfaltung, laufzeit
+
+Antwort:
+Es wird werden die UTF-8 Werte zusammengezählt, wodurch ich das Beispiel 34 angepasst hab.
 
 --------------------------------------------------------------------------------
 F-043  Division: Ganzzahldivision, Division durch Null, Ergebnistyp
@@ -983,6 +1214,9 @@ Vorschläge:
   (b) int/int = Ganzzahldivision (Rundung zur Null).
       → Beispiel 14 wäre falsch.
 Betrifft:   semantik/Typpruefung, codegen/*, laufzeit/Fehler
+
+Antwort:
+Wenn Ganzzahl/Ganzzahl gerechnet wird, sollte prinzipiell ein double herauskommen. Wenn das Ergebnis direkt ausgegeben wird, sollte die Gleitkommazahl ausgegeben werden, und wenn es in einen int gespeichert wird, sollte alles nach dem Komma abgtrennt werden. Ich hab das Beispiel 14 glatt gezogen, so das es Einheitlich mit dieser Anforderung ist.
 
 --------------------------------------------------------------------------------
 F-044  Rechenanweisungen: Operanden, Reihenfolge, Ergebnisvariable
@@ -1004,6 +1238,9 @@ Vorschläge:
       „und sagt das Ergebnis“ = Ausgabe des Subjekts.
 Betrifft:   parser/Parser, semantik/Typpruefung
 
+Antwort:
+Der Vorschlag klingt gut.
+
 --------------------------------------------------------------------------------
 F-045  Einheiten (km, Jahre, kilo, €) und „alt“
 --------------------------------------------------------------------------------
@@ -1024,6 +1261,9 @@ Vorschläge:
   (b) Einheiten als Typ-Annotation mit Kompatibilitätsprüfung (Warnung).
 Betrifft:   lexer/Lexer, semantik/Typ, semantik/Typpruefung
 
+Antwort:
+Ich hab den Kompiler wie in deinem Vorschlag a angedacht, hatte es aber dann nicht richtig dokumentiert.
+
 --------------------------------------------------------------------------------
 F-046  Bedeutung der value_nouns (Wert, Alter, Namen, Reichweite, ...)
 --------------------------------------------------------------------------------
@@ -1040,6 +1280,9 @@ Vorschläge:
   (a) Dekorativ außer bei Strukturen (F-015) und Eingaben (Typwahl, F-066);
       optionale Warnung bei offensichtlichem Widerspruch (`Namen` bei int).
 Betrifft:   semantik/Pronomenaufloesung, semantik/Typpruefung
+
+Antwort:
+Ich hab es schon bei F-014 beantwortet.
 
 --------------------------------------------------------------------------------
 F-047  Gültigkeitsbereiche (Scopes)
@@ -1066,6 +1309,9 @@ Vorschläge:
 Betrifft:   semantik/Symboltabelle, semantik/Namensaufloesung,
             semantik/Referenzanalyse
 
+Antwort:
+Strukturen und Funktionen sollten wie in diesem Dokument beantwortet behandelt werden. Variablen sollten dann zusätzlich noch nur innerhalb von Funktionen, Schleifen und Verzweigungen gültig sein, in denen diese definiert wurden.
+
 --------------------------------------------------------------------------------
 F-048  Implizite Deklaration durch Verwendung
 --------------------------------------------------------------------------------
@@ -1083,6 +1329,10 @@ Vorschläge:
       unbekannte Variable → Fehler. Bei Beispiel 27 wird nur Flurina
       erzeugt; Lisa ist nur „Sprecher“ (oder: beide erhalten die Liste?).
 Betrifft:   semantik/Namensaufloesung
+
+Antwort:
+Ich finde deinen Vorschlag gut, jedoch würde ich beim Beispiel 27 sowohl Lisa als auch Flurina erzeugen lassen.
+Bei deinem Beispiel mit "'X sagt seinen Wert.` mit unbekanntem X" sollte es, wie du gesagt hast, zu einem Fehler kommen.
 
 --------------------------------------------------------------------------------
 F-049  Funktionsnamensraum und Rolle des Subjekts im Funktionskörper
@@ -1104,6 +1354,9 @@ Vorschläge:
       (Fehler). Im Funktionskörper muss das Subjekt der Funktionsname
       sein, außer bei Zuweisungen an lokale Variablen.
 Betrifft:   semantik/Symboltabelle, semantik/Namensaufloesung
+
+Antwort:
+Ich mag deinen Vorschlag. Der sollte eingebaut werden.
 
 --------------------------------------------------------------------------------
 F-050  Parameter- und Rückgabetypen, Überladung
@@ -1131,6 +1384,14 @@ Vorschläge:
       → Beispiel 14-artige Rechnungen in Funktionen ungenau.
 Betrifft:   semantik/Typpruefung, semantik/Symboltabelle, codegen/Namensmangling
 
+Antwort:
+Die Typen in einer Funktion sollten gleich ermittelt und festgelegt werden wie bei Variablen innerhalb vom Code.
+Dadurch darf es keine Funktion mehrfach geben, die gleich heißt und die gleiche Anzahl von Parametern hat, jedoch nur der Typ unterschiedlich sein sollte.
+Der Rückgabetyp sollte das sein, was als Ergebnis von der Funktion herauskommt.
+Die Funktion sollte nur einen Rückgabewert besitzen, und wenn man mehrere Werte zurückgeben will, muss man es über eine Struktur machen.
+Eine Funktion ohne einer `nimmt`-Deklaration besitzt, wie du richtig angenommen hast, 0 Parameter.
+Wenn in der Bibliothek `A` eine Funktion `Flurina` heißt, und im Hauptprogramm eine andere Funktion gleich heißt und die gleichen Parameter nimmt, aber was anderes macht, dann sollte es zu keinem Komflikt kommen, da die Funktion in der Bibliothek `A` ja über A.Flurina aufgerufen wird.
+
 --------------------------------------------------------------------------------
 F-051  Funktionsaufrufe: Arität, Rekursion, Vorwärtsreferenzen
 --------------------------------------------------------------------------------
@@ -1153,6 +1414,13 @@ Vorschläge:
       Rekursion erlaubt, sobald Aufrufe im Körper erlaubt sind; verworfener
       Rückgabewert ohne Warnung.
 Betrifft:   parser/Parser, semantik/Namensaufloesung, semantik/Typpruefung
+
+Antwort:
+Eine Funktion sollte mehrere Parameter übernehmen können. Wenn man den Parametern Namen gegeben hatte, kann man den einzelnen Parametern den gewünschten Wert mit '<Funktionsname>.<Parametername> direkt übergeben.
+Sonst sollten die Werte nach Reihenfolge der Typen von den Werte zugeordnet werden.
+Wenn zum Beispiel die Typen die folgende Reihenfolge besitzen: `int, int, double, string, int, string`, und die Parameter Typen wie folgt übergeben werden: `int, int, int, double, string, string`, dann sollte der erste int der Übergabe dem ersten int von den Parametern übergeben werden, der zweite int von den Werten dem zweiten int von den Parametern, der dritte int von den Werten dem dritten int der Parameter, der double dem double, der erste string von den Werten dem ersten string von den Parametern und der zweite sting von den Werten dem zweiten string der Parameter.
+Ein Aufruf ohne Zuweisung sollte wie in in den meisten anderen Programmiersprachen erlaubt sein, egal ob ein Rückgabewert existiert oder nicht. Falls jedoch ein Funktionsaufruf von einer Funktion ohne Rückgabewert in eine Variable geschrieben werden, dann sollte es zu einer Fehlermeldung kommen.
+Es sollte alles als Parameter akzeptiert werden, sofern alles zuvor deklariert und definiert wurde. Also wenn man eine struktur vor der Funktion deklariert hatte, kann man diese als Parameter verwenden, wenn diese jedoch erst danach deklariert wurde, sollte die Funktion diese Struktur nicht kennen, und als Fehler ansehen.
 
 --------------------------------------------------------------------------------
 F-052  Implizite Ergebniswerte („das Ergebnis“, „das Produkt“)
@@ -1178,6 +1446,13 @@ Vorschläge:
       Aufrufs mit „merkt sich“ ist das Subjekt.
 Betrifft:   semantik/Typpruefung, semantik/Namensaufloesung, codegen/*
 
+Antwort:
+Ich nehme deinen Vorschlag an, mit der Änderung, dass `das Ergebnis` eine Summe ist, falls nichts genaueres definiert wurde und keinen Fehler wirft.
+Zu den Fragen, die ich etwas genauer haben will:
+`zählt ... zusammen` heißt, dass alle Variablen summiert werden, die zwischen zählt und zusammen stehen.
+Bei den Beispielen 23 und 24 liegst du richtig.
+Das Ergebnis ist nur dann außerhalb verwendbar, wenn es zurückgegeben wurde, und dann einer Variable zugeordnet wurde.
+
 --------------------------------------------------------------------------------
 F-053  Strukturen: Initialisierung, Standardwerte, Feldzugriff
 --------------------------------------------------------------------------------
@@ -1200,6 +1475,13 @@ Vorschläge:
       nur über Pronomen; keine Verschachtelung in Version 1.
 Betrifft:   semantik/*, codegen/LlvmIrGenerator
 
+Antwort:
+Dein Vorschlag klingt gut. Ich würde jedoch erweitern, dass das Feld `Name`, falls es angegeben wurde, per Default den Namen der Variable annimmt.
+Bei unbekannten Feldern/doppelt initialisierten Feldern sollte es zu einem Fehler kommen.
+Es kann über `<Name der Variable des Types der Struktur im Genitiv> + <Name vom Feld>` oder über `<Name vom Feld> von <Name der Variable des Types der Struktur>` auf ein Feld zugegriffen werden.
+Beim Übergeben sollte eine tiefe Kopie erstellt werden. 
+Bei Währungen sollte es automatisch auf ein double konventiert werden. Das sollte über das Währungssymbol automatisch erkannt werden, selbst wenn kein Kommer angegeben wurde. Es sollte automatisch mit '1,0' multipliziert werden-
+
 --------------------------------------------------------------------------------
 F-054  Struktur-Fallback bei Einzelwertzuweisung
 --------------------------------------------------------------------------------
@@ -1216,6 +1498,9 @@ Vorschläge:
       Konvertierung; kein Feld → Fehler.
 Betrifft:   semantik/Typpruefung
 
+Antwort:
+Dein Vorschlag klingt gut.
+
 --------------------------------------------------------------------------------
 F-055  Semantik von „... hat sie in X umbenannt“
 --------------------------------------------------------------------------------
@@ -1229,6 +1514,9 @@ Vorschläge:
   (a) Bedeutung (2): `X hat sie in "Y" umbenannt` ≡ `X heißt "Y"` (nur für
       str-Variablen bzw. das Namensfeld einer Struktur).
 Betrifft:   parser/Parser, semantik/*
+
+Antwort:
+Dein Vorschlag ist sinnvoll. Ich würde es jedoch nur auf die erste String Variable ODER das Namensfeld (falls es nicht die erste String Variable ist) verwenden.
 
 --------------------------------------------------------------------------------
 F-056  Arrays (Felder): Dimensionen, Zielarray, Elementtyp, Zugriff
@@ -1261,6 +1549,10 @@ Vorschläge:
       Initialwert Leerzeichen bzw. 0.
 Betrifft:   parser/Parser, semantik/*, codegen/*, laufzeit/Feld
 
+Antwort:
+Ich würde den Namen des Arrays verpflichtend machen. Ich hab die Beispiele schon angepasst.
+Die Ausgabe von einzelnen Felder von Arrays sollte über `<Name vom Array> gibt <Zeile> und <Spalte> ausgeben/sagen/etc.` erfolgen. Das gleiche gilt auch für die Übergabe, nur mit den passenden Schlagwörtern.
+
 --------------------------------------------------------------------------------
 F-057  Listen: Erzeugung, Typen, Fehlerfälle
 --------------------------------------------------------------------------------
@@ -1287,6 +1579,13 @@ Vorschläge:
       Herausnehmen: erstes Vorkommen, nicht gefunden → still.
       Ausgabe: `[1; 2; 3]` oder `1, 2 und 3` (zu entscheiden).
 Betrifft:   semantik/*, codegen/*, laufzeit/Liste
+
+Antwort:
+Ich nehme deinen Vorschlag an, würde es aber etwas abändern.
+Der Typ von der Liste ist der Typ, den der Erste Wert hat.
+Die anderen Werte werden nach den festgehalten Regeln konvertiert.
+Wenn ein nicht existierender Wert aus der Liste genommen wird, sollte eine Warnung ausgegeben werden, dass es diesen nicht existiert.
+Eine leere Liste sollte funktionieren, so wie in Python eine leere Liste funktioniert, aber der Typ der Liste sollte automatisch zu einer Liste aus Strings festgelegt werden.
 
 --------------------------------------------------------------------------------
 F-058  Referenz- und Kopiersemantik (REQ-SYN-03)
@@ -1315,6 +1614,11 @@ Vorschläge:
       Anforderung genügt.
 Betrifft:   semantik/Referenzanalyse, codegen/*, laufzeit/Speicher
 
+Antwort:
+Ich würde eine tiefe Kopie bei `kopiert`/`übergibt`/`schenkt` und bei den Standardzuweisungen erzeugen.
+Bei `zeigt`/`teilt`/etc sollte eine Referenz erzeugt werden.
+Wenn eine Liste in einer Funktion definiert ist. Wenn dieser Funktion eine Liste übergeben wird, und die übergebene Liste eine Referenz ist, und die übergebene Liste eine Referenz auf die Liste innerhalb der Funktion ist, und dann die Liste innerhalb der Funktion geändert wird, und dann ändert sich ja auch die Liste außerhalb der Funktion. Wenn nun die Funktion endet, dann wird die Liste von innerhalb der Funktion auf die Liste von außerhalb der Liste eine tiefe Kopie erzeugt werden, und dann sollte die Liste von innerhalb der Liste über die Garbage Collection aufgeräumt werden. Dadurch wird keine Referenz künstlich am Leben erhalten werden.
+
 --------------------------------------------------------------------------------
 F-059  Speicherverwaltung: RAII oder Garbage Collection?
 --------------------------------------------------------------------------------
@@ -1329,6 +1633,9 @@ Vorschläge:
   (b) Einfacher Mark-and-Sweep-GC.
       → Mehr Laufzeitaufwand, nicht deterministisch.
 Betrifft:   laufzeit/Speicher, codegen/LlvmIrGenerator
+
+Antwort:
+Ich würde mich für den Garbage Collector entscheiden, da ich ja durch das zeigen von Listen die Angst habe, dass da potentiell was schief gehen kann bei der Referenzzählung. Ich will mir auch die Möglichkeit von Referenzen für andere Datentypen und Datenstrukturen offen halten.
 
 --------------------------------------------------------------------------------
 F-060  Schleifen: Zählvariable, Typen, Abbruch
@@ -1355,6 +1662,15 @@ Vorschläge:
       verändert wird.
 Betrifft:   parser/Parser, semantik/Typpruefung, codegen/*
 
+Antwort:
+- Beim double sollte es, wie du richtig vermutet hast, +1,0 sein. Bei `solange größer als ...` sollte logischer Weise - gerechnet werden.
+- Es sollte sowohl als Literal als auch als Bezeichner funktionieren.
+- ja es sollte dass statt das sein
+- Ja es sollte zu einer Warnung kommen.
+- Bei den Beispielen 43 und 44 ist es veranschaulicht wie ich es haben will.
+- Bei einer Endlosschleife sollte es zu einer Warnung kommen. Ich hab es beim Beispiel nur vergessen zum hinschreiben.
+- Bei den Schleifen sollte es eine do-while-Schleife sein, wenn das solange nach dem Schleifen Block steht, sonst sollte es eine normale while Schleife sein. Diese Entscheidung basiert darauf, da es sich daran orientiert, wo die Schleifenbedingung bei der while und do-while Schleife stehen. 
+
 --------------------------------------------------------------------------------
 F-061  Nachgestellte Bedingung („, wenn dies ...“)
 --------------------------------------------------------------------------------
@@ -1370,6 +1686,19 @@ Vorschläge:
       io_statements erlaubt; Bedingung wird in jedem Schleifendurchlauf
       neu geprüft.
 Betrifft:   parser/Parser, semantik/Pronomenaufloesung
+
+Antwort:
+Beim Beispiel 7 bezieht sich das `dies` auf den Wert vom Subjekt.
+Die nachgestellte Bedingung sollte bei allen Ausgaben gelten, ich hab diese nur nicht ausgearbeitet, da ich es übersehen habe.
+Bei
+`sagt ..., wenn dies ... ist solange, bis ...`
+ist
+
+`solange bis ...`
+eine Schleife um diese Bedingung, und einer Erhöhung am Ende der Schleife.
+
+`wenn dies ...`
+ist eine Bedingung vor der Ausgabe.
 
 --------------------------------------------------------------------------------
 F-062  Dialog-Interpolation (REQ-SEM-01)
@@ -1410,6 +1739,15 @@ Vorschläge:
       → Kein Wortlisten-Abgleich nötig, aber Zufallstreffer möglich.
 Betrifft:   semantik/DialogAnalyse, semantik/Konstantenfaltung
 
+Antwort:
+Der Parser sollte Anhand von Schlüsselwörtern erkennen, welche Rechenoperation gemeint ist, und bei `zuvor erfragten Rechenoperation` sollte durch Backtracking herausgefunden werden, welche genau gemeint ist, falls mehrere Rechenoperationen durchgeführt wurden.
+Ich würde sagen, dass die Werte von A und B nicht zur Kompilezeit bekannt gegeben müssen, sondern mit den Werten von einer Schleife, Berechechnung, Eingabe, etc. gearbeitet werden kann, aber die Variablen zur Kompilezeit schon bekannt sein müssen.
+Bei den Kommerzahlen sollten die ersten 70 signifikanten Stellen verwendet werden, wobei nachstehende nullen ignoriert werden sollten.
+Wenn eine Gleitkommazahl ausgegeben werden sollte, wir diese mit dem Komma zu einem String.
+B darf antworten, ohne gefragt zu werden.
+Es gilt immer „Frager op Gefragter“.
+Deine Vermutung mit der Ausgabe liegt richtig, und es sollte wie bei den anderen Typencastings gehandhabt werden.
+
 --------------------------------------------------------------------------------
 F-063  Zufallszahlen (REQ-SEM-03)
 --------------------------------------------------------------------------------
@@ -1442,6 +1780,11 @@ Vorschläge:
       `sagt eine zufällige Zahl` = Zuweisung + Ausgabe.
 Betrifft:   semantik/Konstantenfaltung, semantik/Typpruefung, laufzeit/Zufall
 
+Antwort:
+Die Tabelle für die Ganzzahlen liegt in `Mastertabelle_Ganzzahl.txt` und die Tabelle für die Gleitkommazahlen liegt in `Mastertabelle_Gleitkommazahl.txt`.
+Um Zeit beim Programmstart einzusparen, würde ich die Generierung der Zufallstabelle bei jedem Programmstart weglassen, und diese Generierung nur bei der Kompellierung einmal übernehmen. Die Zufallszahlen sollten dann in einem Array im Programm liegen, wo dann über den Index auf den Wert zugegriffen wird. Der Index sollte sich von der Systemzeit abgeleitet werden, und sollte vom Programm hergeleitet werden, und nicht vom Kompiler. Das bedeutet, dass jeder Programmstart das gleiche Zufallszahlarray besitzt, sofern das Programm nicht neu kompiliert wurde.
+Sonst ist dein Vorschlag das, was ich will.
+
 --------------------------------------------------------------------------------
 F-064  Ausgabeformat
 --------------------------------------------------------------------------------
@@ -1465,6 +1808,9 @@ Vorschläge:
       Konsole auf UTF-8 durch die Laufzeit.
 Betrifft:   laufzeit/Ausgabe, codegen/*
 
+Antwort:
+Dein Vorschlag klingt gut, den nehme ich.
+
 --------------------------------------------------------------------------------
 F-065  Groß-/Kleinschreibung der Ausgabe (REQ-SYN-04)
 --------------------------------------------------------------------------------
@@ -1480,6 +1826,9 @@ Vorschläge:
   (a) Nur Ausgabe; Unicode-korrekt für Latin-1-Supplement (ä/ö/ü/ß u. a.),
       ß → „SS“; locale-unabhängig.
 Betrifft:   laufzeit/Zeichenkette, quelle/Utf8 (Tabellen ggf. gemeinsam)
+
+Antwort:
+Ich stimme dir bei deinem Vorschlag zu, jedoch würde ich ß zum ẞ machen, einfach weil SS im Deutschen Sprachraum eine negative Notation besitzt.
 
 --------------------------------------------------------------------------------
 F-066  Eingabe („fragt nach ...“)
@@ -1503,6 +1852,9 @@ Vorschläge:
       → Einheitlich, aber Ausgabe ganzer Zahlen als „5,0“ (F-064).
 Betrifft:   semantik/Typpruefung, laufzeit/Eingabe
 
+Antwort:
+Die erste Zuweisung sollte den Typen festlegen, nicht der Name des Zuordnungsnomen.
+
 --------------------------------------------------------------------------------
 F-067  Dateioperationen: Fehlerfälle und Details
 --------------------------------------------------------------------------------
@@ -1524,6 +1876,9 @@ Vorschläge:
       Erweiterung (`notiert sich: <Bezeichner>`).
 Betrifft:   laufzeit/Datei, codegen/*
 
+Antwort:
+Ich würde deinen Vorschlag darum erweitern, dass Variablen in Strings gecastet werden, und dann in die Datei geschreiben werden.
+
 --------------------------------------------------------------------------------
 F-068  Bewegungsanweisungen („befördert“, „verliert“)
 --------------------------------------------------------------------------------
@@ -1543,6 +1898,10 @@ Vorschläge:
       dekorativ; „immer“ dekorativ; nur Zahlen erlaubt.
 Betrifft:   parser/Parser, semantik/Typpruefung
 
+Antwort:
+`befördert` heißt im Beispiel 9, dass sich der Wert der Variable um die Zahl nach `um` erhöht. Wenn eine Variable mit dem Typ String 'befördert' wird, dann wird einfach die Zahl an den String angehängt. Beim Double wird eine Ganzzahl in einen Double umgeändert und umgekehrt.
+Emma ist in diesem Beispiel gewollt ein int, da Emma in diesem Beispiel nur der Name der Variable ist, und genau so gut `Tastertur` heißen hätte können.
+
 --------------------------------------------------------------------------------
 F-069  Einstiegspunkt im Hauptprogramm
 --------------------------------------------------------------------------------
@@ -1556,6 +1915,9 @@ Vorschläge:
   (a) Phrase exakt (Whitespace beliebig), Exit-Code 0 bei normalem Ende,
       1 bei Laufzeitfehler; keine Programmargumente in Version 1.
 Betrifft:   parser/Parser, codegen/LlvmIrGenerator, laufzeit
+
+Antwort:
+Ich hatte diese Gedanken in deiner Frage F-006 schon niedergeschrieben, außer ich hab dich jetzt falsch verstanden.
 
 --------------------------------------------------------------------------------
 F-070  Laufzeitfehler: Format und Verhalten
@@ -1572,6 +1934,8 @@ Vorschläge:
       Laufzeitfunktionen.
 Betrifft:   laufzeit/Fehler, codegen/LlvmIrGenerator
 
+Antwort:
+Bei der Division durch 0 sollte vor Division auf eine Division durch 0 geprüft werden, und gegebenermaßen das Programm mit einem Fehlercode abbrechen. Ich hab die Beispiele schon angepasst und erweitert.
 
 ################################################################################
 #  E  ZIELPLATTFORM, WERKZEUGKETTE, DIAGNOSEN
@@ -1604,6 +1968,11 @@ Vorschläge:
       → Eigenständiger Kompiler, aber schwere Abhängigkeit.
 Betrifft:   codegen/*, laufzeit/*, CMakeLists.txt
 
+Antwort:
+Der Kompiler sollte ein standallone Produkt sein. Das heißt, wenn dieser kompiliert ist, sollte nichts anderes auf dem anderen Gerät installiert werden müssen. Der Kompiler darf jedoch die einzelnen Bibliotheken, die ausprogrammiert werden, als einzelne Objektdateien behalten, und sollte unter Linux den Linker `ld` als einziges externes Tool verwenden. Der Kompiler sollte unter Windows den Linker `MSVC-Linker` als einziges externe Abhängigkeit besitzen.
+Der Kompiler sollte die Programmiersprache ohne einen Zwischenschritt über einen andere Programmiersprache in ein ausführbares Programm kompilieren.
+Der Kompiler sollte ein Installationsskript haben, welches die Umgebungsvariablen so anpasst, dass der Kompiler mit `deutsch ...` aufgerufen werden kann.
+
 --------------------------------------------------------------------------------
 F-072  Vollständige Liste der Warnungen, Steuerung von Warnungen
 --------------------------------------------------------------------------------
@@ -1619,6 +1988,9 @@ Vorschläge:
       einer MINOR-Version.
 Betrifft:   diagnose/Meldungskatalog, treiber/Kommandozeile
 
+Antwort:
+Warnungen und Fehler sollten wie in diesem Dokument und in Spezifikationen.md behandelt werden, und in einer Datei namens `Fehlermeldungen.md` dokumentiert werden was welche Meldung bedeutet.
+
 --------------------------------------------------------------------------------
 F-073  Sprache der Kompiler- und Laufzeitmeldungen
 --------------------------------------------------------------------------------
@@ -1632,6 +2004,9 @@ Vorschläge:
       Meldungskatalog, damit spätere Übersetzung möglich bleibt.
 Betrifft:   diagnose/Meldungskatalog, laufzeit/Fehler
 
+Antwort:
+Wenn in den deutschsprachigen Fachkreisen im Alltag die internationalen Begriffe verwendet werden, dann sollten diese nicht eingedeutscht werden, sonst schon.
+
 --------------------------------------------------------------------------------
 F-074  Fehlererholung und Folgefehler
 --------------------------------------------------------------------------------
@@ -1644,6 +2019,10 @@ Vorschläge:
   (a) Synchronisation am nächsten Statement-Terminator, maximal 20 Fehler,
       Vorschläge per Editierdistanz zu bekannten Phrasen (optional).
 Betrifft:   parser/Parser, diagnose/*
+
+Antwort:
+Bei den Fehlermeldungen würde ich den Parser einmal komplett durchlaufen lassen und alle Warnungen und Fehler sammeln, und dann diese ausgeben. Wenn dieser nur Warnungen sieht, sollte der Parser nur die Warnungen ausgeben, und es dem Kompiler übergeben.
+Warnungen sollten über stdout ausgegeben werden und Fehler über stderr.
 
 ================================================================================
  Ende der Fragenliste – 74 offene Fragen

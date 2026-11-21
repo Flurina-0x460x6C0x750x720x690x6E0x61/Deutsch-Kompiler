@@ -22,7 +22,7 @@ deutsch <Hauptprogramm> <Bibliothek 1> <Bibliothek 2> ... <Bibliothek n-1> <Bibl
 
 Hilfeabfrage:
 ```bash
-deutsch --hilfe
+deutsch --Hilfe
 ```
 ```bash
 deutsch -h
@@ -55,11 +55,11 @@ deutsch -v
 
 ### 3.1 Lexer-Regeln
 * REQ-LEX-01 (Identifikation von Variablen/Entitäten durch Großschreibung): Ein Token wird vom Lexer nur dann als Bezeichner (Identifier) erkannt, wenn es mit einem Großbuchstaben beginnt. Klein geschriebene Wörter (z. B. ist, heißt, sagt, und, wenn) werden strikt als Schlüsselwörter, Verben oder Operatoren klassifiziert.
-  * Regulärer Ausdruck: `[A-ZÄÖÜ][a-zäöüßa-zA-ZÄÖÜ0-9]*`
+  * Regulärer Ausdruck: `[A-ZÄÖÜẞ][a-zäöüß0-9]*`
 * REQ-LEX-02 (Pronomen & Irrelevante Füllwörter / Whitespace): Pronomen (z. B. ihr, ihren, seinen, sein, er, sie, es) sowie Leerzeichen, Zeilenumbrüche und Tabulatoren zwischen Befehlen werden analog zu Whitespace in C behandelt bzw. abstrahiert. In der ersten vollwertigen Version wird ein „falsches" Genus beim Pronomen (z. B. Emma sagt seinen Wert statt ihren Wert) ignoriert.
   * Ausnahme Struktur-/Attributzugriff: Taucht ein Pronomen in Kombination mit einem Attribut oder Strukturfeld auf (z. B. `ihr Tank`), verweist es bei einer Struktur auf das entsprechende Feld (`Tank`) – oder auf die gesamte Struktur als Zeiger, falls das Feld nicht existiert –, andernfalls auf den Wert der Variable.
 * REQ-LEX-03 (Literale): Zeichenketten (Strings) müssen in doppelte (`"..."`) oder einfache (`'...'`) Anführungszeichen eingeschlossen sein. Zahlen (Ganzzahlen und Gleitkommazahlen mit , als Dezimaltrenner) werden als numerische Literale erkannt.
-  * Sonderfall einfache Anführungszeichen: `'...'` dient ausschließlich in zwei Kontexten: (a) als String-Literal im normalen Anweisungskontext, (b) als Block-Delimiter für Funktionskörper (siehe function_def). Die Disambiguierung erfolgt kontextsensitiv: Nach `merkt sich folgende Schritte:` beginnt zwingend ein `'...'`-Block; innerhalb eines solchen Blocks sind nur `"..."` als Strings erlaubt.
+  * Sonderfall einfache Anführungszeichen: `'...'` dient ausschließlich in zwei Kontexten: (a) als String-Literal im normalen Anweisungskontext, (b) als Block-Delimiter für Funktionskörper (siehe function_def). Die Disambiguierung erfolgt kontextsensitiv: Nach `merkt sich folgende Schritte:` beginnt zwingend ein `'...'`-Block; innerhalb eines solchen Blocks sind nur `"..."`, `´...´`, `...`, `„...“` und `»...«` als Strings erlaubt.
 * REQ-LEX-04 (Statement-Terminator): Ein Punkt `.` gilt nur dann als Statement-Terminator, wenn ihm unmittelbar ein Whitespace-Zeichen (Leerzeichen, Tab, Zeilenumbruch) oder das Dateiende folgt. Andernfalls ist der Punkt Teil eines Tokens (z. B. Dateiname `Emma.txt`, Dezimaltrenner).
 * REQ-LEX-05 (Dateinamen-Token): Sequenzen der Form `<Identifier>.txt` werden als einzelnes `FILE_TOKEN` erkannt, um Kollisionen mit dem Statement-Terminator auszuschließen.
 * REQ-LEX-06 (Block-Terminatoren): Innerhalb von Block-Kontexten (`"..."` für Verzweigungen/Schleifen, `'...'` für Funktionskörper) dient der Punkt als Statement-Trenner; der letzte Statement eines Blocks darf den Punkt vor dem schließenden Delimiter weglassen (der Delimiter wirkt als Terminator).
@@ -318,7 +318,7 @@ Einfache Anführungszeichen (`'...'`)
 ### 4.1 Datentypen, Typinferenz & Konvertierung
 * REQ-SYN-01 (Statische Typinferenz):
   * Bei Erstzuweisung erhält ein Bezeichner einen festen Typ (`int`, `double`, `str`, `list<T>`, `array`, `struct`).
-  * Gemischte numerische Listen (z. B. 1, 2, 55.8) werden automatisch zum kleinsten gemeinsamen Typ (`list<double>`) promoviert.
+  * Gemischte numerische Listen (z. B. 1, 2, 55,8) werden automatisch zum kleinsten gemeinsamen Typ (`list<double>`) promoviert.
   * Funktionsnamen besitzen einen eigenen Namensraum und dürfen nicht als Variablen überschrieben werden.
   * Funktionsüberladung ist erlaubt (analog zu C++): Mehrere Funktionen dürfen denselben Namen tragen, sofern sie sich in Arität und/oder Parametertypen unterscheiden. Die Auflösung erfolgt zur Compile-Zeit anhand der Argumentanzahl und -typen.
 * REQ-SYN-02 (Deterministische Typkonvertierung):
@@ -350,15 +350,19 @@ Einfache Anführungszeichen (`'...'`)
   * Bei der Phrase `zwischen A und B` gelten strikte (exklusive) Grenzen `(A, B)`:
     * Für Ganzzahlen (`int`): Zufallszahl im effektiven Bereich `[A+1, B-1]` (ganzzahlig).
     * Für Gleitkommazahlen (`double`): Zufallszahl im effektiven Bereich `[A+0.1, B-0.1]`.
-  * Compile-Fehler, wenn `B - A < 2` (d. h. `A+1 > B-1`, leeres effektives Intervall).
-  * Konstante Faltung: Ist `B - A == 2`, so ist der einzige gültige Wert `A+1 = B-1`; der Compiler ersetzt den Ausdruck durch dieses konstante Literal (z. B. `zwischen 5 und 7` $\rightarrow$ `6`).
+  * Compile-Fehler, wenn:
+    * `B - A < 2` (d. h. `A+1 > B-1`, leeres effektives Intervall) bei Ganzzahlen.
+    * `B - A < 0.2` (d. h. `A+0.1 > B-0.1`, leeres effektives Intervall) bei Ganzzahlen.
+  * Konstante Faltung:
+    * Ist `B - A == 2`, so ist der einzige gültige Wert `A+1 = B-1`; der Compiler ersetzt den Ausdruck durch dieses konstante Literal (z. B. `zwischen 5 und 7` $\rightarrow$ `6`) bei Ganzzahlen.
+    * Bei Gleitkommerzahlen können Zahlen zwischen den zwei Zahlen liegen, sofern es in diesem Bereich eine Gleitkommazahl in `Mastertabelle_Gleitkommazahl.txt` liegt.
   * Bei `wählt ein <Liste> aus` wird ein zufälliges Element im Indexbereich `[0, Länge - 1]` gewählt.
   * Interner Generator: Tabellenbasiert (Master-Tabelle `(Index, Sprung-Index, Wert)`, bei Programmstart über Systemzeit in eine `int`- und eine `double`-Tabelle überführt). Bereichsabbildung für Ganzzahlen: `min_eff + (r_int mod (max_eff - min_eff + 1))`. (Detail-Spezifikation der Master-Tabelle folgt in einem separaten Dokument.)
 
 ---
 
 ## 5. Nicht-funktionale Anforderungen & Zielarchitektur
-* NFR-01 (Zielarchitektur): Erzeugung nativer Binärdateien für x86-64 unter Linux und Windows über `AST $\rightarrow$ LLVM IR $\rightarrow$ LLVM-Backend/Linker`.
+* NFR-01 (Zielarchitektur): Erzeugung nativer Binärdateien für x86-64 unter Linux über `AST $\rightarrow$ LLVM IR $\rightarrow$ LLVM-Backend/Linker`.
 * NFR-02 (Fehlerdiagnose): Lexikalische, syntaktische und semantische Fehler liefern exakte Zeilen- und Spaltennummern.
 
 ---
@@ -414,12 +418,12 @@ int main() {
 
 ### Beispiel 3
 ```text
-Paul heißt Paul.
+Paul heißt "Paul".
 Paul ruft/schreit/brüllt/etc seinen Namen.
 ```
 
 ```python
-Paul: str = "Flurina"
+Paul: str = "Paul"
 print(Paul.upper())
 ```
 
@@ -429,7 +433,7 @@ print(Paul.upper())
 #include <cctype>
 
 int main() {
-    std::string Paul = "Flurina";
+    std::string Paul = "Paul";
 
     for (char &c : Paul) {
         c = std::toupper(static_cast<unsigned char>(c));
@@ -443,12 +447,12 @@ int main() {
 
 ### Beispiel 4
 ```text
-Paul heißt Paul.
+Paul heißt "Paul".
 Paul flüstert/tuscheln/leise sprechen/etc seinen Namen.
 ```
 
 ```python
-Paul: str = "Flurina"
+Paul: str = "Paul"
 print(Paul.lower())
 ```
 
@@ -458,7 +462,7 @@ print(Paul.lower())
 #include <cctype>
 
 int main() {
-    std::string Paul = "Flurina";
+    std::string Paul = "Paul";
 
     for (char &c : Paul) {
         c = std::tolower(static_cast<unsigned char>(c));
@@ -713,6 +717,7 @@ int main() {
 Flurina ist 20.
 Gelgia ist 25.
 Gelgia fragt Flurina: "Um welchen Faktor bin ich äter/schwerer/etc als du?".
+
 Flurina antwortet: "Du bist um den Faktor 1,25 älter/schwerer/etc als ich.".
 ```
 
@@ -720,17 +725,27 @@ Flurina antwortet: "Du bist um den Faktor 1,25 älter/schwerer/etc als ich.".
 Flurina: int = 20
 Gelgia: int = 25
 print(f"Wie viel äter/schwerer/etc bin ich als du?")
-print(f"Du bist um den Faktor {Gelgia / Flurina} älter/schwerer/etc als ich.")
+
+if Flurina != 0:
+    print(f"Du bist um den Faktor {Gelgia / Flurina} älter/schwerer/etc als ich.")
+else:
+    return <ERRORCODE_FÜR_"Division durch 0"> # zum Kompilerspiefischen Errorcoce ändern
 ```
 
 ```cpp
 #include <iostream>
 
 int main() {
-    double Flurina = 20.0;
-    double Gelgia = 25.0;
+    int Flurina = 20;
+    int Gelgia = 25;
     std::cout << "Wie viel äter/schwerer/etc bin ich als du?" << std::endl;
-    std::cout << "Du bist um den Faktor " << (Gelgia / Flurina) << " älter/schwerer/etc als ich." << std::endl;
+
+    if(Flurina != 0) {
+        std::cout << "Du bist um den Faktor " << Gelgia / (Flurina * 1.0) << " älter/schwerer/etc als ich." << std::endl;
+    }
+    else {
+        return <ERRORCODE_FÜR_"Division durch 0">; // zum Kompilerspiefischen Errorcoce ändern
+    }
     return 0;
 }
 ```
@@ -925,7 +940,7 @@ int main() {
 ### Beispiel 23
 ```text
 Flurina merkt sich folgende Schritte:
-'Flurina nimmt zwei Zahlen, wobei die erste Zahl 'Emma' und die zweite Zahl 'Gelgia' heißen.
+'Flurina nimmt zwei Zahlen, wobei die erste Zahl "Emma" und die zweite Zahl "Gelgia" heißen.
 Flurina gibt das Produkt zurück.'
 
 Flurina werden die Zahlen 2 und 3 gegeben/übergeben.
@@ -957,7 +972,7 @@ Modul `Multiplikation`:
 `Multiplikation.deu`:
 ```text
 Flurina merkt sich folgende Schritte:
-'Flurina nimmt zwei Zahlen, wobei die erste Zahl 'Emma' und die zweite Zahl 'Gelgia' heißen.
+'Flurina nimmt zwei Zahlen, wobei die erste Zahl "Emma" und die zweite Zahl "Gelgia" heißen.
 Flurina gibt das Produkt zurück.'
 Paul übergibt Flurina die Zahlen 2 und 3 und merkt sich die Zahl/das Ergebnis/etc, welches Flurina zurückgibt.
 ```
@@ -967,20 +982,22 @@ Paul übergibt Flurina die Zahlen 2 und 3 und merkt sich die Zahl/das Ergebnis/e
 def Flurina(Emma: int, Gelgia: int) -> int:
     return Emma * Gelgia
 
-Paul: int = Multiplikation.Flurina(2, 3)
+if __name__ == "__main__":
+    Paul: int = Multiplikation.Flurina(2, 3)
 ```
 
 `Hauptprogramm.deu`:
 ```text
 Das Modul Multiplikation wird eingebunden/aufgerufen.
-Emma übergibt Flurina die Zahlen 2 und 3 und merkt sich die Zahl/das Ergebnis/etc, welches Flurina zurückgibt.
+Emma übergibt Multiplikation.Flurina die Zahlen 2 und 3 und merkt sich die Zahl/das Ergebnis/etc, welches Flurina zurückgibt.
 ```
 
 `main.py`:
 ```python
 import Multiplikation
 
-Emma: int = Multiplikation.Flurina(2, 3)
+if __name__ == "__main__":
+    Emma: int = Multiplikation.Flurina(2, 3)
 ```
 
 
@@ -990,7 +1007,7 @@ Modul `Multiplikation`:
 `Multiplikation.deu`:
 ```text
 Flurina merkt sich folgende Schritte:
-'Flurina nimmt zwei Zahlen, wobei die erste Zahl 'Emma' und die zweite Zahl 'Gelgia' heißen.
+'Flurina nimmt zwei Zahlen, wobei die erste Zahl "Emma" und die zweite Zahl "Gelgia" heißen.
 Flurina gibt das Produkt zurück.'
 
 Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.
@@ -1026,7 +1043,7 @@ if __name__ == "__main__":
 Emma.txt notiert sich: "Ich muss morgen Eier einkaufen gehen.".
 Emma.txt wird mit: "Ich muss morgen Milch einkaufen gehen." überschrieben.
 Emma.txt schreibt sich auf: "Morgen muss ich Fleisch kaufen.".
-Flurina liest Emma.txt und merkt sich was drinnen steht
+Flurina liest Emma.txt und merkt sich was drinnen steht.
 ```
 
 ```python
@@ -1149,8 +1166,8 @@ int main() {
 ### Beispiel 28
 ```text
 Ein Spielbrett besteht aus 3 * 3 Feldern, wo Buchstaben hinengeschrieben werden können.
-Im ersten Feld in der ersten Zeile wird a hineingeschrieben.
-Im dritten Feld in der zweiten Zeile wird b hineingeschrieben.
+Im ersten Feld in der ersten Zeile vom Spielbrett wird 'a' hineingeschrieben.
+Im dritten Feld in der zweiten Zeile vom Spielbrett wird 'b' hineingeschrieben.
 ```
 
 ```c
@@ -1167,8 +1184,8 @@ Hier wurde Python nicht ausgearbeitet, weil ein solches Feld nicht in der Größ
 ### Beispiel 29
 ```text
 Ein Spielbrett besteht aus 5 * 9 Feldern, wo Zahlen hinengeschrieben werden können.
-Im ersten Feld in der ersten Zeile wird 2 hineingeschrieben.
-Im dritten Feld in der zweiten Zeile wird 25 hineingeschrieben.
+Im ersten Feld in der ersten Zeile vom Spielbrett wird 2 hineingeschrieben.
+Im dritten Feld in der zweiten Zeile vom Spielbrett wird 25 hineingeschrieben.
 ```
 
 ```c
@@ -1185,8 +1202,8 @@ Hier wurde Python nicht ausgearbeitet, weil ein solches Feld nicht in der Größ
 ### Beispiel 30
 ```text
 Eine Person besteht aus einen Namen, hat ein Alter, einen Wohnort und einen Kontostand.
-Paul ist eine Person, besitzt den Wohnort Salzburg, sein Alter ist 25 und hat einen Kontostand von 5000€.
-Paul hat seinen Namen in Chistian geändert.
+Paul ist eine Person, besitzt den Wohnort "Salzburg", sein Alter ist 25 und hat einen Kontostand von 5000€.
+Paul hat seinen Namen in "Chistian" geändert.
 ```
 
 ```python
@@ -1194,28 +1211,28 @@ from dataclasses import dataclass
 
 @dataclass
 class Person:
-    Name: str
+    Namen: str
     Alter: int
     Wohnort: str
-    Kontostand: int
+    Kontostand: float
 
-Paul = Person(Name="Paul", Wohnort="Salzburg", Alter=25, Kontostand=5000)
-Paul.Name = "Chistian"
+Paul = Person(Namen="Paul", Wohnort="Salzburg", Alter=25, Kontostand=5000.0)
+Paul.Namen = "Chistian"
 ```
 
 ```cpp
 #include <string>
 
 typedef struct Person {
-    std::string Name;
+    std::string Namen;
     int Alter;
     std::string Wohnort;
-    int Kontostand;
-    } Person;
+    float Kontostand;
+} Person;
 
 int main() {
-    Person Paul = Person("Paul", 25, "Salzburg", 5000);
-    Paul.Name = "Chistian";
+    Person Paul = Person("Paul", 25, "Salzburg", 5000.0);
+    Paul.Namen = "Chistian";
     return 0;
 }
 ``` 
@@ -1251,7 +1268,7 @@ Anna sagt eine zufällige Zahl zwischen 5,0 und 100,0.
 ```
 
 ```python
-Anna: int = random.uniform(6, 99)
+Anna: int = random.uniform(5.1, 99.9)
 print(Anna)
 ```
 
@@ -1262,7 +1279,7 @@ print(Anna)
 int main() {
     std::random_device rd;
     std::mt19937 gen(rd());
-    std::uniform_real_distribution<double> dis(6.0, 99.0);
+    std::uniform_real_distribution<double> dis(5.1, 99.9);
     double Anna = dis(gen);
     std::cout << Anna << std::endl;
     return 0;
@@ -1271,7 +1288,7 @@ int main() {
 
 ### Beispiel 33
 ```text
-Äpfel, Bananen, Erdbeeren, Orangen und Trauben sind Obst.
+"Äpfel", "Bananen", "Erdbeeren", "Orangen" und "Trauben" sind Obst.
 Der Verkäufer wählt ein Obst aus.
 ```
 
@@ -1300,31 +1317,28 @@ int main() {
 ### Beispiel 34
 ```text
 Flurina ist 20.
+
 Flurina wird nun der Wert 'Apfel' übergeben.
 ```
 
 ```python
 Flurina: int = 20
+
 Flurina = 0
 for c in "Apfel":
-    Flurina += ord(c)
+    if len(list(c.encode('utf-8'))) == 1:
+        Flurina += c.encode('utf-8')[0]
+    elif len(list(c.encode('utf-8'))) == 2:
+        Flurina += c.encode('utf-8')[0] + c.encode('utf-8')[1]
+    elif  len(list(c.encode('utf-8'))) == 3:
+        Flurina += c.encode('utf-8')[0] + c.encode('utf-8')[1] + c.encode('utf-8')[2]
+    else:
+        Flurina += c.encode('utf-8')[0] + c.encode('utf-8')[1] + c.encode('utf-8')[2] + c.encode('utf-8')[3]
 ```
 
-```cpp
-#include <iostream>
-#include <cstdlib>
-#include <utf8.h>
+Hier hab ich mal nur den Python Code zur Veranschaulichung für diese Funktionalität verwendet, da es hier primär um die Veranschaulichung der Funktionalität geht anstatt um ein Äquvalent in beiden Programmiersprachen.
 
-int main() {
-    int Flurina = 20;
-    Flurina = 0;
-    std::string text = "Apfel";
-    for (auto it = text.begin(); it != text.end(); ) {
-        Flurina += utf8::next(it, text.end());  // liefert Codepoint
-    }
-    return 0;
-}
-```
+Die leere Zeile im Code ist für die Veranschaulichung hinzugefügt worden, damit man einfacher sieht, was zusammengehört.
 
 ### Beispiel 35
 ```text
@@ -1485,3 +1499,182 @@ int main() {
     return 0;
 }    
 ```
+
+### Beispiel 40
+```text
+Ein Spielbrett besteht aus 3 * 3 Feldern, wo Zeichenketten/Strings/Text hinengeschrieben werden können.
+Im ersten Feld in der ersten Zeile wird "Apfel" hineingeschrieben.
+Im dritten Feld in der zweiten Zeile wird "Birne" hineingeschrieben.
+```
+
+```cpp
+#include <iostream>
+
+int main() {
+    std::string Spielbrett[3][3];
+    Spielbrett[0][0] = "Apfel";
+    Spielbrett[1][2] = "Birne";
+    return 0;
+}
+```
+
+### Beispiel 41
+```text
+Flurina ist 20.
+Gelgia ist 25.
+Gelgia fragt Flurina: "Um welchen Faktor bin ich äter/schwerer/etc als du?".
+
+Flurina berechnet den Qutienten zwischen Gelgia und Flurina aus und merkt sich das Ergebnis.
+
+Flurina antwortet: "Du bist um den Faktor 1 älter/schwerer/etc als ich.".
+```
+
+```python
+Flurina: int = 20
+Gelgia: int = 25
+print(f"Wie viel äter/schwerer/etc bin ich als du?")
+
+if Flurina != 0:
+    Flurina = Gelgia / (Flurina * 1.0)
+else:
+    return <ERRORCODE_FÜR_"Division durch 0"> # zum Kompilerspiefischen Errorcoce ändern
+
+print(f"Du bist um den Faktor {Flurina} älter/schwerer/etc als ich.")
+```
+
+```cpp
+#include <iostream>
+#include <stdexcept>
+
+int main() {
+    int Flurina = 20;
+    int Gelgia = 25;
+    std::cout << "Wie viel äter/schwerer/etc bin ich als du?" << std::endl;
+
+    if(Flurina != 0) {
+        Flurina = Gelgia / (Flurina * 1.0);
+    }
+    else {
+        return <ERRORCODE_FÜR_"Division durch 0">; // zum Kompilerspiefischen Errorcode ändern
+    }
+
+    std::cout << "Du bist um den Faktor " << Flurina << " älter/schwerer/etc als ich." << std::endl;
+    return 0;
+}
+```
+
+### Beispiel 42
+```text
+Flurina ist 20.
+Gelgia ist 25.
+Emma besitzt den Wert 5.
+
+Flurina addiert Emma und Flurina zusamemn, und dividiert Gelgia durch diese Summe.
+```
+
+```python
+Flurina: int = 20
+Gelgia: int = 25
+Emma: int = 5
+
+if (Emma + Flurina) == 0:
+    Flurina = Gelgia / ((Emma + Flurina) * 1.0)
+else:
+    return <ERRORCODE_FÜR_"Division durch 0"> # zum Kompilerspiefischen Errorcoce ändern
+
+```
+
+```cpp
+#include <iostream>
+#include <stdexcept>
+
+int main() {
+    int Flurina = 20;
+    int Gelgia = 25;
+    int Emma = 5;
+
+    if((Emma + Flurina) != 0) {
+        Flurina = Gelgia / ((Emma + Flurina) * 1.0);
+    }
+    else {
+        return <ERRORCODE_FÜR_"Division durch 0">; // zum Kompilerspiefischen Errorcode ändern
+    }
+    return 0;
+}
+```
+
+### Beispiel 43
+```text
+Anna ist 55.
+Paula ist 90.
+"Anna sagt ihren Wert. Wenn Anna 52 ist, wird dieser Schleifendurchgang übersprungen/abgebrochen. Paula sagt ihren Wert." solange Anna größer als 50 ist.
+```
+
+```python
+Anna: int = 55
+Paula: int = 90
+while Anna > 50:
+    print(Anna)
+    if Anna == 52:
+        Anna -= 1
+        continue
+    print(Paula)
+    Anna -= 1
+```
+
+```cpp
+#include <iostream>
+#include <stdexcept>
+
+int main() {
+    int Anna = 55;
+    int Paula = 90;
+    while(Anna > 50) {
+        std::cout << Anna << std::endl;
+        if(Anna == 52) {
+            Anna--;
+            continue;
+        }
+        std::cout << Paula << std::endl;
+    }
+    return 0
+}
+```
+Bei `abgebrochen` wird bei `... dieser Schleifendurchgang abgebrochen.` zu continue.
+
+### Beispiel 44
+```text
+Anna ist 55.
+Paula ist 90.
+"Anna sagt ihren Wert. Wenn Anna 52 ist, wird diese Schleife übersprungen/abgebrochen. Paula sagt ihren Wert." solange Anna größer als 50 ist.
+```
+
+```python
+Anna: int = 55
+Paula: int = 90
+while Anna > 50:
+    print(Anna)
+    if Anna == 52:
+        break
+    print(Paula)
+    Anna -= 1
+```
+
+```cpp
+#include <iostream>
+#include <stdexcept>
+
+int main() {
+    int Anna = 55;
+    int Paula = 90;
+    while(Anna > 50) {
+        std::cout << Anna << std::endl;
+        if(Anna == 52) {
+            break;
+        }
+        std::cout << Paula << std::endl;
+    }
+    return 0
+}
+```
+Bei `abgebrochen` wird bei `... diese Schleife abgebrochen.` zu break.
