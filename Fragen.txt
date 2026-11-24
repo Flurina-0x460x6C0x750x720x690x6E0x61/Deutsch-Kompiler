@@ -1,13 +1,24 @@
 ================================================================================
- OFFENE FRAGEN ZUR SPEZIFIKATION – DEUTSCH-KOMPILER
+ FRAGEN ZUR SPEZIFIKATION – DEUTSCH-KOMPILER
 ================================================================================
 
-Grundlage:   Spezifikationen.md (Stand des Commits c47f84d)
+Grundlage:   Spezifikationen.md (Stand des Commits c47f84d), Antworten in
+             Commit 6eca8cb; Iteration 2: Abgleich der Antworten
+
 Zweck:       Sammlung aller Mehrdeutigkeiten, Widersprüche, Lücken und offenen
              Designentscheidungen, die vor bzw. während der Implementierung
              geklärt werden müssen.
 
+Status (Iteration 2):
+  GEKLÄRT            – Antwort eindeutig, in Spezifikationen.md übernommen
+  TEILWEISE GEKLÄRT  – eindeutige Teile übernommen, Rest als Follow-up-Frage
+  OFFEN              – Antwort widersprüchlich oder unvollständig, nichts
+                       übernommen; siehe die genannte Follow-up-Frage
+Die noch zu klärenden Punkte stehen gesammelt im Abschnitt
+„FOLLOW-UP-FRAGEN“ am Ende dieser Datei (IDs FF-001 ...).
+
 Aufbau jeder Frage:
+  Status       – Klärungsstand (siehe oben)
   Bezug        – betroffene Stelle(n) der Spezifikation
   Problem      – warum die Stelle mehrdeutig, unvollständig oder widersprüchlich ist
   Beispiel     – konkreter Fall (falls hilfreich)
@@ -23,6 +34,7 @@ Kategorien:
   C  Grammatik und Syntax .......................... F-029 – F-040
   D  Typsystem, Semantik und Laufzeitverhalten ..... F-041 – F-070
   E  Zielplattform, Werkzeugkette, Diagnosen ....... F-071 – F-074
+  FF Follow-up-Fragen (Iteration 2) ................ FF-001 – FF-044
 
 
 ################################################################################
@@ -32,6 +44,7 @@ Kategorien:
 --------------------------------------------------------------------------------
 F-001  Name und Ort der erzeugten Binärdatei, Wahl der Zielplattform
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-CLI-05, NFR-01
 Bezug:      Abschnitt 2 (Compiler-Aufruf), NFR-01
 Problem:    Der Aufruf `deutsch <Hauptprogramm> <Bibliothek 1> ...` legt nicht
             fest, wie die erzeugte ausführbare Datei heißt und wo sie abgelegt
@@ -63,6 +76,8 @@ Das Ziel sollte per Default der Ordner sein, in dem der Kompiler aufgerufen wird
 --------------------------------------------------------------------------------
 F-002  Schreibweise und Verhalten der Optionen --hilfe / --Version
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-CLI-02 bis REQ-CLI-04; offen:
+            FF-007 (Exit-Code), FF-043 (Schreibweise)
 Bezug:      Abschnitt 2 (Hilfeabfrage, Versionsabfrage)
 Problem:    `--Version` ist großgeschrieben, `--hilfe` klein. Unklar ist, ob
             `--version` ebenfalls akzeptiert wird. Nicht festgelegt sind:
@@ -107,6 +122,7 @@ Bei `--Version` und `-v` sollte nur die Versionsnummer zurückgegeben werden, in
 --------------------------------------------------------------------------------
 F-003  Abbildung Modulname → Datei, Verhältnis Kommandozeile ↔ Import
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-CLI-01, REQ-MOD-01 bis REQ-MOD-03
 Bezug:      Abschnitt 2, REQ-FILE-03, Beispiel 24/25
 Problem:    `Das Modul Multiplikation wird eingebunden.` nennt einen
             Modulnamen, keine Datei. Unklar:
@@ -143,6 +159,8 @@ Wenn eine Bibliothek übergeben wird, die nicht eingebunden wird, sollte es nur 
 --------------------------------------------------------------------------------
 F-004  Zyklische und doppelte Modulabhängigkeiten
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-MOD-04 (mehrfache Einbindung);
+            offen: FF-002 (Zyklen)
 Bezug:      REQ-FILE-03
 Problem:    Es wird ein azyklischer Graph vorausgesetzt, aber nicht
             festgelegt, was bei einem Zyklus geschieht (A bindet B ein, B
@@ -170,6 +188,9 @@ Da ich die (hypothetischen) Nutzer von dieser Programmiersprache damit nicht ner
 --------------------------------------------------------------------------------
 F-005  Namensräume und Sichtbarkeit zwischen Modulen
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-MOD-05 bis REQ-MOD-07; offen:
+            FF-001 (Ausführung), FF-003 (gleichnamige Bibliotheken), FF-004
+            (Punkt-Notation)
 Bezug:      Beispiel 24/25, REQ-SYN-01
 Problem:    Im Hauptprogramm wird `Flurina` (definiert in Multiplikation)
             unqualifiziert aufgerufen, das Python-Äquivalent verwendet aber
@@ -212,6 +233,9 @@ Wenn jedoch eine Funktion oder Struktur nach dem Marker `Dieses Programm wird nu
 --------------------------------------------------------------------------------
 F-006  Ausführung von Top-Level-Code in Bibliotheken, Initialisierungsreihenfolge
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-MOD-06, REQ-MOD-08 (Marker
+            optional, Definitionen nach dem Marker); offen: FF-001
+            (Widerspruch zu F-005)
 Bezug:      REQ-SYN-05, Beispiel 24 und 25
 Problem:    In Beispiel 24 enthält die Bibliothek ohne Einstiegspunkt-Marker
             die Anweisung `Paul übergibt Flurina die Zahlen 2 und 3 ...`. In
@@ -246,6 +270,7 @@ Antwort:
 --------------------------------------------------------------------------------
 F-007  Separate Kompilierung vs. Gesamtprogramm-Übersetzung
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-MOD-09
 Bezug:      REQ-FILE-03 („Kompilier- und Linkreihenfolge“), NFR-01
 Problem:    „Linkreihenfolge“ deutet auf getrennt übersetzte Objektdateien
             hin. Der Aufruf erzeugt aber offenbar ein einziges Programm.
@@ -270,6 +295,8 @@ dass zuerst vom Hauptprogramm geschaut wird, welche Bibliotheken dort eingebunde
 --------------------------------------------------------------------------------
 F-008  Dateiprüfung: Lücken in der Pre-Flight-Pipeline
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-FILE-01, -02, -04 bis -08;
+            offen: FF-005 (Hauptprogramm), FF-039 (Prüfung beim Lesen)
 Bezug:      REQ-FILE-01, -02, -04, -05
 Problem:    – REQ-FILE-02 prüft bei fremder Endung auf UTF-8, legt aber nicht
               fest, was passiert, wenn eine solche Datei NICHT UTF-8 ist
@@ -309,6 +336,7 @@ Bei einer leeren Datei sollte der Kompiler erst dann sagen, dass er mit dieser n
 --------------------------------------------------------------------------------
 F-009  Erkennung von „<Erkannte Codierung>“ und „<Erkannter Dateityp Header>“
 --------------------------------------------------------------------------------
+Status:     OFFEN – Antwort widersprüchlich formuliert – offen: FF-006
 Bezug:      REQ-FILE-04, REQ-FILE-05
 Problem:    Kodierungserkennung ist grundsätzlich heuristisch (ISO-8859-1,
             ISO-8859-15 und Windows-1252 sind für deutschen Text kaum
@@ -332,6 +360,8 @@ Ich würde da gar nicht so sehr zwischen den einzelnen Dateitypen unterscheiden.
 --------------------------------------------------------------------------------
 F-010  Format von Fehlermeldungen, Abbruchverhalten, Exit-Codes
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: NFR-03, NFR-04 (Grundsätze);
+            offen: FF-007 (Codebereiche), FF-018 (Anzahl Synonyme)
 Bezug:      REQ-FILE-02/04/05, REQ-SYN-02, NFR-02
 Problem:    Nur das Warnungspräfix `[WARN]` ist definiert. Es fehlen:
             – Präfix für Fehler (z. B. `[FEHLER]`) und ggf. Hinweise.
@@ -363,6 +393,7 @@ Ich würde bei den Fehlermeldungen zwar die in den Spezifikationen vorgegebenen 
 --------------------------------------------------------------------------------
 F-011  Zählweise von Spalten und Zeilen
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: NFR-02; offen: FF-008 (Tabbreite)
 Bezug:      NFR-02
 Problem:    „Exakte Spaltennummern“ – gezählt in Bytes, Unicode-Codepoints
             oder Graphemen? Wie breit ist ein Tabulator? Zählen Zeilen ab 1?
@@ -380,6 +411,7 @@ Ich würde bei deinem Vorschlag nur den Tab auf den Wert setzen, den die meisten
 --------------------------------------------------------------------------------
 F-012  Versionsnummern von Spezifikation, Sprachstandard und Kompiler
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-VER-02
 Bezug:      REQ-VER-01
 Problem:    Die Spezifikation selbst nennt keine Versionsnummer. Unklar ist,
             mit welcher Version Sprachstandard und Kompiler starten (0.1.0?
@@ -401,6 +433,8 @@ Der Kompiler sollte mit 0.1.0 starten, und wenn dieser fertig ist, werde ich dre
 --------------------------------------------------------------------------------
 F-013  Bezeichner: Regulärer Ausdruck widerspricht der EBNF
 --------------------------------------------------------------------------------
+Status:     OFFEN – Regex in der Spezifikation geändert, aber Widerspruch zu
+            Vorschlag (b) und EBNF – offen: FF-009
 Bezug:      REQ-LEX-01 (`[A-ZÄÖÜ][a-zäöüßa-zA-ZÄÖÜ0-9]*`), EBNF `identifier`
 Problem:    – Die EBNF erlaubt `_`, der reguläre Ausdruck nicht.
             – Im regulären Ausdruck ist `a-z` doppelt enthalten (Tippfehler?).
@@ -426,6 +460,8 @@ Ich würde deinen Vorschlag b nehmen.
 --------------------------------------------------------------------------------
 F-014  Großgeschriebene Schlüsselwörter widersprechen REQ-LEX-01
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-01 (reservierte Wörter),
+            REQ-LEX-01a, REQ-SYN-10; offen: FF-010, FF-011
 Bezug:      REQ-LEX-01, EBNF (gesamt), Beispiele
 Problem:    REQ-LEX-01: „Ein Token wird nur dann als Bezeichner erkannt,
             wenn es mit einem Großbuchstaben beginnt. Klein geschriebene
@@ -470,6 +506,8 @@ Keine Wörter von dieser Datei sollte als Bezeichner für eine Variable zulässi
 --------------------------------------------------------------------------------
 F-015  Bezeichner, die mit Grammatikwörtern übereinstimmen
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – beantwortet durch F-014 (REQ-SYN-10); Restpunkte in
+            FF-011
 Bezug:      REQ-LEX-01, `value_noun`, `unit`, Beispiel 30
 Problem:    In Beispiel 30 heißen Strukturfelder `Alter` und `Namen` – beides
             sind `value_noun`. Bei `Paul sagt sein Alter.` ist unklar, ob das
@@ -491,6 +529,7 @@ Wenn ich deine Frage jetzt richtig verstehe, dann müsste ich diese zusammen mit
 --------------------------------------------------------------------------------
 F-016  Pronomen: „wie Whitespace“ vs. Bestandteil der Grammatik
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-LEX-02
 Bezug:      REQ-LEX-02, EBNF `pronoun`, `field_init`,
             `struct_field_reassign`, `assignment` (umbenannt),
             `list_operation` („nimmt aus sich“)
@@ -524,6 +563,9 @@ Der Vorschlag a trifft das was ich mir vorgestellt hab, aber nicht richtig formu
 --------------------------------------------------------------------------------
 F-017  Bezug von Pronomen und Attributzugriff („ihr Tank“)
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-02 (Bezug auf das Subjekt,
+            Feld oder ganze Variable); offen: FF-011 (Verhältnis zu den
+            Wertnomen)
 Bezug:      REQ-LEX-02 (Ausnahme Struktur-/Attributzugriff)
 Problem:    – Worauf bezieht sich ein Pronomen? Auf das Subjekt des
               aktuellen Satzes, auf das zuletzt genannte Subjekt (über
@@ -552,6 +594,8 @@ Antwort:
 --------------------------------------------------------------------------------
 F-018  Komma als Dezimaltrenner kollidiert mit Listen- und Satzkomma
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-03 (Komma als
+            Dezimaltrenner, kein Punkt); offen: FF-012 (Beispiel „1,2,4, 5“)
 Bezug:      REQ-LEX-03, `number_literal`, `list_literal`, Beispiel 27, REQ-LEX-04
 Problem:    `1, 2, 3, 55, 55,8 und 4` – das Komma trennt Listenelemente UND
             ist Dezimaltrenner. Die Unterscheidung ist nur über Whitespace
@@ -575,6 +619,8 @@ Es stimmt deine Vermutung a. Ich hatte mich zwischendurch dazu umentschieden vom
 --------------------------------------------------------------------------------
 F-019  Zahlenliterale: Wertebereich, Vorzeichen, Zahlwörter
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-01 (256 Bit); offen:
+            FF-013 (Gleitkommaformat, Überlauf, Vorzeichen, Zahlwörter)
 Bezug:      REQ-LEX-03, `number_literal`, REQ-SYN-01, Beispiel 21
 Problem:    – Größe von `int` (32 oder 64 Bit) und `double` (IEEE-754
               binary64?) ist nicht festgelegt; Verhalten bei Überlauf eines
@@ -601,6 +647,9 @@ Ich würde sagen, dass ich für Zahlen (Sowohl Ganzzahlen, als auch Fließkommaz
 --------------------------------------------------------------------------------
 F-020  String-Literale: Escape-Sequenzen, Zeilenumbrüche, Anführungszeichen
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-03
+            (Anführungszeichenarten, mehrzeilig, Fehlerposition); offen:
+            FF-014 (Zeichen vs. String, Escape-Sequenzen)
 Bezug:      REQ-LEX-03, EBNF `string_literal`, Abschnitt 3.3
 Problem:    – Die EBNF definiert `string_literal` nur mit `"..."`, REQ-LEX-03
               und 3.3 erlauben auch `'...'`.
@@ -631,6 +680,9 @@ Antwort:
 --------------------------------------------------------------------------------
 F-021  Doppelte Anführungszeichen: Block oder String?
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: Abschnitt 3.3 (Block vs. String,
+            Verschachtelung über verschiedene Anführungszeichen); offen:
+            FF-015 (Auswahlregel)
 Bezug:      Abschnitt 3.3, REQ-LEX-06, `while_statement`, `if_statement`,
             Beispiel 9, Beispiel 36
 Problem:    `"..."` ist je nach Kontext String oder Anweisungsblock. Bei
@@ -666,6 +718,8 @@ Bei der verschachtelten Schleifen oder Abfragen in Abfragen oder Abfragen in Sch
 --------------------------------------------------------------------------------
 F-022  Einfache Anführungszeichen innerhalb eines Funktionskörpers
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-LEX-03, Abschnitt 3.3; Beispiele 23–25
+            in der Spezifikation korrigiert
 Bezug:      REQ-LEX-03 (Sonderfall), Abschnitt 3.3, Beispiel 22, 23, 24, 25
 Problem:    Laut REQ-LEX-03 sind in einem `'...'`-Funktionskörper nur
             `"..."` als Strings erlaubt (Beispiel 22: `"Emma"`). Die
@@ -688,6 +742,8 @@ Ich hab einmal die Codebeispiele auf doppelte Anführungsstriche ausgebessert. E
 --------------------------------------------------------------------------------
 F-023  Mehrwortphrasen und Phrasen mit eingebetteten Satzzeichen
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-02a, REQ-LEX-10; offen:
+            FF-016 (Einrückung, Whitespace zwischen Sätzen)
 Bezug:      EBNF (z. B. „berechnet das Produkt“, „wird nun der Wert“,
             „eine Liste. Auf der Liste stehen die Zahlen“, „Dieses Programm
             wird nur dann ausgeführt, “, „antwortet:“, „notiert sich:“,
@@ -716,6 +772,8 @@ Ich würde sagen, dass es eine Kombination aus beiden deiner Vorschläge sein so
 --------------------------------------------------------------------------------
 F-024  Dateinamen-Token (FILE_TOKEN)
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-05; offen: FF-004
+            (Abgrenzung zu qualifizierten Namen), FF-017 (Pfadsyntax)
 Bezug:      REQ-LEX-05, `file_operation`, REQ-SYN-06, Beispiel 26
 Problem:    Nur `<Identifier>.txt` ist definiert. Unklar:
             – Andere Endungen (`.csv`, `.log`), keine Endung,
@@ -739,6 +797,8 @@ Dein Vorschlag ist ein sehr guter. Ich würde diesen jedoch nur um zwei Sachen e
 --------------------------------------------------------------------------------
 F-025  Kommentare
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-07; offen: FF-015
+            (Anführungszeichen bei mehrzeiligen Anmerkungen)
 Bezug:      gesamte Spezifikation
 Problem:    Es gibt keine Kommentarsyntax. Für Testdateien und
             Dokumentation ist sie praktisch unverzichtbar.
@@ -760,6 +820,8 @@ Bei der mehrzeiligen Anmerkung sollte mit den Anführungsstrichen das gleiche ge
 --------------------------------------------------------------------------------
 F-026  Statement-Terminator: Sonderfälle
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-LEX-06a; Beispiel 26 in der
+            Spezifikation korrigiert
 Bezug:      REQ-LEX-04, REQ-LEX-06, EBNF `statement`, Beispiel 26, 35, 38
 Problem:    – Beispiel 26, letzte Zeile: `Flurina liest Emma.txt und merkt
               sich was drinnen steht` – ohne Punkt am Dateiende. Laut EBNF
@@ -782,6 +844,8 @@ Dein Vorschlag ist gut, den akzeptiere ich als solchen im Kompiler. Ich hatte es
 --------------------------------------------------------------------------------
 F-027  Synonyme, Alternativen-Notation „/“ und „etc“ in Beispielen
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-08, EBNF `module_import`;
+            Entwurf Synonyme.md erstellt; offen: FF-018
 Bezug:      Beispiele 3–25 (z. B. „ruft/schreit/brüllt/etc“,
             „Wert/Größe/Alter/etc“, „gegeben/übergeben“,
             „rechnet es aus/berechnet es/etc“), EBNF `module_import`
@@ -813,6 +877,8 @@ Der Schrägstrich bedeutet eine alternative Möglichkeit das gleiche zu erreiche
 --------------------------------------------------------------------------------
 F-028  Deklination, Kasus, Genus, Plural
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-09; offen: FF-019 (Plural
+            in Beispiel 36), FF-030 (Feld `Namen`)
 Bezug:      EBNF `ordinal`, `article`, `field_list`, Beispiel 28, 30, 36
 Problem:    – `ordinal` enthält „erste ... zehnte“, Beispiel 28 verwendet
               „ersten“, „dritten“, „zweiten“ (Dativ).
@@ -842,6 +908,8 @@ Dein Vorschlag klingt für die erste Version sinnvoll. Die nehme ich so auf. Des
 --------------------------------------------------------------------------------
 F-029  Was ist normativ: EBNF, Beispieltexte oder Python/C++-Äquivalente?
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – EBNF in Abschnitt 3.2 erweitert; offen: FF-020
+            (Widersprüche innerhalb einzelner Beispiele)
 Bezug:      Abschnitt 3.2 vs. Abschnitt 6
 Problem:    Viele Beispiele sind mit der EBNF nicht ableitbar (F-030 bis
             F-034), und die Python/C++-Äquivalente widersprechen teils dem
@@ -871,6 +939,8 @@ Ich würde dich bitten die EBNF anzupassen/zu erweitern. Ich will, dass diese Be
 --------------------------------------------------------------------------------
 F-030  Bedingungen in Beispiel 35–39 fehlen in der Grammatik
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – EBNF `condition`, `if_statement` erweitert;
+            offen: FF-021 (Vorrang und/oder)
 Bezug:      EBNF `condition`, `comparator`, `if_statement`;
             Beispiele 35, 36, 37, 38, 39
 Problem:    Folgende Konstrukte werden verwendet, sind aber nicht
@@ -909,6 +979,8 @@ Antwort:
 --------------------------------------------------------------------------------
 F-031  Einzeilige Wenn-Anweisung ist zu eng definiert
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SEM-05, REQ-LEX-02, Inversionsregel in
+            Abschnitt 3.2
 Bezug:      EBNF `if_statement`, Beispiel 6, 35
 Problem:    Einzeilig ist nur `gibt identifier [pronoun] value_noun aus`
             erlaubt. Beispiel 6 verwendet `gibt er ihren Wert aus` (Pronomen
@@ -927,6 +999,8 @@ Es sollten alle `io_statement`s bzw. alle `single_loop_action`s erlaubt sein, es
 --------------------------------------------------------------------------------
 F-032  Vergleichsoperatoren und Semantik von „kleiner“
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-02, REQ-SYN-15; offen:
+            FF-022 („kleiner“ in Schleifen, „ungleich“ bei Strings)
 Bezug:      EBNF `comparator`, REQ-SEM-02, Beispiel 7, 10
 Problem:    – Es gibt nur „größer“ (>) und „kleiner“ (<) samt Synonymen,
               aber kein ≥, ≤, = (außer in nicht spezifizierten Beispielen).
@@ -957,6 +1031,7 @@ Antwort:
 --------------------------------------------------------------------------------
 F-033  Mehrere Anweisungen in einem Satz („... und ...“)
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: EBNF `statement`
 Bezug:      Beispiel 35, 36 (`Anna hat den Wert 55 und Paula hat den Wert 26.`)
 Problem:    Die EBNF kennt keine Satzverkettung. „und“ ist zudem in vielen
             Regeln Bestandteil (Listen, Rechnungen, field_list,
@@ -975,6 +1050,7 @@ Es sollte erlaubt sein. Kannst du das bitte auch in der EBNF erweitern?
 --------------------------------------------------------------------------------
 F-034  „besitzt den Wert“ als Zuweisung
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: EBNF `assignment`
 Bezug:      EBNF `assignment`, `field_init`, Beispiel 39
 Problem:    `Bus besitzt den Wert 26.` – „besitzt“ ist nur in
             `field_init` definiert, nicht in `assignment`.
@@ -989,6 +1065,7 @@ Es ist wie im Vorschlag a von dir gemeint.
 --------------------------------------------------------------------------------
 F-035  Mehrdeutige Anweisungsanfänge, Art der Grammatik
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: Abschnitt 3.2 (Parsing-Verfahren)
 Bezug:      EBNF gesamt
 Problem:    Viele Regeln beginnen mit `identifier <Verb>` und
             unterscheiden sich erst spät:
@@ -1023,6 +1100,9 @@ Ich würde deinen Vorschlag umgesetzt haben.
 --------------------------------------------------------------------------------
 F-036  Unquotierte Werte: Bezeichner oder String?
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: Beispiele 3, 30, 33 korrigiert,
+            Zeichenliterale in REQ-LEX-03; offen: FF-014 (`'Apfel'` in
+            Beispiel 34)
 Bezug:      EBNF `assignment`, `field_value`, `list_literal`, `array_write`;
             Beispiele 2, 3, 28, 30, 33
 Problem:    Großgeschriebene Wörter ohne Anführungszeichen werden je nach
@@ -1055,6 +1135,7 @@ Antwort:
 --------------------------------------------------------------------------------
 F-037  Unterschied zwischen „heißt“ und „ist“
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SYN-01
 Bezug:      EBNF `assignment`, Beispiele 1, 2
 Problem:    Haben „heißt“ (natürlich für Namen/Strings) und „ist“ (für Werte)
             unterschiedliche Semantik, z. B. erzwingt „heißt“ den Typ `str`?
@@ -1072,6 +1153,7 @@ Das muss in der EBNF noch erweitert werden.
 --------------------------------------------------------------------------------
 F-038  Erlaubte Anweisungen in Funktionskörpern und Blöcken
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: Kommentar zur EBNF `simple_statement`
 Bezug:      EBNF `function_stmt`, `single_loop_action`, `if_statement`,
             `while_statement`
 Problem:    In Funktionskörpern sind nur Parameterdeklaration,
@@ -1094,6 +1176,8 @@ Ich hab den Kompiler wie im Vorschlag a geplant, also muss die EBNF wie in den a
 --------------------------------------------------------------------------------
 F-039  Ein-/Ausgabe-Anweisungen: Varianten und Unterschiede
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SYN-18, EBNF `io_statement`,
+            Inversionsregel
 Bezug:      EBNF `io_statement`, Beispiele 1, 5, 36, 37, 38, 39
 Problem:    – Unterscheiden sich `gibt ... aus` und `sagt` semantisch?
             – `X sagt.` (ohne value_noun) ist laut EBNF gültig – was wird
@@ -1119,6 +1203,9 @@ Das Ziel von meiner Programmiersprache ist wie du es Vorgeschlagen hast.
 --------------------------------------------------------------------------------
 F-040  Strukturdefinition vs. Arraydefinition; Feldtypen
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-01 (Feldtypen,
+            Standardwerte), EBNF `struct_def`/`array_def`; offen: FF-014 (Wert
+            von `''`)
 Bezug:      EBNF `struct_def` („Eine“), `array_def` („Ein“), Beispiel 28–30
 Problem:    – Strukturen werden nur mit „Eine“ eingeleitet, Arrays mit
               „Ein“. Strukturen mit maskulinem/neutralem Typnamen (`Ein
@@ -1155,6 +1242,9 @@ Double: 0,0
 --------------------------------------------------------------------------------
 F-041  Statische Typisierung und Zuweisung abweichender Typen
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-02 (Int→Double,
+            String→Double); offen: FF-024 (Double→Int), FF-025 (gemischte
+            Listen), FF-026 (Eingabe)
 Bezug:      REQ-SYN-01, REQ-SYN-02, Beispiel 34
 Problem:    Ein Bezeichner erhält bei Erstzuweisung einen festen Typ. Für
             spätere Zuweisungen ist nur String → Zahl (mit Warnung) und
@@ -1183,6 +1273,8 @@ Bei String → Double, sollte der String zuerst in einen int umgewandelt werden,
 --------------------------------------------------------------------------------
 F-042  String → Zahl: UTF-8-Bytes oder Codepoints?
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SYN-02; Beispiel 34 in der Spezifikation
+            korrigiert
 Bezug:      REQ-SYN-02, Beispiel 34
 Problem:    REQ-SYN-02 fordert die Summe der vorzeichenlosen UTF-8-Bytes.
             Das Python-Äquivalent (`ord(c)`) und der C++-Code („liefert
@@ -1200,6 +1292,9 @@ Es wird werden die UTF-8 Werte zusammengezählt, wodurch ich das Beispiel 34 ang
 --------------------------------------------------------------------------------
 F-043  Division: Ganzzahldivision, Division durch Null, Ergebnistyp
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-14 (Int/Int → Double,
+            Laufzeitprüfung auf 0); offen: FF-024 (Widerspruch zu F-041),
+            FF-042
 Bezug:      `calculation_stmt` (Quotient/dividiert), `function_arith`,
             REQ-SEM-01, Beispiel 14
 Problem:    Ist `int / int` eine Ganzzahldivision (20/25 = 0) oder ein
@@ -1221,6 +1316,7 @@ Wenn Ganzzahl/Ganzzahl gerechnet wird, sollte prinzipiell ein double herauskomme
 --------------------------------------------------------------------------------
 F-044  Rechenanweisungen: Operanden, Reihenfolge, Ergebnisvariable
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SYN-14
 Bezug:      EBNF `calculation_stmt`, Beispiele 15, 16
 Problem:    – Operanden sind nur Bezeichner – keine Literale
               (`Emma addiert Flurina und 5 zusammen` ungültig?).
@@ -1244,6 +1340,8 @@ Der Vorschlag klingt gut.
 --------------------------------------------------------------------------------
 F-045  Einheiten (km, Jahre, kilo, €) und „alt“
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-17, REQ-SYN-02 (Währung →
+            double); offen: FF-032 (weitere Währungen)
 Bezug:      EBNF `unit`, `assignment`, `field_value`, `movement_stmt`,
             Beispiel 9, 30
 Problem:    Die Semantik von Einheiten ist nicht definiert:
@@ -1267,6 +1365,8 @@ Ich hab den Kompiler wie in deinem Vorschlag a angedacht, hatte es aber dann nic
 --------------------------------------------------------------------------------
 F-046  Bedeutung der value_nouns (Wert, Alter, Namen, Reichweite, ...)
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – beantwortet durch F-014 (REQ-SYN-10); offen:
+            FF-011
 Bezug:      EBNF `value_noun`, `assignment` („hat 100 km Reichweite“),
             `movement_stmt`, `io_statement`
 Problem:    – Ist das value_noun rein dekorativ (`Flurina gibt ihren Namen
@@ -1287,6 +1387,8 @@ Ich hab es schon bei F-014 beantwortet.
 --------------------------------------------------------------------------------
 F-047  Gültigkeitsbereiche (Scopes)
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-08; offen: FF-027 (globale
+            Variablen, Verdeckung)
 Bezug:      REQ-SYN-01, REQ-SYN-03, `function_def`, Blöcke
 Problem:    Es ist nicht festgelegt:
             – Ob Blöcke (`"..."` in Schleifen/Bedingungen) eigene Scopes
@@ -1315,6 +1417,7 @@ Strukturen und Funktionen sollten wie in diesem Dokument beantwortet behandelt w
 --------------------------------------------------------------------------------
 F-048  Implizite Deklaration durch Verwendung
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SYN-09
 Bezug:      Beispiele 15, 26, 27, 33
 Problem:    Viele Anweisungen deklarieren das Subjekt implizit:
             `Emma berechnet ...` (15), `Flurina liest Emma.txt ...` (26),
@@ -1337,6 +1440,7 @@ Bei deinem Beispiel mit "'X sagt seinen Wert.` mit unbekanntem X" sollte es, wie
 --------------------------------------------------------------------------------
 F-049  Funktionsnamensraum und Rolle des Subjekts im Funktionskörper
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SYN-01, REQ-SYN-07
 Bezug:      REQ-SYN-01, `function_def`, `function_stmt`, Beispiele 21–25
 Problem:    – Funktionsnamen haben einen eigenen Namensraum und dürfen nicht
               als Variablen „überschrieben“ werden. Darf es trotzdem eine
@@ -1361,6 +1465,8 @@ Ich mag deinen Vorschlag. Der sollte eingebaut werden.
 --------------------------------------------------------------------------------
 F-050  Parameter- und Rückgabetypen, Überladung
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-01 (Überladung nur über
+            Arität), REQ-SYN-07; offen: FF-028 (Parametertypen)
 Bezug:      REQ-SYN-01 (Überladung), REQ-SYN-07, `function_param_decl`,
             `return_stmt`
 Problem:    – Parameter werden als „Zahlen“ deklariert. int oder double?
@@ -1395,6 +1501,8 @@ Wenn in der Bibliothek `A` eine Funktion `Flurina` heißt, und im Hauptprogramm 
 --------------------------------------------------------------------------------
 F-051  Funktionsaufrufe: Arität, Rekursion, Vorwärtsreferenzen
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-07, EBNF `argument_list`;
+            offen: FF-028 (Syntax), FF-029 (Vorwärtsaufrufe, Rekursion)
 Bezug:      EBNF `function_call`, `function_param_decl`, `parameter_ref`
 Problem:    – Aufrufe sind nur mit genau zwei Argumenten möglich
               (`die Zahlen A und B`), Deklarationen erlauben aber
@@ -1425,6 +1533,7 @@ Es sollte alles als Parameter akzeptiert werden, sofern alles zuvor deklariert u
 --------------------------------------------------------------------------------
 F-052  Implizite Ergebniswerte („das Ergebnis“, „das Produkt“)
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SYN-14
 Bezug:      `return_value`, `function_arith`, Beispiele 21, 23, 24
 Problem:    – In Beispiel 21 legt `zählt ... zusammen` ein implizites
               `Ergebnis` an, das `gibt das Ergebnis zurück` liefert.
@@ -1456,6 +1565,8 @@ Das Ergebnis ist nur dann außerhalb verwendbar, wenn es zurückgegeben wurde, u
 --------------------------------------------------------------------------------
 F-053  Strukturen: Initialisierung, Standardwerte, Feldzugriff
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-11, REQ-SYN-02 (Währung);
+            offen: FF-030, FF-031, FF-032
 Bezug:      `struct_def`, `struct_instantiation`, `field_init`,
             `struct_field_reassign`, Beispiel 30
 Problem:    – In Beispiel 30 wird das Feld `Namen` nicht initialisiert, im
@@ -1485,6 +1596,7 @@ Bei Währungen sollte es automatisch auf ein double konventiert werden. Das soll
 --------------------------------------------------------------------------------
 F-054  Struktur-Fallback bei Einzelwertzuweisung
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SYN-02 (Struktur-Fallback)
 Bezug:      REQ-SYN-02 (Struktur-Fallback)
 Problem:    „Wird einer Struktur ein Einzelwert zugewiesen, wird er dem ersten
             kompatiblen Feld zugewiesen“. Unklar: Mit welcher Syntax (`Paul
@@ -1504,6 +1616,7 @@ Dein Vorschlag klingt gut.
 --------------------------------------------------------------------------------
 F-055  Semantik von „... hat sie in X umbenannt“
 --------------------------------------------------------------------------------
+Status:     OFFEN – Antwort nicht eindeutig – offen: FF-033
 Bezug:      EBNF `assignment` (vierte Alternative)
 Problem:    `identifier "hat" pronoun "in" (identifier | string) "umbenannt"`
             ist ohne Beispiel. Mögliche Bedeutungen: (1) Variable wird zur
@@ -1521,6 +1634,8 @@ Dein Vorschlag ist sinnvoll. Ich würde es jedoch nur auf die erste String Varia
 --------------------------------------------------------------------------------
 F-056  Arrays (Felder): Dimensionen, Zielarray, Elementtyp, Zugriff
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-12, EBNF `array_write`;
+            offen: FF-034, FF-020 (Beispiel 40)
 Bezug:      `array_def`, `array_write`, REQ-SYN-01, Beispiele 28, 29
 Problem:    – `array_write` nennt das Array nicht: `Im ersten Feld in der
               ersten Zeile wird a hineingeschrieben.` – in welches Array?
@@ -1556,6 +1671,8 @@ Die Ausgabe von einzelnen Felder von Arrays sollte über `<Name vom Array> gibt 
 --------------------------------------------------------------------------------
 F-057  Listen: Erzeugung, Typen, Fehlerfälle
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-13; offen: FF-025
+            (Listentyp), FF-035 (Ausgabe, leere Liste)
 Bezug:      `list_operation`, `list_literal`, REQ-SYN-01, Beispiel 27, 33
 Problem:    – `Lisa übergibt Flurina eine Liste. Auf der Liste stehen ...`:
               Lisa ist vorher nicht deklariert. Werden Lisa (Original) und
@@ -1590,6 +1707,8 @@ Eine leere Liste sollte funktionieren, so wie in Python eine leere Liste funktio
 --------------------------------------------------------------------------------
 F-058  Referenz- und Kopiersemantik (REQ-SYN-03)
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-03; offen: FF-036
+            (Funktionsparameter)
 Bezug:      REQ-SYN-03, Beispiel 27
 Problem:    – Die Verben „kopiert“, „schenkt“ (Deep Copy) und „teilt“
               (Referenz) haben keine Grammatikregeln.
@@ -1622,6 +1741,7 @@ Wenn eine Liste in einer Funktion definiert ist. Wenn dieser Funktion eine Liste
 --------------------------------------------------------------------------------
 F-059  Speicherverwaltung: RAII oder Garbage Collection?
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SYN-03 (Garbage Collector)
 Bezug:      REQ-SYN-03 („RAII / Garbage Collection“)
 Problem:    Beides wird genannt. Für generierten Code bedeutet RAII:
             deterministische Freigabe am Scope-Ende (Kompiler fügt
@@ -1640,6 +1760,9 @@ Ich würde mich für den Garbage Collector entscheiden, da ich ja durch das zeig
 --------------------------------------------------------------------------------
 F-060  Schleifen: Zählvariable, Typen, Abbruch
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SEM-02 (Schrittweite double, N
+            als Bezeichner, Warnungen, continue/break); offen: FF-023
+            (while/do-while, automatische Schrittweite), FF-022
 Bezug:      `while_statement`, REQ-SEM-02, Beispiele 8, 9, 10
 Problem:    – `solange, bis X N ist` erhöht X am Ende jedes Durchlaufs um 1.
               Was, wenn X double ist (+1,0?), ein String oder nicht
@@ -1674,6 +1797,7 @@ Antwort:
 --------------------------------------------------------------------------------
 F-061  Nachgestellte Bedingung („, wenn dies ...“)
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SEM-04
 Bezug:      `inline_condition`, `condition` („dies“), Beispiel 7
 Problem:    – „dies“ bezieht sich vermutlich auf den ausgegebenen Wert
               (das Subjekt). Bei `sagt` ohne Wert?
@@ -1703,6 +1827,9 @@ ist eine Bedingung vor der Ausgabe.
 --------------------------------------------------------------------------------
 F-062  Dialog-Interpolation (REQ-SEM-01)
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SEM-01 (Frager op Gefragter,
+            70 Stellen, Antwort ohne Frage, Warnung); offen: FF-037
+            (Laufzeitwerte, Schlüsselwörter)
 Bezug:      REQ-SEM-01, Beispiele 11–14
 Problem:    – „Erkennt der Compiler ... eine Zahl, die exakt dem Ergebnis einer
               zuvor erfragten Rechenoperation ... entspricht“: Woran erkennt
@@ -1751,6 +1878,8 @@ Deine Vermutung mit der Ausgabe liegt richtig, und es sollte wie bei den anderen
 --------------------------------------------------------------------------------
 F-063  Zufallszahlen (REQ-SEM-03)
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SEM-03 (Tabellen, Erzeugung
+            bei der Kompilierung, Index aus Systemzeit); offen: FF-038
 Bezug:      REQ-SEM-03, Beispiele 31, 32, 33
 Problem:    – Beispiel 32 (`zwischen 5,0 und 100,0`) erzeugt laut Code
               Werte in (6, 99), laut REQ-SEM-03 in [5,1; 99,9]. Widerspruch.
@@ -1788,6 +1917,7 @@ Sonst ist dein Vorschlag das, was ich will.
 --------------------------------------------------------------------------------
 F-064  Ausgabeformat
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SYN-18
 Bezug:      `io_statement`, Beispiele 1–16, 31, 32
 Problem:    – Wird nach jeder Ausgabe ein Zeilenumbruch geschrieben
               (C++-Beispiele: `std::endl`)? Auch bei `fragt nach ...: "..."`
@@ -1814,6 +1944,7 @@ Dein Vorschlag klingt gut, den nehme ich.
 --------------------------------------------------------------------------------
 F-065  Groß-/Kleinschreibung der Ausgabe (REQ-SYN-04)
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: REQ-SYN-04
 Bezug:      REQ-SYN-04, Beispiele 3, 4
 Problem:    – Umlaute: C++-Beispiel nutzt `std::toupper` byteweise – das
               zerstört UTF-8-Umlaute. Soll Unicode-korrekt gewandelt werden
@@ -1833,6 +1964,8 @@ Ich stimme dir bei deinem Vorschlag zu, jedoch würde ich ß zum ẞ machen, ein
 --------------------------------------------------------------------------------
 F-066  Eingabe („fragt nach ...“)
 --------------------------------------------------------------------------------
+Status:     OFFEN – Widerspruch zu F-041 und unbestimmbarer Typ – offen:
+            FF-026
 Bezug:      `io_statement` (fragt nach), Beispiele 17, 18, 19
 Problem:    – Typzuordnung: „Zahl“, „Alter“, „Gewicht“, „Größe“ → int?
               double? „Eingabe“, „Namen“ → str. „Wert“, „Ergebnis“,
@@ -1858,6 +1991,8 @@ Die erste Zuweisung sollte den Typen festlegen, nicht der Name des Zuordnungsnom
 --------------------------------------------------------------------------------
 F-067  Dateioperationen: Fehlerfälle und Details
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-06; offen: FF-039
+            (Widerspruch zu F-008)
 Bezug:      `file_operation`, REQ-SYN-06, Beispiel 26
 Problem:    – Laufzeitfehler (Datei existiert nicht beim Lesen, keine
               Schreibrechte): Abbruch, Meldung und Fortsetzung (wie das
@@ -1882,6 +2017,8 @@ Ich würde deinen Vorschlag darum erweitern, dass Variablen in Strings gecastet 
 --------------------------------------------------------------------------------
 F-068  Bewegungsanweisungen („befördert“, „verliert“)
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-16; offen: FF-040
+            („verliert“), FF-024
 Bezug:      `movement_stmt`, Beispiel 9
 Problem:    Die Semantik ist nur durch Beispiel 9 definiert:
             `Das Auto befördert Emma um 2 km und verliert dabei immer 2 km
@@ -1905,6 +2042,7 @@ Emma ist in diesem Beispiel gewollt ein int, da Emma in diesem Beispiel nur der 
 --------------------------------------------------------------------------------
 F-069  Einstiegspunkt im Hauptprogramm
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – verweist auf F-006 – offen: FF-001, FF-041
 Bezug:      `entry_point`, REQ-SYN-05, Beispiel 20, 25
 Problem:    Ergänzend zu F-006: Beispiel 20 zeigt nur Python, kein C++. Ist
             die Phrase exakt (mit Komma) vorgeschrieben? Gibt es eine
@@ -1922,6 +2060,8 @@ Ich hatte diese Gedanken in deiner Frage F-006 schon niedergeschrieben, außer i
 --------------------------------------------------------------------------------
 F-070  Laufzeitfehler: Format und Verhalten
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-14 (Division durch 0);
+            offen: FF-041 (Format, Exit-Codes), FF-007
 Bezug:      NFR-02 (nur Kompilierfehler), F-043, F-057, F-066, F-067
 Problem:    Die Spezifikation behandelt nur Kompilierfehler. Für
             Laufzeitfehler (Division durch 0, leere Liste, Datei fehlt,
@@ -1944,6 +2084,8 @@ Bei der Division durch 0 sollte vor Division auf eine Division durch 0 geprüft 
 --------------------------------------------------------------------------------
 F-071  LLVM-Anbindung und Werkzeugkette
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT – übernommen: NFR-01; offen: FF-044 (Einbindung
+            von LLVM, libc)
 Bezug:      NFR-01
 Problem:    „AST → LLVM IR → LLVM-Backend/Linker“ lässt offen:
             – Mindestversion von LLVM.
@@ -1976,6 +2118,7 @@ Der Kompiler sollte ein Installationsskript haben, welches die Umgebungsvariable
 --------------------------------------------------------------------------------
 F-072  Vollständige Liste der Warnungen, Steuerung von Warnungen
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: NFR-03 (Fehlermeldungen.md)
 Bezug:      REQ-FILE-02, REQ-SYN-02, REQ-LEX-02, REQ-VER-01
 Problem:    Nur zwei Warnungen sind spezifiziert. Viele Fragen oben
             schlagen weitere Warnungen vor. Gibt es Optionen zum
@@ -1994,6 +2137,7 @@ Warnungen und Fehler sollten wie in diesem Dokument und in Spezifikationen.md be
 --------------------------------------------------------------------------------
 F-073  Sprache der Kompiler- und Laufzeitmeldungen
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: NFR-03 (Sprache)
 Bezug:      Abschnitt 2 (Meldungen sind deutsch), gesamte Spezifikation
 Problem:    Alle spezifizierten Meldungen sind deutsch. Ist Deutsch die
             einzige Sprache, oder ist Internationalisierung vorgesehen?
@@ -2010,6 +2154,7 @@ Wenn in den deutschsprachigen Fachkreisen im Alltag die internationalen Begriffe
 --------------------------------------------------------------------------------
 F-074  Fehlererholung und Folgefehler
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT – übernommen: NFR-03 (Sammeln, Ausgabekanäle)
 Bezug:      NFR-02
 Problem:    Bei natürlichsprachlicher Syntax führen Fehler leicht zu vielen
             Folgefehlern. Soll der Kompiler nach dem ersten Fehler
@@ -2025,5 +2170,1148 @@ Bei den Fehlermeldungen würde ich den Parser einmal komplett durchlaufen lassen
 Warnungen sollten über stdout ausgegeben werden und Fehler über stderr.
 
 ================================================================================
- Ende der Fragenliste – 74 offene Fragen
+ Ende der Fragenliste F-001 – F-074: 28 geklärt, 42 teilweise geklärt,
+ 4 offen (Restpunkte siehe Follow-up-Fragen)
+================================================================================
+
+
+################################################################################
+#  FOLLOW-UP-FRAGEN (Iteration 2)
+################################################################################
+
+Diese Fragen ergeben sich aus der Prüfung der Antworten auf F-001 – F-074 und
+der Änderungen in Spezifikationen.md. Sie betreffen Antworten, die einander
+widersprechen, mehrdeutig sind oder für eine verlässliche Anforderung nicht
+genügend Information enthalten. Die betroffenen Stellen sind in
+Spezifikationen.md mit „(offen: FF-xxx)“ markiert und noch nicht verbindlich.
+
+Aufbau jeder Frage:
+  Bezug        – Antworten (F-xxx) und Stellen der Spezifikation
+  Problem      – Widerspruch, Mehrdeutigkeit oder Lücke
+  Frage(n)     – konkret zu beantworten
+  Optionen     – mögliche Antworten (falls hilfreich)
+
+--------------------------------------------------------------------------------
+FF-001  Wird Top-Level-Code von Bibliotheken ausgeführt?
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-005, F-006, F-069; REQ-MOD-08; Beispiele 24, 25
+Problem:    Die Antworten widersprechen sich:
+            – F-005: „Es sollte jedoch so wie in Python alles ausgeführt
+              werden, was keine Funktions- oder Strukturdefinition ist und
+              nicht nach [dem Marker] steht, egal wo es festgelegt wurde.“
+            – F-006: „der Code von der Bibliothek sollte jedoch trotzdem
+              nicht ausgeführt werden, da das Ausführen meiner Meinung nach
+              unintuitiv wäre.“ (passend dazu wurde Beispiel 24 angepasst)
+            Außerdem ist der letzte Punkt von F-006 unklar: Wird
+            Multiplikation.deu als erstes (also als Hauptprogramm)
+            übergeben, sollen laut Antwort sowohl `Paul übergibt …` (aus
+            Multiplikation.deu) als auch `Emma übergibt …` (aus
+            Hauptprogramm.deu) ignoriert werden. `Paul übergibt …` gehört
+            dann aber zum Top-Level-Code des Hauptprogramms.
+Frage(n):   1. Wird Top-Level-Code einer Bibliothek (ohne Marker bzw. vor
+               dem Marker) beim Programmstart ausgeführt?
+            2. Falls ja: in welcher Reihenfolge (topologisch, Reihenfolge
+               der Einbindung)?
+            3. Wird im Fall „Multiplikation.deu als Hauptprogramm“ die
+               Anweisung `Paul übergibt …` ausgeführt?
+Optionen:   (a) Nie ausgeführt (C-artig, F-006); Bibliotheken liefern nur
+                Funktionen und Strukturen.
+            (b) Ausgeführt wie in Python (F-005).
+
+Antwort:
+Ich will es beim Beispiel 24 wie folgt haben:
+beim Kompiler Aufruf `deutsch Hauptprogramm.deu Multiplikation.deu` sollte `Emma übergibt …` ausgeführt werden, und bei `deutsch Multiplikation.deu Hauptprogramm.deu` sollte `Paul übergibt …` ausgeführt werden.
+
+--------------------------------------------------------------------------------
+FF-002  Zyklische Einbindungen
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-004; REQ-FILE-03, REQ-MOD-04, REQ-MOD-05
+Problem:    Die Antwort regelt mehrfache Einbindungen (Include-Guard-
+            Prinzip), aber nicht Zyklen (A bindet B ein, B bindet A ein).
+            Mit transitiven, qualifizierten Namen (REQ-MOD-05) entstünden
+            dabei unendliche Ketten wie `A.B.A.B.Funktion`.
+Frage(n):   Sind Zyklen erlaubt? Falls ja: Welche qualifizierten Namen sind
+            gültig? Falls nein: Fehler oder Warnung, und mit welchem Text?
+Optionen:   (a) Zyklus → Fehler mit Ausgabe des Zyklus (`A → B → A`).
+            (b) Zyklus erlaubt; jede Bibliothek erscheint in einem
+                qualifizierten Namen höchstens einmal.
+Antwort:
+Bei deinem Beispiel, wo `A bindet B ein, B bindet A ein`, sollte eine Warnung ausgegeben werden, und es sollte folgendes erlaubt sein:
+bei `deutsch A.deu B.deu`:
+B.Funktion
+und bei `deutsch B.deu A.deu`:
+A.Funktion
+
+und alles, was über folgendes hinaus geht, als Fehler gesammelt werden. Also Sachen wie zum Beispiel:
+bei `deutsch A.deu B.deu`:
+B.A.Funktion
+und bei `deutsch B.deu A.deu`:
+A.B.Funktion
+oder noch weiter.
+
+--------------------------------------------------------------------------------
+FF-003  Gleichnamige Bibliotheken
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-005 (dritter Punkt); REQ-MOD-07
+Problem:    – „Wenn jedoch zwei Module gleich heißen … dann sollte der
+              Kompiler die Bibliothek nehmen, die diesem mit diesem Namen
+              übergeben wurde“ – dieser Satz ist nicht eindeutig.
+            – Für Bibliotheken mit gleichem Namen und verschiedenen Pfaden
+              heißt es einerseits „abbrechen … falls wo eine dieser
+              Bibliotheken eingebunden werden sollte“ (also nur bei
+              Einbindung), andererseits „die Überprüfung der Einbindung
+              jedoch überspringen, und gleich diese Fehlermeldung ausgeben“
+              (also immer).
+Frage(n):   1. Was bedeutet der erste Satz (Beispiel bitte)?
+            2. Bricht der Kompiler bei gleichem Modulnamen und
+               verschiedenen Pfaden immer ab, oder nur, wenn das Modul
+               eingebunden wird?
+            3. Wie lautet die Fehlermeldung?
+
+Antwort:
+1) Mir ist auch gerade aufgefallen, dass diese Formulierung keinen Sinn macht. Ich hätte es mir wie folgt vorgestellt:
+Kompileraufruf:
+`deutsch Hauptprogramm.deu Multiplikation.deu`
+Hauptprogramm:
+`Das Modul Multiplikation wird eingebunden.
+Das Modul Multiplikation wird eingebunden.`
+Dann sollte die erste Einbindung gültig sein, und die zweite nicht.
+2) Der Kompiler sollte nur bei der Einbindung abbrechen, und bei der reinen Übergabe eine Warnung ausgeben. Beim folgenden Fällen sollte der Kompiler jedoch nur eine Warnung ausgeben, dass das gleiche Modul doppelt eingebunden werden will:
+Die Datei `Multiplikation.deu` liegt im Ordner `/home/<Benutzername>/Dokumente/Rechunungsarten/` und das Hauptprogramm ebenfalls:
+`deutsch Hauptprogramm.deu Multiplikation.deu Multiplikation.deu`
+`deutsch Hauptprogramm.deu Multiplikation.deu /home/<Benutzername>/Dokumente/Rechunungsarten/Multiplikation.deu`
+`deutsch Hauptprogramm.deu /home/<Benutzername>/Dokumente/Rechunungsarten/Multiplikation.deu /home/<Benutzername>/Dokumente/Rechunungsarten/Multiplikation.deu`
+bei folgenderm Setting sollte es zu einem Fehler kommen, sofern das Modul `Multiplikation` eingebunden werden sollte:
+Die Datei `Multiplikation.deu` liegt im Ordner `/home/<Benutzername>/Dokumente/Rechunungsarten/` und in `/home/<Benutzername>/Dokumente/Taschenrechner/` und das das Hauptprogramm sollte in `/home/<Benutzername>/Dokumente/Rechunungsarten/` liegen:
+`deutsch Hauptprogramm.deu /home/<Benutzername>/Dokumente/Taschenrechner/Multiplikation.deu /home/<Benutzername>/Dokumente/Rechunungsarten/Multiplikation.deu`
+
+3) Die Warnung sollte in die Richtung `Das Modul <Modulname> wurde dem Kompiler doppelt übergeben`
+Die Fehlermeldung sollte in die Richtung `In der Datei <Dateiname> konnte das Modul <Modulname> an Position <Position> nicht aufgelöst werden, da das Modul mit zwei unterschiedlichen  Pfaden dem Kompiler übergeben wurde.`
+
+--------------------------------------------------------------------------------
+FF-004  Punkt-Notation: qualifizierte Namen vs. Dateinamen
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-005, F-024, F-051; REQ-LEX-04, REQ-LEX-05,
+            REQ-MOD-05, REQ-SYN-07; Beispiel 24
+Problem:    Drei Konstrukte verwenden „Name.Name“ ohne Whitespace:
+            – Dateinamen mit beliebiger Endung (`Emma.txt`, F-024)
+            – qualifizierte Namen (`Multiplikation.Flurina`, `A.B.f`, F-005)
+            – benannte Argumente (`Flurina.Emma`, F-051)
+            Der Lexer kann `Emma.Daten` nicht eindeutig als Datei oder
+            qualifizierten Namen erkennen. Zusätzlich steht in Beispiel 24
+            am Satzende unqualifiziert `welches Flurina zurückgibt`, obwohl
+            die Funktion zuvor als `Multiplikation.Flurina` aufgerufen wird.
+Frage(n):   1. Woran wird ein Dateiname von einem qualifizierten Namen
+               unterschieden (z. B. Kontext: nur vor `notiert sich:`,
+               `wird mit:` und nach `liest` ist es ein Dateiname;
+               Kleinschreibung der Endung; Bekanntheit des Modulnamens)?
+            2. Darf am Ende von `… welches <Funktion> zurückgibt` der
+               unqualifizierte Name stehen, oder muss er dort ebenfalls
+               qualifiziert werden?
+
+Antwort:
+1) Der Name einer Datei darf nicht ident sein mit dem Namen eines Moduls, das Eingebunden wird. Das heißt, wenn man ein Modul namens `Multiplikation` einbindet, dann sollte man keine Datei namens `Multiplikation.<Dateiendung>` anlegen.
+2) Es sollte beim Funktionsnamen nur der voll qualifizierte Name gelten. Ich hab es bei den Beispielen 24 und 25 schon angepasst, dass es diese Anforderung entspricht.
+
+--------------------------------------------------------------------------------
+FF-005  Fehlendes oder leeres Hauptprogramm
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-008; REQ-FILE-07, REQ-FILE-08
+Problem:    Laut Antwort führt eine nicht existierende Datei nur dann zu
+            einem Fehler, wenn sie eingebunden wird, sonst zu einer Warnung.
+            Das Hauptprogramm wird nie eingebunden – nach dieser Regel wäre
+            ein fehlendes Hauptprogramm nur eine Warnung. Ebenso ist offen,
+            was ein leeres Hauptprogramm erzeugt.
+Frage(n):   1. Ist ein nicht existierendes Hauptprogramm ein Fehler?
+            2. Erzeugt ein leeres Hauptprogramm ein (leeres) ausführbares
+               Programm, eine Warnung oder einen Fehler?
+
+Antwort:
+1) Ein nicht existierendes Hauptprogramm sollte einen Fehler ausgeben, und der Kompiler sollte abbrechen, egal was in den anderen Dateien steht. Das sollte das einzige Szenario sein, in dem der Kompiler beim ersten Fehler abbricht.
+2) Der Kompiler sollte bei einem leeren Hauptprogramm eine Warnung ausgeben, aber ein ausführbares Programm erzeugen, welches das gleiche tut, als ob man diesen C/C++ Code kompilieren würde:
+```
+int main() {
+  return 0;
+}
+```
+
+--------------------------------------------------------------------------------
+FF-006  Binär- und Kodierungserkennung
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-008, F-009; REQ-FILE-04, REQ-FILE-05
+Problem:    – Die Antwort auf F-009 enthält eine doppelte Verneinung: „Falls
+              bis dort hin keine Hinweise darauf zeigen, dass es kein
+              Programmcode ist, welcher in UTF-8 codiert ist, dann sollte der
+              Kompiler sauber abbrechen.“ Wörtlich genommen würde der
+              Kompiler gerade bei unauffälligen UTF-8-Dateien abbrechen.
+            – Wenn nicht zwischen Dateitypen unterschieden wird: Was steht in
+              `<Erkannter Dateityp Header>` (REQ-FILE-05) und in
+              `<Erkannte Codierung>` (REQ-FILE-04)?
+            – Bis zu welcher Position (Byteanzahl) wird geprüft?
+Frage(n):   1. Ist gemeint: „Zeigen die ersten Bytes, dass es keine
+               UTF-8-Textdatei ist, bricht der Kompiler sauber ab“?
+            2. Welche Texte sollen in den beiden Platzhaltern stehen (oder
+               sollen die Platzhalter entfallen)?
+            3. Wie viele Bytes werden geprüft?
+Antwort:
+1) Wenn die ersten Bytes zeigen, dass es sich um eine UTF-8 codierte Datei handelt, dann sollten diese Bytes ignoriert werden.
+2) Verpflichtende Platzhaltertexte sollten entfallen.
+3) Es sollten die ersten 100 Bytes geprüft werden (Was grob der Grpße eines durchschnittlich langen deutschen Satz in UTF-8 codiert entsprechen sollte). Diese sollten geschaut werden, ob diese mit den gängigen Magic Bytes zusamemnpassen (Jede Prüfung auf Magic Bytes, sollte nur die dafür nötigen Bytes aus den ersten 100 nehmen). Wenn bei dieser Prüfung nichts heraus kommt, dass es eine andere Datei ist, dann sollten diese 100 Bytes dem Parser übergeben werden. Wenn dieser maximal eine Warnung, und keinen Fehler wirft, dann sollte die Datei als gültige Datei akzeptieren.
+
+--------------------------------------------------------------------------------
+FF-007  Exit-Codes, Fehlercode-Header und Hinweise
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-002, F-003, F-010, F-070, F-074; NFR-03, NFR-04;
+            REQ-CLI-03
+Problem:    – Unter Linux sind Exit-Codes auf 0–255 beschränkt; negative
+              Codes werden als 256 − n gemeldet. Die Blöcke der
+              Fehlerfamilien müssen in diesen Bereich passen.
+            – Nicht festgelegt: Welche Familien gibt es, wie groß ist ein
+              Block, welcher Code wird zurückgegeben, wenn (gemäß F-074)
+              mehrere Fehler verschiedener Familien gesammelt wurden?
+              Gilt `1` für alle Syntax- und Semantikfehler?
+            – Welchen Exit-Code liefert die Hilfeausgabe bei falschen oder
+              fehlenden Argumenten (REQ-CLI-03)?
+            – „Header Datei für die Fehlercodes für das Programm“ – ist
+              damit der Kompiler gemeint oder auch die erzeugten Programme
+              (Laufzeitfehler, F-070)? Wie heißen die Header-Dateien?
+            – „Negative Fehlercodes bei den Tests“: Sind das Exit-Codes von
+              Testprogrammen (dann gilt die 0–255-Grenze ebenfalls) oder
+              interne Rückgabewerte?
+            – F-003 führt die Schwere „Hinweis“ ein. Mit welchem Präfix
+              (z. B. `[HINWEIS]`) und auf welchem Kanal (stdout/stderr)
+              werden Hinweise ausgegeben?
+Frage(n):   Bitte die Familien und Codebereiche festlegen und die übrigen
+            Punkte beantworten.
+Antwort:
+- Die negativen Fehlercodes sollten nur für die Rückgabewerte von Funktionen im Programm gelten, genau so wie Errorcodes über 255 als Rückgabewerte von Funktionen sein sollten. 
+- Der Header sollte als eigener Header für den Kompiler im Repo liegen, und es sollten die notwendigen Fehlercodes für das Programm, welches der Kompiler compiliert, in dieses fest einfügen.
+- Hinweis hat die gleiche Schwere wie eine Warnung, also es sollte auch über stdout ausgegeben werden.
+- Hier sind die Fehlercodes für den Kompiler (Die Fehlercodes für die Testfunktionen für diese Bereiche, sollten dann einfach nur diesen Wert negieren:
+0 = Funktion erfolgreich beendet
+1 = Allgemeiner Kompilierfehler
+100-199 = CLI & Aufruffehler
+200-299 = Dateifehler
+300-399 = Module & Bibliotheken
+400-499 = Lexik & Formatierung
+500-599 = Syntax & Grammatik
+600-699 = Typen & Semantik
+700-799 = Laufzeitfehler
+- Die Exitcodes vom Kompiler bzw. dem Programm sollten wie folgt sein:
+0 = Erfolgreich beendet
+1 = Allgemeiner Compilerfehler
+2 = CLI- und Aufruffehler
+3 = Dateifehler
+4 = Module und Bibliotheken
+5 = Lexik und Formatierung
+6 = Syntax und Grammatik
+7 = Typen und Semantik
+8 = Laufzeitfehler
+9–63 = Reserviert für zukünftige Compilerfehler
+64–78 = Optionale Nutzung gemäß sysexits.h
+79–125 = Reserviert für zukünftige Erweiterungen
+126 = Befehl gefunden, aber nicht ausführbar
+127 = Befehl nicht gefunden
+128–192 = Reserviert für Signalkonventionen bzw. Erweiterungen
+193–255 = Reserviert
+
+Es sollte jedoch beim Fehlerfall vor der Prgrammbeendung ein Text erscheinen, der den Fehler noch genauer beschreibt. Dieser Text sollte basierend auf dem internen Fehlercode basieren.
+
+--------------------------------------------------------------------------------
+FF-008  Breite eines Tabulators
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-011; NFR-02
+Problem:    „den Wert, den die meisten Texteditoren als Standard umgesetzt
+            haben“ ist nicht eindeutig (z. B. VS Code: 4, vim/nano/Emacs: 8).
+Frage(n):   Welche Breite (in Spalten) hat ein Tabulator für die Spalten-
+            angabe in Meldungen?
+Optionen:   (a) 4   (b) 8   (c) Tab zählt als 1 Spalte
+Antwort:
+Wenn statt einem tab Leerzeichen eingefügt wurden, sollte %4 gerechnet werden. Wenn dort 0 oder 1 heraus kommt, dann sollte an dieser Stelle so gearbeitet werden, als ob dort kein Leerzeichen stünde, sofern es am Zeilenanfang innerhalb Anführungsstrichen steht. Wenn irgendwo anders mehr als 1 Leerzeichen steht, dann sollte es zum Fehler kommen, der was ähnliches sagt wie "In der Zeile <Zeilennummer> an der Position <Position> stehen zu viele Leerzeichen.
+Das gleiche sollte auch mit einem echten eingefügten Tabulator passsieren, wobei die Fehlermeldung statt `zu viele Leerzeichen` `ein Tabulator` sagen sollte.
+
+--------------------------------------------------------------------------------
+FF-009  Zeichenumfang von Bezeichnern
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-013; REQ-LEX-01 (Regex in Spezifikationen.md
+            geändert); EBNF `identifier`
+Problem:    – Der neue reguläre Ausdruck `[A-ZÄÖÜẞ][a-zäöüß0-9]*` erlaubt
+              nach dem ersten Zeichen keine Großbuchstaben (`MaxMuster`)
+              und keinen Unterstrich; die ursprüngliche EBNF erlaubte `_`.
+            – Die Antwort sagt, andere Buchstaben (é, ñ …) seien irrelevant,
+              wählt aber Vorschlag (b) – der genau diese über Unicode-
+              Kategorien (und NFC-Normalisierung) zulassen würde.
+Frage(n):   1. Sind Großbuchstaben und `_` nach dem ersten Zeichen erlaubt?
+            2. Gilt der reguläre Ausdruck (nur deutsche Buchstaben) oder
+               Vorschlag (b) (Unicode-Kategorien)?
+            3. Soll eine NFC-Normalisierung erfolgen (Umlaut als ein
+               Codepoint vs. Buchstabe + kombinierendes Zeichen)?
+Antwort:
+1) Es sollten Großbuchstaben nur am Anfang vom Wort akzeptiert werden. Ein Unterstrich darf als zweites erlaubt sein, aber nicht als erstes.
+2) Es gilt nur der Reguläre Ausdruck mit den deutschen Buchstaben, da die anderen Buchstaben in der Deutschen Sprache zu selten verwendet werden um relevant für diesen Kompiler zu sein.
+3) Es sollte keine Normalisierung vorgenommen werden.
+
+--------------------------------------------------------------------------------
+FF-010  Satzanfang-Regel
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-014 (erster Absatz); REQ-LEX-01a
+Problem:    Die Regel zählt die Wörter vor dem „Zuweisungsverb“. Viele Sätze
+            haben kein Zuweisungsverb oder beginnen anders:
+            `Wenn …`, `Falls …`, `Im ersten Feld …`, `Anmerkung: …`,
+            Sätze, die mit einem Block in Anführungszeichen beginnen,
+            `"Äpfel", … sind Obst.`, `Dieses Programm wird …`.
+Frage(n):   1. Was zählt als „Zuweisungsverb“ (nur ist/heißt/hat/besitzt
+               oder jedes Verb der Grammatik)?
+            2. Wie werden Sätze ohne solches Verb behandelt?
+            3. Bezieht sich die Warnung bei kleingeschriebenem Satzanfang
+               auf jeden Satz, auch innerhalb von Blöcken?
+Optionen:   (a) Allgemeine Regel: Ist das erste Wort eines Satzes ein
+                Schlüsselwort oder Artikel in Großschreibung, wird es als
+                Schlüsselwort erkannt; sonst ist es ein Bezeichner.
+Antwort:
+1) Als `Zuweisungsverb` gilt alles, was in `Synonyme.md` unter `Zuweisung` steht. 
+2) Sätze ohne diesen Verben sollte basierend auf den anderen Verben in `Synonyme.md` gehandhabt werden. Wenn ein Satz keine dieser Phrasen besitzt, sollte dieser Satz vom Parser als `ungültiger Satz` markiert werden, eine Warnung ausgegeben werden und für die Kompilierung ignoriert werden.
+3) Ja, die Warnung sollte sich auf jeden Satz beziehen.
+
+--------------------------------------------------------------------------------
+FF-011  Wertnomen: Kategorien und Zusammenspiel mit Pronomen
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-014, F-015, F-017, F-046; REQ-LEX-02, REQ-SYN-10;
+            Synonyme.md Abschnitt 8
+Problem:    – Festgelegt sind nur `Alter` (Zahlen), `Wert` (alle Typen) und
+              `Name` (Text). Offen: `Größe`, `Gewicht`, `Reichweite`,
+              `Ergebnis`, `Zahl`, `Eingabe` sowie `Namen` (die Grammatik
+              enthält `Namen`, die Antwort nennt `Name`).
+            – „Da würde ich auch jeweils 5 Wörter aufnehmen, die beides
+              können“ – was ist mit „beides“ gemeint?
+            – F-017: Nach einem Pronomen ist es „komplett egal, welches Wort
+              statt `Tank` steht“ (Feld oder ganze Variable). F-014: `Alter`
+              bei einem Text führt zu einem Fehler. Welche Regel gilt bei
+              `Flurina sagt ihr Alter.`, wenn Flurina ein Text ist?
+Frage(n):   1. Welcher Kategorie gehört jedes Wertnomen an?
+            2. Was bedeutet „die beides können“?
+            3. Gilt die Typbeschränkung der Wertnomen auch nach Pronomen?
+Antwort:
+1) Ist in `Synonyme.md` schon festgelegt.
+2) Mit 'die beides können' ist gemeint, dass diese sowohl string Variablen, als auch Zahlen Variablen (egal welcher Typ) Sachen zuweisen können.
+3) Wenn ein Wertenomen nicht zum Typ von der Variable passt, sollte es zu einem Fehler kommen. Diese Zuweisung ist basierend auf der Antwort 1 von dieser Folgefrage zu hantieren.
+
+--------------------------------------------------------------------------------
+FF-012  Zahl mit mehreren Kommas ohne Leerzeichen
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-018; REQ-LEX-03
+Problem:    Angenommen wurde Vorschlag (a): Ein Komma ist nur zwischen zwei
+            Ziffern Dezimaltrenner; `1,2,3` ergäbe „1,2“ gefolgt von „,3“
+            (Fehler). Gleichzeitig soll aus `1,2,4, 5` die Liste „1,24 und
+            5“ werden. Das widerspricht (a) (weitere Kommas würden
+            verschluckt) und enthält kein „und“, das list_literal verlangt.
+Frage(n):   Was ergibt `1,2,4, 5`: Fehler, die Liste 1,24 und 5, oder etwas
+            anderes? Falls „1,24“: Nach welcher Regel werden weitere Kommas
+            entfernt, und ist das ohne „und“ eine gültige Liste?
+Antwort:
+Ohne 'und' ist es keine gültige Liste. Bei diesem Beispiel hatte ich das und vergessen. Weitere Kommas werden verschluckt, wenn kein Leerzeichen folgt, und bei der Zahl schon ein gültiges Komma (Also ein Komma ohne Leerzeichen danach) existiert.
+
+--------------------------------------------------------------------------------
+FF-013  256-Bit-Zahlen, Vorzeichen, Zahlwörter
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-019, F-062; REQ-SYN-01; Beispiel 21
+Problem:    – Für Ganzzahlen ist „256 Bit mit Vorzeichen“ eindeutig. Für
+              Gleitkommazahlen gibt es mehrere 256-Bit-Formate; IEEE 754
+              binary256 (ca. 71 Dezimalstellen) passt zu den „70 signifi-
+              kanten Stellen“ aus F-062. LLVM und x86-64 unterstützen
+              binary256 nicht direkt (Software-Implementierung nötig).
+            – Unbeantwortet aus F-019: Verhalten bei Überlauf (Literal und
+              Rechnung), Minus als Teil des Literals vs. Negation von
+              Variablen, Zahlwörter.
+            – Beispiel 21 verwendet `nimmt zwei Zahlen` – Zahlwörter sind
+              also nötig, ihr Umfang ist offen.
+Frage(n):   1. Ist für Gleitkommazahlen IEEE 754 binary256 gemeint?
+            2. Was passiert bei Überlauf (Compile-Fehler bei Literalen;
+               zur Laufzeit Fehler, Wrap-around oder Sättigung)?
+            3. Gibt es eine Negation von Variablen (`minus X`)?
+            4. Welche Zahlwörter werden erkannt (z. B. „eins“ bis „zwölf“)?
+Antwort:
+1) Ja ist es.
+2) Es sollte das gleiche passieren was man von C, C++ und Sprchen, die das gleiche Verhalten besitzen, kennt, also wieder beim ganz anderen Ende vom Zahlenbereich anfangen.
+3) Ja gibt es.
+4) Die Wörter eins bis zwölf sollten erkannt werden, aber diese dürfen nicht in Anführungsstriche stehen, da diese sonst als String erkannt werden sollten.
+
+--------------------------------------------------------------------------------
+FF-014  Einfache Anführungszeichen, Zeichen und Escaping
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-020, F-036, F-040; REQ-LEX-03, REQ-SYN-01;
+            Beispiele 28, 34
+Problem:    – F-020: Einfache und doppelte Anführungszeichen gelten als
+              String. F-036: „Wenn Zeichen … verwendet werden, dann sollten
+              einfache Anführungszeichen verwendet werden. Wenn Strings
+              verwendet werden, dann sollten doppelte Anführungszeichen
+              verwendet werden.“ Beispiel 34 verwendet `'Apfel'` als String.
+            – Escaping soll möglich sein, aber Escape-Zeichen und Sequenzen
+              sind nicht festgelegt (F-024 verwendet `\` für Leerzeichen in
+              Dateinamen).
+            – Standardwert für Buchstaben ist `''` (F-040) – ein leeres
+              Zeichen gibt es nicht als Wert.
+Frage(n):   1. Ist `'Apfel'` ein String, ein Fehler, oder gilt: ein Zeichen
+               in '…' → Buchstabe, mehrere Zeichen → String?
+            2. Welches Escape-Zeichen (`\`?) und welche Sequenzen gibt es
+               (`\"`, `\'`, `\\`, `\n`, weitere)?
+            3. Welchen Wert hat `''` (z. B. das NUL-Zeichen oder ein
+               Leerzeichen)?
+Antwort:
+1) 'Apfel' sollte als String erkannte werden. Es sollte immer ein String sein, egal wie viele Zeichen im String stehen.
+2) Es sollte zusätzlich zu deinen Vorschlägen noch die folgenden Escape-Sequenzen geben:
+`\ `, `\„`, `\“`, `\»`, `\«`, `\`` und `\´`
+3) Es sollte das NULL Zeichen besitzen.
+
+--------------------------------------------------------------------------------
+FF-015  Anführungszeichen bei Verschachtelung und Anmerkungen
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-021, F-022, F-025; Abschnitt 3.3, REQ-LEX-07
+Problem:    – Für verschachtelte Blöcke werden sechs Anführungszeichenarten
+              genannt. Offen ist, ob eine feste Reihenfolge je Ebene gilt
+              (Ebene 1 `"`, Ebene 2 `'`, …) oder ob jede Art gewählt werden
+              darf, die von den umschließenden verschieden ist.
+            – Auf oberster Ebene ist `'…'` laut REQ-LEX-03 ein String, nach
+              F-021 aber auch ein möglicher Block-Delimiter. Gilt die
+              Kontextregel (Anweisungsanfang → Block) auch hier?
+            – Mehrzeilige Anmerkungen: „mit den Anführungsstrichen das
+              gleiche … wie bei der Funktion“ – heißt das, die Anmerkung
+              darf jede der Anführungszeichenarten verwenden? Oder nur
+              `'…'` wie Funktionskörper? Braucht eine Anmerkung einen
+              abschließenden Punkt?
+Frage(n):   Bitte die drei Punkte beantworten.
+Antwort:
+1) Die Reihenfolge ist egal.
+2) Ja gilt auch hier.
+3) Eine Anmerkung ist nur dann eine Anmerkung, wenn `Anmerkung:` davor steht. Eine einzeilige Anmerkung ist nur das eine Anmerkung, was in der gleichen Zeile ODER in der nächsten Zeile steht.
+
+--------------------------------------------------------------------------------
+FF-016  Whitespace-Regeln im Detail
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-023; REQ-LEX-02a
+Problem:    Innerhalb eines Satzes sind mehrere Leerzeichen und Tabulatoren
+            Fehler, Zeilenumbrüche beliebig erlaubt. Nicht geregelt:
+            – Einrückung (Leerzeichen/Tabs am Zeilenanfang, z. B. in Blöcken
+              oder Funktionskörpern),
+            – Whitespace zwischen zwei Sätzen (z. B. zwei Leerzeichen nach
+              dem Punkt),
+            – Leerzeichen am Zeilenende.
+Frage(n):   Sind diese Fälle erlaubt, Warnungen oder Fehler?
+Antwort:
+1) Sollte wie bei der Antwort beim Tab gehandhabt werden.
+2) Sollte wie bei der Antwort beim Tab gehandhabt werden.
+3) Dort sollten alle Leerzeichen und Tabs ignoriert werden.
+
+--------------------------------------------------------------------------------
+FF-017  Syntax von Dateinamen
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-024; REQ-LEX-05
+Problem:    Pfade und beliebige Endungen sind erlaubt, Leerzeichen werden mit
+            `\` escaped. Offen:
+            – Pfadtrenner `/`, absolute Pfade (`/home/…`), `..`?
+            – Muss der Dateiname mit einem Großbuchstaben beginnen
+              (`<Identifier>.txt` laut alter Regel) oder sind beliebige Namen
+              erlaubt (`notizen.txt`, `2024-Liste.csv`)?
+            – Sind weitere Sonderzeichen zu escapen?
+Frage(n):   Bitte festlegen.
+
+Antwort:
+1) Der Pfad sollte Betriebssystem spezifisch sein, da jedoch zuerst Linux getestet wird, hatte ich den Forwardslash verwendet. Es sollten sowohl absolute als auch relative Pfade akzeptiert werden. Pfade müssen in Anführungsstrichen geschrieben werden.
+2) Der Dateiname kann beliebig beginnen (es muss nur mit dem Dateinamen zusammenpassen.)
+3) Ich hab alle zu escapenden Zeichen festgelegt.
+
+--------------------------------------------------------------------------------
+FF-018  Anzahl der Synonyme und Entwurf Synonyme.md
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-010, F-014, F-027; REQ-LEX-08; Synonyme.md
+Problem:    – F-027: „insgesamt 5 Alternativen für die gleiche Operation“;
+              F-010: „um 5 Synonyme erweitern“. Das sind fünf bzw. fünf plus
+              die vorhandenen Formen.
+            – Wie gewünscht wurde ein Entwurf in Synonyme.md erstellt (je
+              Operation fünf zusätzliche Vorschläge). Er ist noch nicht
+              verbindlich.
+            – „etc“ in Beispielen (z. B. „rechnet es aus/berechnet es/etc“)
+              wird durch diese Liste geschlossen.
+Frage(n):   1. Insgesamt fünf Formen oder fünf zusätzliche?
+            2. Bitte den Entwurf in Synonyme.md prüfen (streichen, ändern,
+               ergänzen) und freigeben.
+            3. Gelten die neuen Vergleichswörter (`höher`, `länger` …) wie
+               `älter`/`schwerer` nur für Zahlen?
+Antwort:
+1) Es sollten fünf zusätzliche Synonyme erweitert werden.
+2) hab ich gemacht
+3) länger gilt sowohl für Zahlen, als auch für die Länge von Strings. (das gleiche wie mit kürzer)
+
+--------------------------------------------------------------------------------
+FF-019  Plural-Subjekte in Beispiel 36
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-028, F-029; REQ-LEX-09; Beispiel 36
+Problem:    F-028: Plural-Subjekte erst in einer späteren Version. F-029:
+            Alle Beispiele sollen in 1.0.0 funktionieren. Beispiel 36 endet
+            mit `… sagen die zwei "Wir sind gleich groß.".`
+Frage(n):   Gehört das Plural-Subjekt („sagen die zwei“) zu 1.0.0? Falls ja:
+            Welche Plural-Formen gibt es (z. B. „die zwei“, „beide“,
+            „Anna und Paula sagen …“) und was bedeutet eine Ausgabe durch
+            mehrere Subjekte (einmal oder einmal je Subjekt)?
+Antwort:
+Das Plural-Subjekt gehört in pre 1.0.0. Wenn der Kompiler die drei Testprogramme, die ich mir noch ausdenke um alle Funktionen zu testen, richtig kompiliert, erhöhe ich die Version vom Kompiler auf 1.0.0.
+Es gelten die Formen: „die zwei“, „beide“, „<Variablenname 1> und <Variablenname 2>“. Es sollte zuerst einmal nur für 2 Variablen gelten, aber später erweiterbar sein.
+
+--------------------------------------------------------------------------------
+FF-020  Widersprüche innerhalb der Beispiele
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-029, F-056; Beispiele 39, 40, 41, 42, 43, 44
+Problem:    Laut F-029 sollen die Beispiele in 1.0.0 funktionieren. Bei
+            folgenden Beispielen widersprechen sich Text und Äquivalente
+            oder Text und Anforderungen:
+            – Bsp. 39: Text gibt „stimmt“ aus, Python/C++ „gleich“.
+            – Bsp. 40: `Im ersten Feld in der ersten Zeile wird "Apfel"
+              hineingeschrieben.` ohne den nach F-056 verpflichtenden
+              Arraynamen (`vom Spielbrett`).
+            – Bsp. 42: Python-Bedingung `== 0` statt `!= 0` (C++ korrekt);
+              Tippfehler „zusamemn“.
+            – Bsp. 41: Tippfehler „Qutienten“ (soll der Kompiler das
+              akzeptieren?); Python-Fragetext weicht ab.
+            – Bsp. 43/44: Python verringert `Anna` in jedem Durchlauf, C++
+              nicht (Endlosschleife); C++ `return 0` ohne Semikolon.
+Frage(n):   1. Ist bei Abweichungen der .deu-Text maßgeblich (die
+               Äquivalente dienen nur der Veranschaulichung)?
+            2. Soll Beispiel 40 um `vom Spielbrett` ergänzt werden?
+            3. Soll Beispiel 43/44 `Anna` automatisch verringern (siehe
+               FF-023)?
+Antwort:
+Bsp. 39: Da hattest du recht, das hatte ich angepasst.
+Bsp. 40: Das hatte ich übersehen und ergänzt.
+Bsp. 42: Da hatte ich wohl einen Schlampigkeitsfehler gemacht, das hab ich ausgebesert.
+Bsp. 41: Tippfehler sollte der Kompiler nicht akzeptieren. Das Semikolon hatte ich nachgetragen.
+
+1) Die Codebeispiele in Python und C++ dienen zur Veranschaulichung, dürfen jedoch in der Funktion nicht von der Ausgabe vom Kompiler abweichen, da durch diesen Code veranachaulicht werden sollte, welche Funktion der Kompiler produziert.
+2) Das hatte ich schon gemacht.
+3) Beim Beispiel 43 sollte Anna verringert werden, bei Beispiel 44 nicht.
+
+--------------------------------------------------------------------------------
+FF-021  Vorrang von „und“ und „oder“ in Bedingungen
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-029, F-030 („-||-“); EBNF `condition`
+Problem:    Die Bedingungs-Grammatik wurde wie gewünscht erweitert; der
+            Vorrang wurde in der Antwort nicht festgelegt.
+Frage(n):   Bindet „und“ stärker als „oder“ (wie in C/Python), werden die
+            Verknüpfungen von links nach rechts ausgewertet, oder ist das
+            Mischen von „und“ und „oder“ in einer Bedingung verboten? Gibt es
+            eine Klammerung?
+Antwort:
+Die Abarbeitung der Bedingungen sollte wie folgt abgearbeitet werden:
+1) Klammern
+2) und vor oder
+4) links vor rechts
+
+--------------------------------------------------------------------------------
+FF-022  „kleiner“ in Schleifen; „ungleich“ bei Strings
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-032; REQ-SEM-02, REQ-SYN-15; Beispiel 10
+Problem:    Die Antwort definiert ≥/≤/=/≠, beantwortet aber nicht den
+            ursprünglichen Widerspruch: In Bedingungen bedeutet „kleiner“
+            `<`, in der Schleife `solange dass X kleiner N ist` laut
+            Spezifikation `<=`. Außerdem: Strings „nur auf gleich prüfen“ –
+            ist `ungleich` bei Strings erlaubt?
+Frage(n):   1. Bedeutet „kleiner“ in der Bedingungsschleife `<` oder `<=`?
+            2. Ist `ungleich` für Strings erlaubt?
+Antwort:
+1) `kleiner` heißt `<` und `kleiner gleich` heißt `<=`. Das gleiche gilt für größer und größer gleich.
+2) `ungleich` ist auch für Strings erlaubt.
+
+--------------------------------------------------------------------------------
+FF-023  Schleifenform und automatische Schrittweite
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-060; REQ-SEM-02; Beispiele 8, 9, 10, 43, 44
+Problem:    – „do-while-Schleife, wenn das solange nach dem Schleifenblock
+              steht, sonst … normale while Schleife“. In allen Formen der
+              Grammatik und in allen Beispielen steht `solange` nach dem
+              Block bzw. der Aktion – damit wären alle Schleifen do-while.
+              Die Äquivalente der Beispiele 8, 9, 10, 43, 44 sind aber
+              while-Schleifen (Unterschied, wenn die Bedingung schon zu
+              Beginn falsch ist).
+            – Eine Form mit `solange` VOR dem Block ist nicht definiert.
+            – „Bei `solange größer als …` sollte logischer Weise −
+              gerechnet werden“: Gibt es auch bei `solange <Bedingung>`
+              (Beispiel 43/44) eine automatische Schrittweite (−1 bei
+              „größer“, +1 bei „kleiner“)? Die Bedingungsschleife aus
+              Beispiel 10 hat ausdrücklich keine.
+            – Wird bei `continue` (Beispiel 43) die automatische
+              Schrittweite trotzdem angewendet (Python-Äquivalent: ja)?
+            – Soll `solange das …` (statt `dass`) weiterhin akzeptiert
+              werden?
+Frage(n):   1. Welche Beispiele sind do-while, welche while?
+            2. Wie lautet die Form mit `solange` vor dem Block (z. B.
+               `Solange Anna größer als 50 ist, "…".`)?
+            3. Für welche Schleifenformen gibt es eine automatische
+               Schrittweite, und gilt sie auch nach `continue`?
+            4. Wird `das` als Schreibvariante von `dass` akzeptiert?
+Antwort:
+1) Ein Beispiel von einer `do-while` schleife schaut wie folgt aus:
+`
+Anna besitzt den Wert 2.
+`"Anna verliert den Wert 2. Anna sagt ihren Wert.", solange Anna größer als 2 ist.`
+Ein Beispiel für eine while Schleife ist:
+`Solange Anna größer als 2 ist, "verliert Anna den Wert 2. Anna sagt ihren Wert."`
+`verliert Anna den Wert 2.` und `Anna verliert den Wert 2.` ist in diesen Beispielen gleichbedeutend, da vor den doppelten Anführungsstrichen ein Bestrich geflolgt von einem Leerzeichen steht.
+Ich hab das Beispiel 9 schon darauf angepasst und das Beispiel 45 als Beispiel für eine do-while Schleife eingefügt.
+2) Diese Version hab ich mit meiner vorherigen Antwort ausgearbeitet.
+3) Es gib nur dann eine Erhöhung/Veringerung, wenn `solange, bis <Variablen- Feldname> ... ist`/`solange, <Variablen- Feldname> größer/kleiner als ... ist` wobei die Worte `bis` oder `als` Ausschlaggebend ist. Sonst sollte es eine gewollte Endlosschleife sein, wo man selbst eine Abbruchbedingung einarbeiten muss. Diese Erhöhung/Verringerung des Werts sollte auch bei break und continue vorkommen.
+4) Ich hab das Wort `dass` herausgenommen, da es sich doch etwas unnatürlich angefühlt hatte. In der frühen Version sollte diese neue Unnatürlichkeit drinnen bleiben, und in der Zukunft geschaut werden, wie es verbessert werden kann.
+
+--------------------------------------------------------------------------------
+FF-024  Umwandlung Double → Int: Runden oder Abschneiden?
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-041, F-043, F-068; REQ-SYN-02, REQ-SYN-14,
+            REQ-SYN-16; Beispiel 41
+Problem:    F-041: „Bei double zu int sollte gerundet werden“. F-043: „wenn
+            es in einen int gespeichert wird, sollte alles nach dem Komma
+            abgetrennt werden“. (Beispiel 41 ergibt mit beiden Regeln 1.)
+Frage(n):   1. Runden oder Abschneiden – oder Abschneiden nur beim Speichern
+               eines Divisionsergebnisses und Runden sonst?
+            2. Falls Runden: kaufmännisch (2,5 → 3, −2,5 → −3) oder
+               mathematisch zur geraden Zahl (2,5 → 2)?
+            3. Wird bei dieser Umwandlung eine Warnung ausgegeben?
+Antwort:
+1) Ich will, dass gerundet wird.
+2) Es solte nach der mathematisch zur geraden Zahl gerundet werden.
+3) Es sollte eine Warnung ausgegeben werden, einfach nur damit die Person, die in dieser Programmiersprache programmiert, weiß wo der Wert her kommt, falls diese sich die Warnungen seriös anschaut und nicht, wie einige Personen in der Softwareentwicklung, sagen 'Warnungen lassen das Programm nicht zwangsläufig abstürzen, also ignoriere ich diese.'
+
+--------------------------------------------------------------------------------
+FF-025  Typ von Listen mit gemischten Werten
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-041, F-057; REQ-SYN-01; Beispiel 27
+Problem:    Drei Regeln widersprechen sich:
+            – REQ-SYN-01 (ursprünglich): gemischte Zahlenlisten werden zu
+              `list<double>` promoviert (Beispiel 27: 1, 2, 3, 55, 55,8, 4).
+            – F-041 (Vorschlag angenommen): gemischte String/Zahl-Listen →
+              Fehler.
+            – F-057: Der Typ der Liste ist der Typ des ersten Werts; die
+              anderen Werte werden konvertiert. Für Beispiel 27 ergäbe das
+              `list<int>` und 55,8 würde zu 55 bzw. 56 (FF-024).
+            Außerdem: Darf sich der Typ beim Hinzufügen ändern
+            (`fügt der Liste 8,5 hinzu` bei `list<int>`)?
+Frage(n):   Welche Regel gilt für Zahlenlisten, welche für Listen aus
+            Strings und Zahlen, und was passiert beim Hinzufügen?
+Antwort:
+Wenn es gemischte Listen gibt, sollte die Konvertierung direkt nach dem Anlegen in diese Richtung laufen, falls eine Konvertierung notwendig ist int -> double (nur notwendig, falls in der Gemischten Liste double existieren, aber keine Strings.) -> string.
+Was ich damit meine ist, dass:
+- eine Liste gemischt aus int und double die int zu doubles werden,
+- eine Liste gemischt aus int unt strings die ints zu strings werden,
+- eine Liste gemischt aus double und strings die doubles zu strings werden und
+- eine Liste gemischt aus int, double und strings die int und double zu strings werden, und die int den Zwischenschritt über die double überspringen.
+Beim Hinzufügen von neuen Werten in die Liste sollte eine Typkonvertierung, in den anfangs festgelegten Typ der Liste, mit Warnung erfolgen.
+
+--------------------------------------------------------------------------------
+FF-026  Typ und Verhalten von Eingaben
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-041, F-066; REQ-SYN-18; Beispiele 17–19
+Problem:    – F-066: „Die erste Zuweisung sollte den Typen festlegen, nicht
+              der Name des Zuordnungsnomen.“ Ist `Flurina fragt nach einer
+              Zahl.` selbst die erste Zuweisung (Beispiel 17), ist der
+              Eingabewert zur Compile-Zeit unbekannt – der Typ wäre nicht
+              bestimmbar.
+            – F-041 spricht von der „Aufforderung eine Zahl einzugeben
+              (Flurina fragt nach einer Zahl …)“ – dort bestimmt das Nomen
+              also doch den erwarteten Typ.
+            – Wird eine ganze Zeile oder ein Wort gelesen? Verhalten bei
+              Dateiende (EOF)?
+            – Wird bei der Umwandlung einer Texteingabe in eine Zahl zur
+              Laufzeit eine Warnung ausgegeben?
+Frage(n):   1. Welchen Typ erhält eine Variable, deren erste Zuweisung eine
+               Eingabe ist?
+            2. Zeile oder Wort; Verhalten bei EOF?
+            3. Laufzeitwarnung ja/nein?
+Antwort:
+1) Die Zuweisung eines Typs sollte sich bei der Erstzuweisung nach dem Untertitel `1. Zuweisung` orientieren. Dort habe ich auch die Typenzuweisung per Eingabe geregelt.
+2) Es sollte nur eine einzelne Eingegeben werden können, und die newline nach dieser einen Zeile sollte als Bestätigung für diese Zeile sein. Wenn jemand nur Enter drückt, sollte der Wert `0x0` in der Eingabe für Strings stehen, und 0 bei int und 0,0 bei doubles. Wenn eine Person einen mehrzeiligen Text über `Strg + C` und `Strg + V` einfügt, sollte dort nur die erste Zeile akzeptiert werden, und der rest sollte automatisch vom Tastertur Puffer geleert werden.
+3) Jain. Es sollte zwar technisch eine Warnung geben, diese sollte sich für den Benutzer vom Endprogramm jedoch wie ein Hinweis anfühlen.
+
+--------------------------------------------------------------------------------
+FF-027  Gültigkeitsbereiche: globale Variablen und Verdeckung
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-047; REQ-SYN-08
+Problem:    Variablen gelten nur in der Funktion, Schleife oder Verzweigung,
+            in der sie definiert wurden. Offen ist:
+            – Dürfen Funktionen Variablen des Top-Level-Codes lesen und/oder
+              ändern?
+            – Darf eine Variable in einem inneren Block denselben Namen wie
+              eine äußere haben (Verdeckung), oder ist die Zuweisung dann
+              eine Änderung der äußeren Variable?
+            – Bei einer do-while-Schleife: Darf die Bedingung eine Variable
+              verwenden, die erst im Schleifenblock definiert wird?
+Frage(n):   Bitte die drei Punkte beantworten.
+Antwort:
+1) Die Funktionen dürfen Top-Level-Variablen lesen UND ändern.
+2) Es sollte eine Änderung der äußeren Variable sein.
+3) Bei einer do-while-Schleife ja, bei einer regulären while-Schleife nein.
+
+--------------------------------------------------------------------------------
+FF-028  Parametertypen, Argumentlisten und benannte Argumente
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-050, F-051; REQ-SYN-07; EBNF `function_param_decl`,
+            `function_call`
+Problem:    – Die Zuordnung „nach Reihenfolge der Typen“ (F-051) setzt
+              voraus, dass die Parametertypen bei der Definition bekannt
+              sind. Die Grammatik kennt nur `nimmt N Zahlen` – es gibt
+              keine Syntax für Parameter vom Typ String, Buchstabe, Liste
+              oder Struktur, und „Typen werden wie bei Variablen ermittelt“
+              (F-050) liefert für Parameter keinen Wert, da sie im Körper
+              nicht zugewiesen werden.
+            – Unterscheidung zwischen int- und double-Parametern bei
+              „Zahlen“?
+            – Was passiert, wenn die Anzahl der Argumente eines Typs nicht
+              zur Anzahl der Parameter dieses Typs passt (z. B. zwei
+              double-Argumente, aber nur ein double-Parameter)? Konvertierung
+              oder Fehler?
+            – Satzbau für benannte Argumente (`Flurina.Emma`) im Aufruf?
+            – Aufruf mit genau einem Argument oder ohne Argument; Wortwahl
+              für Argumente, die keine Zahlen sind („die Zahlen“?).
+Frage(n):   1. Wie werden Parametertypen deklariert oder bestimmt?
+               Beispiel-Syntax bitte angeben.
+            2. Verhalten bei nicht passender Typanzahl?
+            3. Beispielsätze für: benannte Argumente, ein Argument, kein
+               Argument, String-Argumente.
+Antwort:
+1) Die Parametertypen werden entweder ganz am Anfang deklariert, oder über Backtracking ermittelt.
+Beispiel:
+```text
+Emma merkt sich:
+'Emma nimmt vier Parameter, wobei die erste "Anna" heißt und eine Zahl ist, die zweite Variable "Auto" heißt, die dritte Variable eine Gleitkommazahl ist und "Haus" heißt, und die vierte "Baum" heißt.
+Anna wird um 5 erhöht.
+Auto bekommt den Wert 0,5.
+'
+```
+Emma besitzt dadurch den Rückgabewert void, Anna besitzt von Beginn an den Typen int, Auto bekommt von Beginn an den Typ Double, Haus ist von Beginn an ein Double und Baum wird als String festgelegt, da dort keine Zuweisung stattfindet.
+2) Es sollte vom Parser als Fehler gesammelt werden, und dann das Kompilieren verhindern.
+3) Beispile:
+Benannte Argumente:
+```text
+Flurina merkt sich:
+'Flurina nimmt 2 Zahlen, wobei die erste "Anna" heißt, und die zweite "Emma".
+...
+'
+```
+
+Unbenannte Argumente:
+```text
+Auto merkt sich:
+'Auto übernimmt 2 Texte.
+...
+'
+```
+die zwei Variablen sollten dann automatisch vom Alphabet genommen werden, wobei nur die Großbuchstaben genommen werden, und wenn mehr als 30 Variablen übergeben werden sollten, dann sollte von vorne begonnen werden, und hinten angehängt werden (A-ZÄÖÜẞ).
+Z. B.:
+AA, AB AC, ..., AZ, BA, BB, BC, ..., BZ, ...
+Ich hab das Beispiel 21 schon dementsprechend angepasst. Es sollten Abkürzungen für internationale Währungen übersprungen werden, wie zum Beispiel CHF für den Schweizer Franken.
+
+Mischung aus benannte und unbenannte Argumente:
+```text
+Haus merkt sich:
+'Haus nimmt zwei Variablen, wobei die erste "Anna" heißt.
+...
+'
+```
+Bei den unbenannten Variablen gilt das gleiche Benennungssystem wie zuvor.
+
+Bei nur einem Argument:
+```text
+Rad merkt sich:
+'Rad nimmt eine Variable.
+...
+'
+
+Bei keinen Argumenten:
+```text
+Pfütze merkt sich:
+'<hier stehen Anweisungen, die die Funktion machen sollte, aber die Phrase "<Funktionsname> nimmt zwei Variablen/Zahlen/Texte/etc." sollte nicht vorkommen>
+```
+
+Mit String Argumenten:
+```text
+Seilbahn merkt sich:
+'Seilbahn nimmt zwei Texte entgegen.
+...
+'
+
+--------------------------------------------------------------------------------
+FF-029  Aufruf vor der Definition und Rekursion
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-038, F-051; REQ-SYN-07
+Problem:    F-051 fordert, dass Typen von Parametern vor der Funktion
+            definiert sein müssen. Ob eine Funktion vor ihrer Definition
+            aufgerufen werden darf und ob Rekursion erlaubt ist (durch F-038
+            sind Funktionsaufrufe im Funktionskörper jetzt grammatisch
+            möglich), ist nicht beantwortet.
+Frage(n):   1. Darf eine Funktion vor ihrer Definition aufgerufen werden?
+            2. Ist Rekursion (auch wechselseitig) erlaubt?
+Antwort:
+1) Nein darf sie nicht. Es sollte vom Parser als Fehler aufgenommen werden und das Kompelieren verhindern.
+2) Eine Rekursion darf nur dann stattfinden, wenn eine Variable, die verändert wird, bei einer if Verzweigung in der Bedingung steht. Das sollte durch Backtracking von dem eigenen Aufruf passieren. Das heißt, vom eigenen Aufruf sollte zurück bis zum Anfang der Funktion gegangen werden, jede Variable, die verändert wird, sollte sich gemerkt werden, und dann sollte geschaut werden, ob zwischen dem Aufruf von sich selbst und dem Beginn der Funktion eine Variable, die verändert wird und als Parameter übergeben wird, in einer if Verzweigung in der Bedingung steht.
+Wechselseitige Rekursion sollte nicht funktionieren, da dann mindestens eine Funktion vor dessen Definition aufgerufen werden müsste.
+
+--------------------------------------------------------------------------------
+FF-030  Standardwert des Namensfelds: `Name` oder auch `Namen`?
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-028, F-053; REQ-SYN-11; Beispiel 30
+Problem:    F-053: Das Feld `Name` erhält standardmäßig den Variablennamen.
+            F-028: Bezeichner werden nicht auf die Grundform zurückgeführt.
+            Beispiel 30 deklariert das Feld `Namen` – und das Python-
+            Äquivalent setzt `Namen="Paul"`.
+Frage(n):   Welche Feldnamen erhalten den Variablennamen als Standardwert
+            (nur `Name`, `Name` und `Namen`, weitere)?
+Antwort:
+Nur der Name, bzw. Namen, sollte als Standardwert den namen der Variable bekommen, die diesen Typen zugewiesen bekommt.
+
+--------------------------------------------------------------------------------
+FF-031  Genitiv beim Feldzugriff
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-053; REQ-SYN-11; EBNF `field_access`
+Problem:    `Pauls Alter` verwendet den Genitiv. Bei Namen auf s, ß, x, z
+            schreibt man im Deutschen einen Apostroph (`Hans' Alter`) – der
+            Apostroph ist aber ein Anführungszeichen der Sprache.
+Frage(n):   1. Wird der Genitiv nur durch angehängtes `s` gebildet?
+            2. Wie werden Namen auf s/ß/x/z behandelt (Apostroph,
+               nur `von`-Form, anderes)?
+            3. Was passiert, wenn es sowohl eine Variable `Pauls` als auch
+               `Paul` gibt?
+Antwort:
+1) Der Genitiv sollte in dieser frühen Version durch ein einfaches Anhängen von einem `s` gebildet werden.
+2) Auch hier solte es Anfangs nur ein einfaches `s` ran gehangen werden.
+3) Es sollte zu einem Fehler vom Parser kommen.
+
+--------------------------------------------------------------------------------
+FF-032  Welche Währungen werden erkannt?
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-045, F-053; REQ-SYN-02, REQ-SYN-17
+Problem:    „Bei Währungen sollte es automatisch auf ein double konvertiert
+            werden … über das Währungssymbol“. Die Grammatik kennt nur `€`.
+Frage(n):   Welche Währungssymbole bzw. -wörter gibt es (`€`, `$`, `Euro`,
+            `CHF`, …)? Sind sie Einheiten im Sinne von `unit`?
+Antwort:
+Hier sollten entweder nur die internationalen anerkannte Symbole gelten, außer es existieren keine solchen Symbole. Dann sollte die erkennbare Abkürzung (wie zum Beispiel CHF für den Schweizer Franken) als Symbol verwendet werden. Ausgeschriebene Währungen sollten als Variablennamen erkannt werden.
+
+--------------------------------------------------------------------------------
+FF-033  Ziel von „… hat sie in X umbenannt“
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-055; REQ-SYN-11; EBNF `assignment`
+Problem:    „nur auf die erste String Variable ODER das Namensfeld (falls es
+            nicht die erste String Variable ist)“ – unklar ist, welches Feld
+            einer Struktur gewinnt, wenn es ein Namensfeld UND davor ein
+            anderes String-Feld gibt. Ist mit „erste String Variable“ bei
+            einer einfachen Variable die Variable selbst gemeint?
+Frage(n):   1. Bei einer Struktur: Namensfeld oder erstes String-Feld zuerst?
+            2. Bei einer einfachen String-Variable: Wird ihr Wert ersetzt?
+            3. Bei einer Variable anderen Typs: Fehler?
+
+Antwort:
+1) Wenn `<Variablenname> heißt "...".` steht, dann wird das Feld Name befüllt, falls dieses existiert, sonst der erste String.
+2) Wenn eine einfache String Variable schon einen Wert besitzt, ja, sonst wird sie als String festgelegt, falls noch nicht geschehen, und mit diesem Wert befüllt.
+3) Nein, es sollte zu einer Typumwandlung nach den bestehenden Regeln und einer Warnung kommen.
+
+--------------------------------------------------------------------------------
+FF-034  Arrays: Zugriff, Elementtyp, Grenzen
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-056; REQ-SYN-12; EBNF `array_def`, `array_write`
+Problem:    – Ausgabe über `<Name vom Array> gibt <Zeile> und <Spalte> aus`:
+              Werden Zeile und Spalte als Zahlen (1-basiert? 0-basiert?)
+              oder als Ordinalzahlen angegeben? Beispielsatz?
+            – „Das gleiche gilt auch für die Übergabe, nur mit den passenden
+              Schlagwörtern“ – Beispielsatz für das Lesen eines Feldes in
+              eine Variable?
+            – Elementtyp, wenn der Zusatz `, wo … hineingeschrieben werden
+              können` fehlt?
+            – Initialwerte (die Standardwerte aus F-040?).
+            – Index außerhalb der Grenzen: Compile-Fehler oder Laufzeit-
+              fehler?
+            – Ordinalzahlen reichen nur bis „zehnte“ – wie werden größere
+              Indizes geschrieben?
+            – Sind bei `Zahlen` auch Gleitkommazahlen erlaubt?
+Frage(n):   Bitte die Punkte beantworten, möglichst mit Beispielsätzen.
+Antwort:
+- Die Zählung sollte bei eins beginnen. Hier sind die letzten drei Sätze Beispiele, die gleichbedeutend sind:
+```text
+Ein Spielbrett besteht aus 5 * 9 Feldern, wo Zahlen hinengeschrieben werden können.
+Im ersten Feld in der ersten Zeile vom Spielbrett wird 2 hineingeschrieben.
+Im dritten Feld in der zweiten Zeile vom Spielbrett wird 25 hineingeschrieben.
+
+Das Spielbrett gibt das erste Feld in der ersten Zeile aus.
+Das Spielbrett gibt das Feld 1 von der ersten Zeile aus.
+Das Spielbrett gibt das Feld 1 von der Zeile 1 aus.
+```
+Hier ist der C++ Code dazu als Veranschaulichung:
+```cpp
+#include <iostream>
+
+int main() {
+    int Spielbrett[5][9];
+    Spielbrett[0][0] = 2;
+    Spielbrett[1][2] = 25;
+
+    std::cout << Spielbrett[0][0] << std::endl;
+    std::cout << Spielbrett[0][0] << std::endl;
+    std::cout << Spielbrett[0][0] << std::endl;
+    return 0;
+}
+```
+- Wenn ich dich jetzt richtig verstanden hab, willst du das ich dir einen Beispielsatz gebe, wo ein Wert von einem Feld eines Arrays in eine Variable gespeichert wird. Das sollte wie folgt aussehen:
+```text
+Ein Spielbrett besteht aus 5 * 9 Feldern, wo Zahlen hinengeschrieben werden können.
+Im ersten Feld in der ersten Zeile vom Spielbrett wird 2 hineingeschrieben.
+Im dritten Feld in der zweiten Zeile vom Spielbrett wird 25 hineingeschrieben.
+
+Anna ist der Wert, der im ersten Feld in der ersten Zeile steht.
+```
+hier ist der Vergleichscode in C++:
+```cpp
+int main() {
+    int Spielbrett[5][9];
+    Spielbrett[0][0] = 2;
+    Spielbrett[1][2] = 25;
+
+    int Anna = Spielbrett[0][0];
+    return 0;
+}
+```
+Falls du es jedoch so gemeint hast, dass der Wert einer Variable in ein Feld von einem Array gespeichert wird, dann sollte es wie folgt aussehen:
+```text
+Ein Spielbrett besteht aus 5 * 9 Feldern, wo Zahlen hinengeschrieben werden können.
+Im ersten Feld in der ersten Zeile vom Spielbrett wird 2 hineingeschrieben.
+Im dritten Feld in der zweiten Zeile vom Spielbrett wird 25 hineingeschrieben.
+Anna ist 6.
+
+Das erste Feld von der ersten Zeile ist Anna.
+```
+hier ist der Vergleichscode in C++:
+```cpp
+int main() {
+    int Spielbrett[5][9];
+    Spielbrett[0][0] = 2;
+    Spielbrett[1][2] = 25;
+
+    int Anna = 6;
+    Spielbrett[0][0] = Anna;
+    return 0;
+}
+```
+- Wenn der Zusatz `, wo … hineingeschrieben werden können` fehlt, dann sollte der Paser zur ersten Zuweisung gehen, schauen welcher Typ in das Array  hineingeschrieben wird, und dann dem Array diesen Typen zuweisen.
+- Die Initialwerte sollten bei Arrays "" bei einem String, 0 bei einem Int, 0,0 bei einem double und '' bei einem Buchstaben sein.
+- Es kommt drauf an wann der Zugriff außerhalb der Grenzen erfolgt. Wenn es fest codiert ist, dann sollte es vom Parser eine Fehlermeldung geben. Wenn es als Eingabe während der Verwendung des Programms passiert, dann sollte es einen Laufzeitfehler geben.
+- Ich hab es bis „zwölfte“ erweitert, und es sollte dann bis zum Limit des Inteters reichen, jedoch nur in Zahlenform + te/tes/ter/etc
+- Ja, da sind auch Gleitkommazahlen erlaubt.
+
+--------------------------------------------------------------------------------
+FF-035  Listen: Ausgabe und leere Liste
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-057; REQ-SYN-13
+Problem:    – Wie sieht die Ausgabe einer Liste aus (`[1; 2; 3]`,
+              `1, 2 und 3`, eine Zeile je Element)?
+            – Mit welcher Formulierung wird eine leere Liste angelegt?
+            – Wird die Warnung „Wert nicht in der Liste“ zur Laufzeit
+              ausgegeben (der Listeninhalt ist zur Compile-Zeit meist
+              unbekannt)?
+Frage(n):   Bitte festlegen.
+Antwort:
+- Eine Liste, wo 1, 2 und 3 drinnen stehen, sollte mit `1, 2 und 3` ausgegeben werden.
+- Wenn eine Liste leer ist, und ausgegeben werden sollte, sollte `Die Liste <Listenname> ist leer.` ausgegeben werden.
+- Mit dieser Vermutung liegst du richtig.
+
+--------------------------------------------------------------------------------
+FF-036  Referenzen bei Funktionsparametern
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-058; REQ-SYN-03
+Problem:    Das Szenario in der Antwort setzt voraus, dass eine Funktion
+            eine Liste als Referenz erhält. Funktionsaufrufe verwenden aber
+            „übergeben/übergibt“, und „übergibt“ erzeugt laut derselben
+            Antwort eine tiefe Kopie.
+Frage(n):   1. Werden Argumente an Funktionen immer tief kopiert?
+            2. Falls Referenzen als Argumente möglich sein sollen: Mit
+               welcher Formulierung?
+            3. Ist die Regel richtig zusammengefasst: „Endet der Scope einer
+               lokalen Variable, auf die Referenzen von außen zeigen,
+               erhalten diese Referenzen eine tiefe Kopie, und die lokale
+               Variable wird vom Garbage Collector freigegeben“?
+Antwort:
+1) Argumente werden immer tief kopiert.
+2) Es sollte die Möglichkeit geben, Argumkente als Referenz einer Funktion zu übergeben. Diese schaut wie folgt aus:
+`Lisa merkt sich:
+'Lisa übernimmt drei Zahlen, wobei die erste "Geschwindigkeit" heißt und eine Referenz ist, und die zweite heißt "Auto".
+Lisa gibt "Ist" zurück.'
+3) Das ist richtig zusammengefasst.
+
+--------------------------------------------------------------------------------
+FF-037  Dialog-Interpolation zur Laufzeit
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-062; REQ-SEM-01
+Problem:    REQ-SEM-01: Der Compiler erkennt eine Zahl, die „exakt dem
+            Ergebnis … entspricht“, und ersetzt sie im AST. F-062: Die Werte
+            von A und B müssen zur Compile-Zeit nicht bekannt sein (Eingabe,
+            Schleife …). Ohne bekannte Werte kann der Compiler nicht prüfen,
+            ob die Zahl dem Ergebnis entspricht.
+            Außerdem fehlt die Liste der Schlüsselwörter, an denen die
+            Rechenoperation erkannt wird.
+Frage(n):   1. Was gilt bei zur Compile-Zeit unbekannten Werten?
+               (a) Die Ersetzung erfolgt nur, wenn die Werte bekannt sind;
+                   sonst wird jede Zahl im Antwortsatz ersetzt.
+               (b) Die erste Zahl im Antwortsatz wird immer durch das
+                   Ergebnis ersetzt, ohne Vergleich.
+               (c) Der Vergleich erfolgt zur Laufzeit: Stimmt die Zahl,
+                   wird das Ergebnis ausgegeben, sonst der Originaltext.
+            2. Bitte die Schlüsselwörter je Operation bestätigen oder
+               ergänzen (Vorschlag aus F-062: „zusammen“ → Summe; „mal“,
+               „Produkt“ → Produkt; „mehr“, „älter“, „schwerer“, „weniger“,
+               „jünger“, „leichter“ → Differenz; „Faktor“, „wievielmal“ →
+               Quotient).
+Antwort:
+1. Wenn eine Zahl während der Compile-Zeit unbekannt ist, dann sollte sie auf 0 für Ganzzahlen oder 0,0 für Gleitkommazahlen gesetzt werden. Wenn nicht bekannt ist welche Zahl es sein sollte, dann sollte der Typ double gewählt werden. Wenn jedoch bekannt ist, welcher Typ Zahl es werden sollte, da eine spätere Zuweisung einen Typen festlegt, dann sollte es den Default Wert von diesem Typen setzen. Bei Strings oder Buchstaben sollte der Default Wert '\0' sein. Wenn der Typ zur Compile-Zeit nicht bekannt sein sollte, sollte der Typ per Default auf String gesetzt werden.
+2. Das hab ich in `Synonyme.md` angepasst und erweitert.
+
+--------------------------------------------------------------------------------
+FF-038  Zufallsgenerator: Grenzen und Tabellen
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-063; REQ-SEM-03; Mastertabelle_Ganzzahl.txt,
+            Mastertabelle_Gleitkommazahl.txt
+Problem:    – In Spezifikationen.md steht „`B - A < 0.2` … bei Ganzzahlen“
+              – gemeint ist vermutlich „bei Gleitkommazahlen“. Der in F-063
+              angenommene Vorschlag lautet `B - A <= 0,2` (bei genau 0,2 ist
+              das effektive Intervall ein einzelner Punkt).
+            – Für Gleitkommazahlen fehlt die Abbildungsvorschrift. Die
+              Gleitkomma-Tabelle enthält Werte aus [0, 1); naheliegend wäre
+              `min_eff + r_double * (max_eff - min_eff)`. Was bedeutet
+              „sofern es in diesem Bereich eine Gleitkommazahl in
+              Mastertabelle_Gleitkommazahl.txt gibt“?
+            – Wie wird aus Index und Sprung-Index die eingebettete Tabelle
+              erzeugt (Reihenfolge des Durchlaufs, Startpunkt, Länge)? Welche
+              Rolle spielt die Kompilierzeit (gleicher Startpunkt bei jeder
+              Kompilierung oder abhängig von der Uhrzeit)?
+            – Größe: Beide Tabellen haben 250 001 Einträge. Mit 256-Bit-Zahlen
+              wären das je ca. 8 MB im erzeugten Programm. Wird die ganze
+              Tabelle eingebettet oder ein Ausschnitt?
+            – Der Kompiler soll eigenständig sein (F-071): Werden die
+              Master-Tabellen in den Kompiler eingebettet oder bei der
+              Installation mitgeliefert?
+            – Wie werden Systemzeit (Index) und `DEUTSCH_ZUFALL_SEED`
+              kombiniert?
+Frage(n):   Bitte die Punkte beantworten bzw. das in der Spezifikation
+            angekündigte Detaildokument zur Master-Tabelle ergänzen.
+Antwort:
+- Ja das sollte so sein.
+- Ich finde in der Tabelle `Mastertabelle_Gleitkommazahl.txt` nur das Intervall (0, 1) und nicht das Intervall [0, 1). Wenn eine Zahl zwischen 5 und 10,1 gewollt ist, dann sollte eine Zahl von der Tabelle `Mastertabelle_Ganzzahl.txt` gewählt werden, und dann so verarbeitet werden, dass eine Zahl zwischen 5 und 10 heraus kommt und zu einem Double promoviert werden. Als zweites sollte eine Zahl aus der `Mastertabelle_Gleitkommazahl.txt` gewählt werden und diese zwei Zahlen sollten dann summiert werden. Den Satz „sofern es in diesem Bereich eine Gleitkommazahl in Mastertabelle_Gleitkommazahl.txt gibt“ hätte ich ursprünglich folgendes gemeint:
+Wenn eine Zahl zwischen 0 und 0,5 gewollt ist, und aus der `Mastertabelle_Gleitkommazahl.txt` zum Beispiel die Zahl `0.6166846541751009` gewählt worden wäre, dann hätte eine andere Zahl gewählt werden müssen. Ich hätte mir jetzt vorgestellt, dass geschaut wird, wie die gewählte Zahl angepasst werden muss um in diesem Bereich zu liegen. Da sollte die Formel sein `(<gewählte Zahl> / 10) + <Untergrenze des gewünschten Bereichs>`. Falls die Zahl nach dem ersten Durchgang aus irgendeinem Grund dann noch immer nicht im gewünshten Bereich sein sollte, dann sollte dieser Vorgang wiederholt werden.
+- Der Kompiler sollte das Array für die Zufallszahlen wie folgt erzeugen:
+  - Zuerst einen Zeitabhängigen Index wählen. Ein in C vergleichbare Auswahl des Startindex schaut wie folgt aus:
+  ```c
+  #include <stdio.h>
+  #include <stdlib.h>
+  #include <time.h>
+  
+  int main(void)
+  {
+      srand(time(NULL));
+  
+      int Startindex = rand() % 250001;
+  
+      return 0;
+  }
+  ```
+  - Es sollte sich dieser Index gemerkt werden, und dann sollte der Wert ganz am Anfang des Arrays für das zu kompilierende Programm geschrieben werden. Der Wert sollte vor dem ins Array schreiben noch in eine 256 bit Zahl umgewandelt werden.
+  - Es sollte dann zum Index gesprungen werden, der als Sprung Index angegeben ist.
+  - Es sollte dann dieser Wert als nächsten Wert in das Array geschrieben werden.
+  - Wenn der Sprungindex von diesem neuen Index der ausgewählte Index ist, dann sollte der Index als neuer Seed gewählt werden, und dann sich ein neuer Index ausgewählt werden.
+  - Es sollte ein Array in der Größe von 250001 geben, welches dafür Reserviert ist, während der Compilezeit alle besuchten Indexes zu merken, damit kein Index doppelt besucht wird. Am Ende sollten alle Indexes besucht worden sein. Damit auch überprüft werden kann, ob ein Index fehlt, sollte dieses Array, das die Indexe speichert, mit nur -1 en inizialisiert werden. Dieses Array sollte dann nach dem Compilevorgang verworfen werden und im compilierten Programm sollte dann nur noch ein Werte Array gespeichert sein.
+- Es sollte nicht die ganze Tabelle ins fertig compilierte Programm gespeichert werden, sondern nur die Werte von der Tabelle.
+- Diese sollten als einfache txt Dateien bei der Installation mitgeliefert werden. So kann jeder theoretisch eine eigene Masterzufallstabelle besitzen.
+- Die Systemzeit für den Seed des Indexes vom Array sollte analog zu `srand(time(NULL))` in C funktionieren.
+
+
+--------------------------------------------------------------------------------
+FF-039  UTF-8-Prüfung beim Lesen von Dateien zur Laufzeit
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-008, F-067; REQ-SYN-06
+Problem:    F-008: Zur Laufzeit gelesene Dateien werden in UTF-8 geöffnet,
+            „aber es sollte keine Prüfung erfolgen“. F-067 übernimmt den
+            Vorschlag „ungültiges UTF-8 → Laufzeitfehler“.
+Frage(n):   Führt eine zur Laufzeit gelesene Datei mit ungültigem UTF-8 zu
+            einem Laufzeitfehler oder wird sie ungeprüft übernommen?
+Antwort:
+Es sollte zu einem Laufzeitfehler kommen, jedoch sollte die Datei davor noch sauber geschlossen werden, sofern möglich (kein Crash von außen).
+
+--------------------------------------------------------------------------------
+FF-040  „verliert“ bei anderen Typen
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-068; REQ-SYN-16
+Problem:    Für `befördert` ist das Verhalten bei Strings festgelegt (Zahl
+            wird angehängt), für `verliert` nicht.
+Frage(n):   Was bewirkt `X verliert N …`, wenn X ein String, ein Buchstabe,
+            eine Liste oder eine Struktur (ohne passendes Feld) ist?
+Antwort:
+Her sollte es zu einem Compilerfehler kommen, aber nur, wenn X ein String, Buchstabe, Liste mit Strings als Werte oder eine Struktur mit nur Feldern, die Strings sind.
+Wenn X eine Zahl ist und N ein String ist, sollte N über die zuvor festgelegte Konvertierung zu einer Zahl konvertiert werden.
+
+--------------------------------------------------------------------------------
+FF-041  Laufzeitfehler und Programmende
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-069, F-070; NFR-04
+Problem:    Beantwortet ist nur die Division durch 0 (Abbruch mit
+            Fehlercode). Offen sind das Format von Laufzeitfehlermeldungen
+            (Vorschlag: `[LAUFZEITFEHLER] <Datei>:<Zeile>: <Text>` auf
+            stderr), die Exit-Codes der erzeugten Programme (normales Ende
+            0?) und ob erzeugte Programme Kommandozeilenargumente erhalten.
+Frage(n):   Bitte festlegen.
+Antwort:
+Es sollte beim Laufzeitfehler nur ein Text erscheinen welche Art von Fehler aufgetreten ist. Das sind zwei Beispiele dafür:
+Bei der Division durch 0: `[LAUFZEITFEHLER]: Division durch 0`
+Beim öffnen einer nicht vorhandenen Datei: `[LAUFZEITFEHLER]: Die Datei <Dateiname> ist nicht vorhanden.`
+
+--------------------------------------------------------------------------------
+FF-042  Division durch die Konstante 0
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-043, F-070; REQ-SYN-14
+Problem:    Die Laufzeitprüfung ist festgelegt. Offen ist, ob eine Division
+            durch ein Literal 0 (bzw. eine zur Compile-Zeit bekannte 0)
+            bereits ein Compile-Fehler ist.
+Frage(n):   Compile-Fehler, Warnung oder nur Laufzeitprüfung?
+Antwort:
+Wenn zur Compile-Zeit deterministisch bekannt ist, dass eine Division durch 0 stattfinden wird, dann ist es ein Compile-Fehler, sonst ein Laufzeitfehler.
+
+--------------------------------------------------------------------------------
+FF-043  Schreibweise im Hilfetext
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-002; REQ-CLI-03
+Problem:    Der vorgegebene Hilfetext beginnt mit „Kompellierung:“ (auch in
+            der ursprünglichen Spezifikation). Die übliche Schreibweise ist
+            „Kompilierung“. Dieselbe Schreibweise steht in der
+            Aufrufbeschreibung zu Beginn von Abschnitt 2.
+Frage(n):   Sollen der Hilfetext und Abschnitt 2 „Kompilierung:“ lauten?
+Antwort:
+Ja sollte es.
+
+--------------------------------------------------------------------------------
+FF-044  Einbindung von LLVM in einen eigenständigen Kompiler
+--------------------------------------------------------------------------------
+Bezug:      Antwort F-071; NFR-01
+Problem:    NFR-01 verlangt LLVM als Backend, F-071 einen eigenständigen
+            Kompiler, der unter Linux nur `ld` als externes Werkzeug nutzt
+            und keinen Zwischenschritt über eine andere Programmiersprache
+            macht. Das ist nur erfüllbar, wenn die LLVM-Bibliotheken in den
+            Kompiler eingebunden werden (statisch gelinkt; LLVM-IR wird im
+            Speicher erzeugt, nicht als Text an `clang` übergeben). Folgen:
+            LLVM-Entwicklungsbibliotheken werden zum Bauen des Kompilers
+            benötigt, und die Kompilerdatei wird deutlich größer.
+            Außerdem: Woher kommen beim Linken mit `ld` die Start-Dateien
+            der C-Laufzeit (crt1.o usw.), und darf das erzeugte Programm die
+            System-libc verwenden?
+Frage(n):   1. Ist die statische Einbindung der LLVM-Bibliotheken so
+               gewünscht? Gibt es eine Mindestversion von LLVM?
+            2. Darf das erzeugte Programm die System-libc (dynamisch oder
+               statisch) verwenden?
+Antwort:
+1) LLVM-Bibliotheken sollten Statisch eingebunden werden, so dass die Benutzer vom Kompiler nichts nachinstallieren müssen, falls diese eine nicht unterstützte Version verwenden sollten.
+Die Mindestversion von den LLVM-Bibliotheken sollte die sein, die die zweitneuste LTS Version von Ubuntu standardmäßig installiert hat, bzw. man über den Standardweg installieren kann. Die höchstanvorderungen an die LLVM-Bibliotheken sollte die Version sein, die die neuste Version von Fedora installiert hat. Der Kompiler sollte unabhänging von den Distros laufen, sondern abhänging von den Versionen der Tools sein. Die Anforderung and den installierten C++ Compiler sollte sein, dass dieser C++20 unterstützt.
+Ich hab mich hier so entschieden, da es meiner Enschätzung nach realistisch ist, dass ein Entwickler/eine Entwicklerin noch die vorletzte LTS Version von Ubuntu verwendet, da diese Person für Systeme entwickelt, die auf dieser Version laufen, und dadurch aus Vorsicht, oder aus anderen Gründen, auf dieser Version bleibt. Ich will jedoch nicht zu alte Versionen unterstützen, die theoretisch noch unterstützt werden würden.
+2) Das erzeugte Programm vom Kompiler sollte nicht auf libc zugreifen. Der Kompiler und die daraus erfolgten Programme, sollten unabhängig von Systembibliotheken sein, so dass der Kompiler auch von einer Distro ausgeführt werden kann, die muslc verwendet, selbst wenn der Kompiler von einer Distro compiliert wurde, die libc verwendet, und umgekehrt.
+
+================================================================================
+ Ende der Follow-up-Fragen – 44 offene Punkte (FF-001 – FF-044)
 ================================================================================
