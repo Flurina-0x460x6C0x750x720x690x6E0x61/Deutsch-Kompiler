@@ -1,5 +1,9 @@
 # Synonyme und Alternativen
 
+**Status:** verbindlich (Spezifikationen.md, REQ-LEX-08). Offene Einzelpunkte stehen in `Fragen.txt`:
+FF-053 (Wertnomen: Fehler oder Konvertierung), FF-054 (Typ bei `ist`), FF-055 (Anzahl der Alternativen,
+fehlende Phrasen, `erinntert`), FF-056 (Rechenphrasen gegenüber den Beispielen).
+
 Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variablennamen verwendet werden
 (REQ-LEX-01).
 
