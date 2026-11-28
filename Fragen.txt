@@ -4,22 +4,25 @@
 
 Grundlage:   Spezifikationen.md (Stand des Commits c47f84d), Antworten in
              Commit 6eca8cb; Iteration 2: Abgleich der Antworten;
-             Antworten auf FF-001 – FF-044 in Commit 2bd1b5f; Iteration 3
+             Antworten auf FF-001 – FF-044 in Commit 2bd1b5f; Iteration 3;
+             Antworten auf FF-045 – FF-073 in Commit e1d12d2; Iteration 4
 
 Zweck:       Sammlung aller Mehrdeutigkeiten, Widersprüche, Lücken und offenen
              Designentscheidungen, die vor bzw. während der Implementierung
              geklärt werden müssen.
 
-Status (Iteration 2 bzw. 3):
+Status (Iteration 2 bis 4):
   GEKLÄRT            – Antwort eindeutig, in Spezifikationen.md übernommen
   TEILWEISE GEKLÄRT  – eindeutige Teile übernommen, Rest als Follow-up-Frage
   OFFEN              – Antwort widersprüchlich oder unvollständig, nichts
                        übernommen; siehe die genannte Follow-up-Frage
 Die Zeile „Status:“ einer F-Frage gibt den Stand nach Iteration 2 wieder, die
-Zeile „Stand It.3:“ darunter den aktuellen Stand nach Iteration 3. Die FF-
-Fragen der Iteration 2 tragen ihren Status nach Iteration 3. Die noch zu
+Zeilen „Stand It.3:“ und „Stand It.4:“ darunter den Stand nach Iteration 3
+bzw. 4; maßgeblich ist die letzte vorhandene Zeile. Die FF-Fragen der
+Iteration 2 tragen ihren Status nach Iteration 3 (und ggf. „Stand It.4:“),
+die FF-Fragen der Iteration 3 ihren Status nach Iteration 4. Die noch zu
 klärenden Punkte stehen gesammelt in den Abschnitten „FOLLOW-UP-FRAGEN“ am
-Ende dieser Datei; offen sind nur noch FF-045 – FF-073 (Iteration 3).
+Ende dieser Datei; offen sind nur noch FF-074 – FF-091 (Iteration 4).
 
 Aufbau jeder Frage:
   Status       – Klärungsstand (siehe oben)
@@ -40,6 +43,7 @@ Kategorien:
   E  Zielplattform, Werkzeugkette, Diagnosen ....... F-071 – F-074
   FF Follow-up-Fragen (Iteration 2) ................ FF-001 – FF-044
   FF Follow-up-Fragen (Iteration 3) ................ FF-045 – FF-073
+  FF Follow-up-Fragen (Iteration 4) ................ FF-074 – FF-091
 
 
 ################################################################################
@@ -85,6 +89,7 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-CLI-02 bis REQ-CLI-04; offen
             FF-007 (Exit-Code), FF-043 (Schreibweise)
 Stand It.3: TEILWEISE GEKLÄRT – geklärt: FF-043; noch offen: FF-007 (weiter in
             FF-049)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-049 (weiter in FF-076)
 Bezug:      Abschnitt 2 (Hilfeabfrage, Versionsabfrage)
 Problem:    `--Version` ist großgeschrieben, `--hilfe` klein. Unklar ist, ob
             `--version` ebenfalls akzeptiert wird. Nicht festgelegt sind:
@@ -169,6 +174,7 @@ F-004  Zyklische und doppelte Modulabhängigkeiten
 Status:     TEILWEISE GEKLÄRT – übernommen: REQ-MOD-04 (mehrfache Einbindung);
             offen: FF-002 (Zyklen)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-002 (weiter in FF-045)
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-045
 Bezug:      REQ-FILE-03
 Problem:    Es wird ein azyklischer Graph vorausgesetzt, aber nicht
             festgelegt, was bei einem Zyklus geschieht (A bindet B ein, B
@@ -201,6 +207,8 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-MOD-05 bis REQ-MOD-07; offen
             (Punkt-Notation)
 Stand It.3: TEILWEISE GEKLÄRT – geklärt: FF-001; noch offen: FF-003, FF-004
             (weiter in FF-045, FF-046, FF-047)
+Stand It.4: TEILWEISE GEKLÄRT – geklärt: FF-045, FF-046; noch offen: FF-047
+            (weiter in FF-074)
 Bezug:      Beispiel 24/25, REQ-SYN-01
 Problem:    Im Hauptprogramm wird `Flurina` (definiert in Multiplikation)
             unqualifiziert aufgerufen, das Python-Äquivalent verwendet aber
@@ -350,6 +358,7 @@ F-009  Erkennung von „<Erkannte Codierung>“ und „<Erkannter Dateityp Heade
 --------------------------------------------------------------------------------
 Status:     OFFEN – Antwort widersprüchlich formuliert – offen: FF-006
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-006 (weiter in FF-048)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-048 (weiter in FF-075)
 Bezug:      REQ-FILE-04, REQ-FILE-05
 Problem:    Kodierungserkennung ist grundsätzlich heuristisch (ISO-8859-1,
             ISO-8859-15 und Windows-1252 sind für deutschen Text kaum
@@ -377,6 +386,8 @@ Status:     TEILWEISE GEKLÄRT – übernommen: NFR-03, NFR-04 (Grundsätze);
             offen: FF-007 (Codebereiche), FF-018 (Anzahl Synonyme)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-007, FF-018 (weiter in FF-049,
             FF-054, FF-055)
+Stand It.4: TEILWEISE GEKLÄRT – geklärt: FF-055; noch offen: FF-049, FF-054
+            (weiter in FF-076, FF-080)
 Bezug:      REQ-FILE-02/04/05, REQ-SYN-02, NFR-02
 Problem:    Nur das Warnungspräfix `[WARN]` ist definiert. Es fehlen:
             – Präfix für Fehler (z. B. `[FEHLER]`) und ggf. Hinweise.
@@ -410,6 +421,7 @@ F-011  Zählweise von Spalten und Zeilen
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT – übernommen: NFR-02; offen: FF-008 (Tabbreite)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-008 (weiter in FF-050)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-050 (weiter in FF-077)
 Bezug:      NFR-02
 Problem:    „Exakte Spaltennummern“ – gezählt in Bytes, Unicode-Codepoints
             oder Graphemen? Wie breit ist ein Tabulator? Zählen Zeilen ab 1?
@@ -452,6 +464,7 @@ F-013  Bezeichner: Regulärer Ausdruck widerspricht der EBNF
 Status:     OFFEN – Regex in der Spezifikation geändert, aber Widerspruch zu
             Vorschlag (b) und EBNF – offen: FF-009
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-009 (weiter in FF-051)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-051 (weiter in FF-078)
 Bezug:      REQ-LEX-01 (`[A-ZÄÖÜ][a-zäöüßa-zA-ZÄÖÜ0-9]*`), EBNF `identifier`
 Problem:    – Die EBNF erlaubt `_`, der reguläre Ausdruck nicht.
             – Im regulären Ausdruck ist `a-z` doppelt enthalten (Tippfehler?).
@@ -481,6 +494,8 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-01 (reservierte Wörter)
             REQ-LEX-01a, REQ-SYN-10; offen: FF-010, FF-011
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-010, FF-011 (weiter in FF-052,
             FF-053)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-052, FF-053 (weiter in FF-079,
+            FF-080)
 Bezug:      REQ-LEX-01, EBNF (gesamt), Beispiele
 Problem:    REQ-LEX-01: „Ein Token wird nur dann als Bezeichner erkannt,
             wenn es mit einem Großbuchstaben beginnt. Klein geschriebene
@@ -528,6 +543,7 @@ F-015  Bezeichner, die mit Grammatikwörtern übereinstimmen
 Status:     GEKLÄRT – beantwortet durch F-014 (REQ-SYN-10); Restpunkte in
             FF-011
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-011 (weiter in FF-053)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-053 (weiter in FF-080)
 Bezug:      REQ-LEX-01, `value_noun`, `unit`, Beispiel 30
 Problem:    In Beispiel 30 heißen Strukturfelder `Alter` und `Namen` – beides
             sind `value_noun`. Bei `Paul sagt sein Alter.` ist unklar, ob das
@@ -587,6 +603,7 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-02 (Bezug auf das Subjek
             Feld oder ganze Variable); offen: FF-011 (Verhältnis zu den
             Wertnomen)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-011 (weiter in FF-053)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-053 (weiter in FF-080)
 Bezug:      REQ-LEX-02 (Ausnahme Struktur-/Attributzugriff)
 Problem:    – Worauf bezieht sich ein Pronomen? Auf das Subjekt des
               aktuellen Satzes, auf das zuletzt genannte Subjekt (über
@@ -644,6 +661,7 @@ F-019  Zahlenliterale: Wertebereich, Vorzeichen, Zahlwörter
 Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-01 (256 Bit); offen:
             FF-013 (Gleitkommaformat, Überlauf, Vorzeichen, Zahlwörter)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-013 (weiter in FF-059)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-059 (weiter in FF-084)
 Bezug:      REQ-LEX-03, `number_literal`, REQ-SYN-01, Beispiel 21
 Problem:    – Größe von `int` (32 oder 64 Bit) und `double` (IEEE-754
               binary64?) ist nicht festgelegt; Verhalten bei Überlauf eines
@@ -674,6 +692,8 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-03
             (Anführungszeichenarten, mehrzeilig, Fehlerposition); offen:
             FF-014 (Zeichen vs. String, Escape-Sequenzen)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-014 (weiter in FF-057, FF-058)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-057, FF-058 (weiter in FF-082,
+            FF-083)
 Bezug:      REQ-LEX-03, EBNF `string_literal`, Abschnitt 3.3
 Problem:    – Die EBNF definiert `string_literal` nur mit `"..."`, REQ-LEX-03
               und 3.3 erlauben auch `'...'`.
@@ -708,6 +728,7 @@ Status:     TEILWEISE GEKLÄRT – übernommen: Abschnitt 3.3 (Block vs. String,
             Verschachtelung über verschiedene Anführungszeichen); offen:
             FF-015 (Auswahlregel)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-015 (weiter in FF-060)
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-060
 Bezug:      Abschnitt 3.3, REQ-LEX-06, `while_statement`, `if_statement`,
             Beispiel 9, Beispiel 36
 Problem:    `"..."` ist je nach Kontext String oder Anweisungsblock. Bei
@@ -770,6 +791,7 @@ F-023  Mehrwortphrasen und Phrasen mit eingebetteten Satzzeichen
 Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-02a, REQ-LEX-10; offen:
             FF-016 (Einrückung, Whitespace zwischen Sätzen)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-016 (weiter in FF-050)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-050 (weiter in FF-077)
 Bezug:      EBNF (z. B. „berechnet das Produkt“, „wird nun der Wert“,
             „eine Liste. Auf der Liste stehen die Zahlen“, „Dieses Programm
             wird nur dann ausgeführt, “, „antwortet:“, „notiert sich:“,
@@ -802,6 +824,8 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-05; offen: FF-004
             (Abgrenzung zu qualifizierten Namen), FF-017 (Pfadsyntax)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-004, FF-017 (weiter in FF-045,
             FF-047)
+Stand It.4: TEILWEISE GEKLÄRT – geklärt: FF-045; noch offen: FF-047 (weiter in
+            FF-074)
 Bezug:      REQ-LEX-05, `file_operation`, REQ-SYN-06, Beispiel 26
 Problem:    Nur `<Identifier>.txt` ist definiert. Unklar:
             – Andere Endungen (`.csv`, `.log`), keine Endung,
@@ -828,6 +852,7 @@ F-025  Kommentare
 Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-07; offen: FF-015
             (Anführungszeichen bei mehrzeiligen Anmerkungen)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-015 (weiter in FF-060)
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-060
 Bezug:      gesamte Spezifikation
 Problem:    Es gibt keine Kommentarsyntax. Für Testdateien und
             Dokumentation ist sie praktisch unverzichtbar.
@@ -876,6 +901,8 @@ F-027  Synonyme, Alternativen-Notation „/“ und „etc“ in Beispielen
 Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-08, EBNF `module_import`;
             Entwurf Synonyme.md erstellt; offen: FF-018
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-018 (weiter in FF-054, FF-055)
+Stand It.4: TEILWEISE GEKLÄRT – geklärt: FF-055; noch offen: FF-054 (weiter in
+            FF-080)
 Bezug:      Beispiele 3–25 (z. B. „ruft/schreit/brüllt/etc“,
             „Wert/Größe/Alter/etc“, „gegeben/übergeben“,
             „rechnet es aus/berechnet es/etc“), EBNF `module_import`
@@ -911,6 +938,7 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-LEX-09; offen: FF-019 (Plura
             in Beispiel 36), FF-030 (Feld `Namen`)
 Stand It.3: TEILWEISE GEKLÄRT – geklärt: FF-030; noch offen: FF-019 (weiter in
             FF-061)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-061 (weiter in FF-085)
 Bezug:      EBNF `ordinal`, `article`, `field_list`, Beispiel 28, 30, 36
 Problem:    – `ordinal` enthält „erste ... zehnte“, Beispiel 28 verwendet
               „ersten“, „dritten“, „zweiten“ (Dativ).
@@ -944,6 +972,8 @@ Status:     TEILWEISE GEKLÄRT – EBNF in Abschnitt 3.2 erweitert; offen: FF-02
             (Widersprüche innerhalb einzelner Beispiele)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-020 (weiter in FF-056, FF-062,
             FF-063)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-056, FF-062, FF-063 (weiter in
+            FF-081, FF-086, FF-087)
 Bezug:      Abschnitt 3.2 vs. Abschnitt 6
 Problem:    Viele Beispiele sind mit der EBNF nicht ableitbar (F-030 bis
             F-034), und die Python/C++-Äquivalente widersprechen teils dem
@@ -1140,6 +1170,8 @@ Status:     TEILWEISE GEKLÄRT – übernommen: Beispiele 3, 30, 33 korrigiert,
             Zeichenliterale in REQ-LEX-03; offen: FF-014 (`'Apfel'` in
             Beispiel 34)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-014 (weiter in FF-057, FF-058)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-057, FF-058 (weiter in FF-082,
+            FF-083)
 Bezug:      EBNF `assignment`, `field_value`, `list_literal`, `array_write`;
             Beispiele 2, 3, 28, 30, 33
 Problem:    Großgeschriebene Wörter ohne Anführungszeichen werden je nach
@@ -1244,6 +1276,8 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-01 (Feldtypen,
             Standardwerte), EBNF `struct_def`/`array_def`; offen: FF-014 (Wert
             von `''`)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-014 (weiter in FF-057, FF-058)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-057, FF-058 (weiter in FF-082,
+            FF-083)
 Bezug:      EBNF `struct_def` („Eine“), `array_def` („Ein“), Beispiel 28–30
 Problem:    – Strukturen werden nur mit „Eine“ eingeleitet, Arrays mit
               „Ein“. Strukturen mit maskulinem/neutralem Typnamen (`Ein
@@ -1285,6 +1319,8 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-02 (Int→Double,
             Listen), FF-026 (Eingabe)
 Stand It.3: TEILWEISE GEKLÄRT – geklärt: FF-024; noch offen: FF-025, FF-026
             (weiter in FF-057, FF-064)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-057, FF-064 (weiter in FF-082,
+            FF-091)
 Bezug:      REQ-SYN-01, REQ-SYN-02, Beispiel 34
 Problem:    Ein Bezeichner erhält bei Erstzuweisung einen festen Typ. Für
             spätere Zuweisungen ist nur String → Zahl (mit Warnung) und
@@ -1384,6 +1420,7 @@ F-045  Einheiten (km, Jahre, kilo, €) und „alt“
 Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-17, REQ-SYN-02 (Währung →
             double); offen: FF-032 (weitere Währungen)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-032 (weiter in FF-073)
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-073
 Bezug:      EBNF `unit`, `assignment`, `field_value`, `movement_stmt`,
             Beispiel 9, 30
 Problem:    Die Semantik von Einheiten ist nicht definiert:
@@ -1410,6 +1447,7 @@ F-046  Bedeutung der value_nouns (Wert, Alter, Namen, Reichweite, ...)
 Status:     TEILWEISE GEKLÄRT – beantwortet durch F-014 (REQ-SYN-10); offen:
             FF-011
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-011 (weiter in FF-053)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-053 (weiter in FF-080)
 Bezug:      EBNF `value_noun`, `assignment` („hat 100 km Reichweite“),
             `movement_stmt`, `io_statement`
 Problem:    – Ist das value_noun rein dekorativ (`Flurina gibt ihren Namen
@@ -1433,6 +1471,7 @@ F-047  Gültigkeitsbereiche (Scopes)
 Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-08; offen: FF-027 (globale
             Variablen, Verdeckung)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-027 (weiter in FF-065)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-065 (weiter in FF-088)
 Bezug:      REQ-SYN-01, REQ-SYN-03, `function_def`, Blöcke
 Problem:    Es ist nicht festgelegt:
             – Ob Blöcke (`"..."` in Schleifen/Bedingungen) eigene Scopes
@@ -1513,6 +1552,8 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-01 (Überladung nur übe
             Arität), REQ-SYN-07; offen: FF-028 (Parametertypen)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-028 (weiter in FF-051, FF-055,
             FF-066)
+Stand It.4: TEILWEISE GEKLÄRT – geklärt: FF-055; noch offen: FF-051, FF-066
+            (weiter in FF-078, FF-091)
 Bezug:      REQ-SYN-01 (Überladung), REQ-SYN-07, `function_param_decl`,
             `return_stmt`
 Problem:    – Parameter werden als „Zahlen“ deklariert. int oder double?
@@ -1551,6 +1592,8 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-07, EBNF `argument_list`
             offen: FF-028 (Syntax), FF-029 (Vorwärtsaufrufe, Rekursion)
 Stand It.3: TEILWEISE GEKLÄRT – geklärt: FF-029; noch offen: FF-028 (weiter in
             FF-051, FF-055, FF-066)
+Stand It.4: TEILWEISE GEKLÄRT – geklärt: FF-055; noch offen: FF-051, FF-066
+            (weiter in FF-078, FF-091)
 Bezug:      EBNF `function_call`, `function_param_decl`, `parameter_ref`
 Problem:    – Aufrufe sind nur mit genau zwei Argumenten möglich
               (`die Zahlen A und B`), Deklarationen erlauben aber
@@ -1617,6 +1660,7 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-11, REQ-SYN-02 (Währung
             offen: FF-030, FF-031, FF-032
 Stand It.3: TEILWEISE GEKLÄRT – geklärt: FF-030, FF-031; noch offen: FF-032
             (weiter in FF-073)
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-073
 Bezug:      `struct_def`, `struct_instantiation`, `field_init`,
             `struct_field_reassign`, Beispiel 30
 Problem:    – In Beispiel 30 wird das Feld `Namen` nicht initialisiert, im
@@ -1668,6 +1712,7 @@ F-055  Semantik von „... hat sie in X umbenannt“
 --------------------------------------------------------------------------------
 Status:     OFFEN – Antwort nicht eindeutig – offen: FF-033
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-033 (weiter in FF-072)
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-072
 Bezug:      EBNF `assignment` (vierte Alternative)
 Problem:    `identifier "hat" pronoun "in" (identifier | string) "umbenannt"`
             ist ohne Beispiel. Mögliche Bedeutungen: (1) Variable wird zur
@@ -1689,6 +1734,8 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-12, EBNF `array_write`;
             offen: FF-034, FF-020 (Beispiel 40)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-034, FF-020 (weiter in FF-056,
             FF-062, FF-063, FF-067)
+Stand It.4: TEILWEISE GEKLÄRT – geklärt: FF-067; noch offen: FF-056, FF-062,
+            FF-063 (weiter in FF-081, FF-086, FF-087)
 Bezug:      `array_def`, `array_write`, REQ-SYN-01, Beispiele 28, 29
 Problem:    – `array_write` nennt das Array nicht: `Im ersten Feld in der
               ersten Zeile wird a hineingeschrieben.` – in welches Array?
@@ -1727,6 +1774,7 @@ F-057  Listen: Erzeugung, Typen, Fehlerfälle
 Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-13; offen: FF-025
             (Listentyp), FF-035 (Ausgabe, leere Liste)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-025, FF-035 (weiter in FF-064)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-064 (weiter in FF-091)
 Bezug:      `list_operation`, `list_literal`, REQ-SYN-01, Beispiel 27, 33
 Problem:    – `Lisa übergibt Flurina eine Liste. Auf der Liste stehen ...`:
               Lisa ist vorher nicht deklariert. Werden Lisa (Original) und
@@ -1820,6 +1868,7 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SEM-02 (Schrittweite double,
             (while/do-while, automatische Schrittweite), FF-022
 Stand It.3: TEILWEISE GEKLÄRT – geklärt: FF-022; noch offen: FF-023 (weiter in
             FF-062)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-062 (weiter in FF-086)
 Bezug:      `while_statement`, REQ-SEM-02, Beispiele 8, 9, 10
 Problem:    – `solange, bis X N ist` erhöht X am Ende jedes Durchlaufs um 1.
               Was, wenn X double ist (+1,0?), ein String oder nicht
@@ -1888,6 +1937,7 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SEM-01 (Frager op Gefragter,
             70 Stellen, Antwort ohne Frage, Warnung); offen: FF-037
             (Laufzeitwerte, Schlüsselwörter)
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-037 (weiter in FF-069)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-069 (weiter in FF-089)
 Bezug:      REQ-SEM-01, Beispiele 11–14
 Problem:    – „Erkennt der Compiler ... eine Zahl, die exakt dem Ergebnis einer
               zuvor erfragten Rechenoperation ... entspricht“: Woran erkennt
@@ -1939,6 +1989,7 @@ F-063  Zufallszahlen (REQ-SEM-03)
 Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SEM-03 (Tabellen, Erzeugung
             bei der Kompilierung, Index aus Systemzeit); offen: FF-038
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-038 (weiter in FF-070)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-070 (weiter in FF-090)
 Bezug:      REQ-SEM-03, Beispiele 31, 32, 33
 Problem:    – Beispiel 32 (`zwischen 5,0 und 100,0`) erzeugt laut Code
               Werte in (6, 99), laut REQ-SEM-03 in [5,1; 99,9]. Widerspruch.
@@ -2026,6 +2077,7 @@ F-066  Eingabe („fragt nach ...“)
 Status:     OFFEN – Widerspruch zu F-041 und unbestimmbarer Typ – offen:
             FF-026
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-026 (weiter in FF-057)
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-057 (weiter in FF-082)
 Bezug:      `io_statement` (fragt nach), Beispiele 17, 18, 19
 Problem:    – Typzuordnung: „Zahl“, „Alter“, „Gewicht“, „Größe“ → int?
               double? „Eingabe“, „Namen“ → str. „Wert“, „Ergebnis“,
@@ -2082,6 +2134,7 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-16; offen: FF-040
             („verliert“), FF-024
 Stand It.3: TEILWEISE GEKLÄRT – geklärt: FF-024; noch offen: FF-040 (weiter in
             FF-068)
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-068
 Bezug:      `movement_stmt`, Beispiel 9
 Problem:    Die Semantik ist nur durch Beispiel 9 definiert:
             `Das Auto befördert Emma um 2 km und verliert dabei immer 2 km
@@ -2108,6 +2161,7 @@ F-069  Einstiegspunkt im Hauptprogramm
 Status:     TEILWEISE GEKLÄRT – verweist auf F-006 – offen: FF-001, FF-041
 Stand It.3: TEILWEISE GEKLÄRT – geklärt: FF-001; noch offen: FF-041 (weiter in
             FF-071)
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-071
 Bezug:      `entry_point`, REQ-SYN-05, Beispiel 20, 25
 Problem:    Ergänzend zu F-006: Beispiel 20 zeigt nur Python, kein C++. Ist
             die Phrase exakt (mit Komma) vorgeschrieben? Gibt es eine
@@ -2129,6 +2183,8 @@ Status:     TEILWEISE GEKLÄRT – übernommen: REQ-SYN-14 (Division durch 0);
             offen: FF-041 (Format, Exit-Codes), FF-007
 Stand It.3: TEILWEISE GEKLÄRT – noch offen: FF-041, FF-007 (weiter in FF-049,
             FF-071)
+Stand It.4: TEILWEISE GEKLÄRT – geklärt: FF-071; noch offen: FF-049 (weiter in
+            FF-076)
 Bezug:      NFR-02 (nur Kompilierfehler), F-043, F-057, F-066, F-067
 Problem:    Die Spezifikation behandelt nur Kompilierfehler. Für
             Laufzeitfehler (Division durch 0, leere Liste, Datei fehlt,
@@ -2238,8 +2294,8 @@ Bei den Fehlermeldungen würde ich den Parser einmal komplett durchlaufen lassen
 Warnungen sollten über stdout ausgegeben werden und Fehler über stderr.
 
 ================================================================================
- Ende der Fragenliste F-001 – F-074 (Stand Iteration 3): 36 geklärt,
- 38 teilweise geklärt, 0 offen (Restpunkte siehe Follow-up-Fragen)
+ Ende der Fragenliste F-001 – F-074 (Stand Iteration 4): 44 geklärt,
+ 30 teilweise geklärt, 0 offen (Restpunkte siehe Follow-up-Fragen)
 ================================================================================
 
 
@@ -2296,6 +2352,7 @@ FF-002  Zyklische Einbindungen
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-MOD-10; offen:
             FF-045
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-045
 Bezug:      Antwort F-004; REQ-FILE-03, REQ-MOD-04, REQ-MOD-05
 Problem:    Die Antwort regelt mehrfache Einbindungen (Include-Guard-
             Prinzip), aber nicht Zyklen (A bindet B ein, B bindet A ein).
@@ -2325,6 +2382,7 @@ FF-003  Gleichnamige Bibliotheken
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-MOD-04,
             REQ-MOD-07; offen: FF-046
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-046
 Bezug:      Antwort F-005 (dritter Punkt); REQ-MOD-07
 Problem:    – „Wenn jedoch zwei Module gleich heißen … dann sollte der
               Kompiler die Bibliothek nehmen, die diesem mit diesem Namen
@@ -2366,6 +2424,8 @@ FF-004  Punkt-Notation: qualifizierte Namen vs. Dateinamen
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-MOD-05,
             REQ-LEX-05; offen: FF-045, FF-047
+Stand It.4: TEILWEISE GEKLÄRT – geklärt: FF-045; noch offen: FF-047 (weiter in
+            FF-074)
 Bezug:      Antworten F-005, F-024, F-051; REQ-LEX-04, REQ-LEX-05,
             REQ-MOD-05, REQ-SYN-07; Beispiel 24
 Problem:    Drei Konstrukte verwenden „Name.Name“ ohne Whitespace:
@@ -2416,6 +2476,7 @@ FF-006  Binär- und Kodierungserkennung
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-FILE-04,
             REQ-FILE-05; offen: FF-048
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-048 (weiter in FF-075)
 Bezug:      Antworten F-008, F-009; REQ-FILE-04, REQ-FILE-05
 Problem:    – Die Antwort auf F-009 enthält eine doppelte Verneinung: „Falls
               bis dort hin keine Hinweise darauf zeigen, dass es kein
@@ -2441,6 +2502,7 @@ FF-007  Exit-Codes, Fehlercode-Header und Hinweise
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: NFR-03, NFR-04,
             REQ-CLI-03, REQ-SEM-06; offen: FF-049
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-049 (weiter in FF-076)
 Bezug:      Antworten F-002, F-003, F-010, F-070, F-074; NFR-03, NFR-04;
             REQ-CLI-03
 Problem:    – Unter Linux sind Exit-Codes auf 0–255 beschränkt; negative
@@ -2502,6 +2564,7 @@ FF-008  Breite eines Tabulators
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-LEX-02a
             (Meldungstexte); offen: FF-050
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-050 (weiter in FF-077)
 Bezug:      Antwort F-011; NFR-02
 Problem:    „den Wert, den die meisten Texteditoren als Standard umgesetzt
             haben“ ist nicht eindeutig (z. B. VS Code: 4, vim/nano/Emacs: 8).
@@ -2517,6 +2580,7 @@ FF-009  Zeichenumfang von Bezeichnern
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-LEX-01, EBNF
             identifier; offen: FF-051
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-051 (weiter in FF-078)
 Bezug:      Antwort F-013; REQ-LEX-01 (Regex in Spezifikationen.md
             geändert); EBNF `identifier`
 Problem:    – Der neue reguläre Ausdruck `[A-ZÄÖÜẞ][a-zäöüß0-9]*` erlaubt
@@ -2540,6 +2604,7 @@ FF-010  Satzanfang-Regel
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-LEX-01a; offen:
             FF-052
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-052 (weiter in FF-079)
 Bezug:      Antwort F-014 (erster Absatz); REQ-LEX-01a
 Problem:    Die Regel zählt die Wörter vor dem „Zuweisungsverb“. Viele Sätze
             haben kein Zuweisungsverb oder beginnen anders:
@@ -2564,6 +2629,7 @@ FF-011  Wertnomen: Kategorien und Zusammenspiel mit Pronomen
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SYN-10
             (Kategorien, „beides“); offen: FF-053
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-053 (weiter in FF-080)
 Bezug:      Antworten F-014, F-015, F-017, F-046; REQ-LEX-02, REQ-SYN-10;
             Synonyme.md Abschnitt 8
 Problem:    – Festgelegt sind nur `Alter` (Zahlen), `Wert` (alle Typen) und
@@ -2605,6 +2671,7 @@ FF-013  256-Bit-Zahlen, Vorzeichen, Zahlwörter
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SYN-01,
             REQ-LEX-03, EBNF number_word; offen: FF-059
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-059 (weiter in FF-084)
 Bezug:      Antworten F-019, F-062; REQ-SYN-01; Beispiel 21
 Problem:    – Für Ganzzahlen ist „256 Bit mit Vorzeichen“ eindeutig. Für
               Gleitkommazahlen gibt es mehrere 256-Bit-Formate; IEEE 754
@@ -2632,6 +2699,8 @@ FF-014  Einfache Anführungszeichen, Zeichen und Escaping
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-LEX-03,
             REQ-SYN-01; offen: FF-057, FF-058
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-057, FF-058 (weiter in FF-082,
+            FF-083)
 Bezug:      Antworten F-020, F-036, F-040; REQ-LEX-03, REQ-SYN-01;
             Beispiele 28, 34
 Problem:    – F-020: Einfache und doppelte Anführungszeichen gelten als
@@ -2661,6 +2730,7 @@ FF-015  Anführungszeichen bei Verschachtelung und Anmerkungen
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: Abschnitt 3.3,
             REQ-LEX-03, REQ-LEX-07; offen: FF-060
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-060
 Bezug:      Antworten F-021, F-022, F-025; Abschnitt 3.3, REQ-LEX-07
 Problem:    – Für verschachtelte Blöcke werden sechs Anführungszeichenarten
               genannt. Offen ist, ob eine feste Reihenfolge je Ebene gilt
@@ -2685,6 +2755,7 @@ FF-016  Whitespace-Regeln im Detail
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-LEX-02a; offen:
             FF-050
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-050 (weiter in FF-077)
 Bezug:      Antwort F-023; REQ-LEX-02a
 Problem:    Innerhalb eines Satzes sind mehrere Leerzeichen und Tabulatoren
             Fehler, Zeilenumbrüche beliebig erlaubt. Nicht geregelt:
@@ -2704,6 +2775,7 @@ FF-017  Syntax von Dateinamen
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-LEX-05; offen:
             FF-047
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-047 (weiter in FF-074)
 Bezug:      Antwort F-024; REQ-LEX-05
 Problem:    Pfade und beliebige Endungen sind erlaubt, Leerzeichen werden mit
             `\` escaped. Offen:
@@ -2724,6 +2796,8 @@ FF-018  Anzahl der Synonyme und Entwurf Synonyme.md
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-LEX-08,
             REQ-SYN-15, Synonyme.md; offen: FF-054, FF-055
+Stand It.4: TEILWEISE GEKLÄRT – geklärt: FF-055; noch offen: FF-054 (weiter in
+            FF-080)
 Bezug:      Antworten F-010, F-014, F-027; REQ-LEX-08; Synonyme.md
 Problem:    – F-027: „insgesamt 5 Alternativen für die gleiche Operation“;
               F-010: „um 5 Synonyme erweitern“. Das sind fünf bzw. fünf plus
@@ -2748,6 +2822,7 @@ FF-019  Plural-Subjekte in Beispiel 36
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-VER-02,
             REQ-LEX-09; offen: FF-061
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-061 (weiter in FF-085)
 Bezug:      Antworten F-028, F-029; REQ-LEX-09; Beispiel 36
 Problem:    F-028: Plural-Subjekte erst in einer späteren Version. F-029:
             Alle Beispiele sollen in 1.0.0 funktionieren. Beispiel 36 endet
@@ -2766,6 +2841,8 @@ FF-020  Widersprüche innerhalb der Beispiele
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: Beispiele 39, 40, 41,
             42 (vom Projektverantwortlichen angepasst); offen: FF-056, FF-062,
             FF-063
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-056, FF-062, FF-063 (weiter in
+            FF-081, FF-086, FF-087)
 Bezug:      Antworten F-029, F-056; Beispiele 39, 40, 41, 42, 43, 44
 Problem:    Laut F-029 sollen die Beispiele in 1.0.0 funktionieren. Bei
             folgenden Beispielen widersprechen sich Text und Äquivalente
@@ -2833,6 +2910,7 @@ FF-023  Schleifenform und automatische Schrittweite
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SEM-02, EBNF
             while_statement, Beispiele 9, 45; offen: FF-062
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-062 (weiter in FF-086)
 Bezug:      Antwort F-060; REQ-SEM-02; Beispiele 8, 9, 10, 43, 44
 Problem:    – „do-while-Schleife, wenn das solange nach dem Schleifenblock
               steht, sonst … normale while Schleife“. In allen Formen der
@@ -2894,6 +2972,7 @@ FF-025  Typ von Listen mit gemischten Werten
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SYN-01; offen:
             FF-064
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-064 (weiter in FF-091)
 Bezug:      Antworten F-041, F-057; REQ-SYN-01; Beispiel 27
 Problem:    Drei Regeln widersprechen sich:
             – REQ-SYN-01 (ursprünglich): gemischte Zahlenlisten werden zu
@@ -2921,6 +3000,7 @@ FF-026  Typ und Verhalten von Eingaben
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SYN-18; offen:
             FF-057
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-057 (weiter in FF-082)
 Bezug:      Antworten F-041, F-066; REQ-SYN-18; Beispiele 17–19
 Problem:    – F-066: „Die erste Zuweisung sollte den Typen festlegen, nicht
               der Name des Zuordnungsnomen.“ Ist `Flurina fragt nach einer
@@ -2948,6 +3028,7 @@ FF-027  Gültigkeitsbereiche: globale Variablen und Verdeckung
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SYN-08; offen:
             FF-065
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-065 (weiter in FF-088)
 Bezug:      Antwort F-047; REQ-SYN-08
 Problem:    Variablen gelten nur in der Funktion, Schleife oder Verzweigung,
             in der sie definiert wurden. Offen ist:
@@ -2969,6 +3050,8 @@ FF-028  Parametertypen, Argumentlisten und benannte Argumente
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SYN-07, EBNF
             function_param_decl; offen: FF-051, FF-055, FF-066
+Stand It.4: TEILWEISE GEKLÄRT – geklärt: FF-055; noch offen: FF-051, FF-066
+            (weiter in FF-078, FF-091)
 Bezug:      Antworten F-050, F-051; REQ-SYN-07; EBNF `function_param_decl`,
             `function_call`
 Problem:    – Die Zuordnung „nach Reihenfolge der Typen“ (F-051) setzt
@@ -3108,6 +3191,7 @@ FF-032  Welche Währungen werden erkannt?
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SYN-02,
             REQ-LEX-01; offen: FF-073
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-073
 Bezug:      Antworten F-045, F-053; REQ-SYN-02, REQ-SYN-17
 Problem:    „Bei Währungen sollte es automatisch auf ein double konvertiert
             werden … über das Währungssymbol“. Die Grammatik kennt nur `€`.
@@ -3121,6 +3205,7 @@ FF-033  Ziel von „… hat sie in X umbenannt“
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SYN-11; offen:
             FF-072
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-072
 Bezug:      Antwort F-055; REQ-SYN-11; EBNF `assignment`
 Problem:    „nur auf die erste String Variable ODER das Namensfeld (falls es
             nicht die erste String Variable ist)“ – unklar ist, welches Feld
@@ -3141,6 +3226,7 @@ FF-034  Arrays: Zugriff, Elementtyp, Grenzen
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SYN-12, EBNF
             field_ref, array_read; offen: FF-067
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-067
 Bezug:      Antwort F-056; REQ-SYN-12; EBNF `array_def`, `array_write`
 Problem:    – Ausgabe über `<Name vom Array> gibt <Zeile> und <Spalte> aus`:
               Werden Zeile und Spalte als Zahlen (1-basiert? 0-basiert?)
@@ -3234,6 +3320,7 @@ FF-035  Listen: Ausgabe und leere Liste
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SYN-13; offen:
             FF-064
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-064 (weiter in FF-091)
 Bezug:      Antwort F-057; REQ-SYN-13
 Problem:    – Wie sieht die Ausgabe einer Liste aus (`[1; 2; 3]`,
               `1, 2 und 3`, eine Zeile je Element)?
@@ -3275,6 +3362,7 @@ Lisa gibt "Ist" zurück.'
 FF-037  Dialog-Interpolation zur Laufzeit
 --------------------------------------------------------------------------------
 Status:     OFFEN (Iteration 3) – Antwort nicht eindeutig; offen: FF-069
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-069 (weiter in FF-089)
 Bezug:      Antwort F-062; REQ-SEM-01
 Problem:    REQ-SEM-01: Der Compiler erkennt eine Zahl, die „exakt dem
             Ergebnis … entspricht“, und ersetzt sie im AST. F-062: Die Werte
@@ -3304,6 +3392,7 @@ FF-038  Zufallsgenerator: Grenzen und Tabellen
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SEM-03; offen:
             FF-070
+Stand It.4: TEILWEISE GEKLÄRT – noch offen: FF-070 (weiter in FF-090)
 Bezug:      Antwort F-063; REQ-SEM-03; Mastertabelle_Ganzzahl.txt,
             Mastertabelle_Gleitkommazahl.txt
 Problem:    – In Spezifikationen.md steht „`B - A < 0.2` … bei Ganzzahlen“
@@ -3377,6 +3466,7 @@ FF-040  „verliert“ bei anderen Typen
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SYN-16; offen:
             FF-068
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-068
 Bezug:      Antwort F-068; REQ-SYN-16
 Problem:    Für `befördert` ist das Verhalten bei Strings festgelegt (Zahl
             wird angehängt), für `verliert` nicht.
@@ -3391,6 +3481,7 @@ FF-041  Laufzeitfehler und Programmende
 --------------------------------------------------------------------------------
 Status:     TEILWEISE GEKLÄRT (Iteration 3) – übernommen: REQ-SEM-06; offen:
             FF-071
+Stand It.4: GEKLÄRT – Restpunkte geklärt in FF-071
 Bezug:      Antworten F-069, F-070; NFR-04
 Problem:    Beantwortet ist nur die Division durch 0 (Abbruch mit
             Fehlercode). Offen sind das Format von Laufzeitfehlermeldungen
@@ -3455,8 +3546,8 @@ Ich hab mich hier so entschieden, da es meiner Enschätzung nach realistisch ist
 2) Das erzeugte Programm vom Kompiler sollte nicht auf libc zugreifen. Der Kompiler und die daraus erfolgten Programme, sollten unabhängig von Systembibliotheken sein, so dass der Kompiler auch von einer Distro ausgeführt werden kann, die muslc verwendet, selbst wenn der Kompiler von einer Distro compiliert wurde, die libc verwendet, und umgekehrt.
 
 ================================================================================
- Ende der Follow-up-Fragen (Iteration 2) – Stand Iteration 3: 14 geklärt,
- 29 teilweise geklärt, 1 offen (Restpunkte siehe Iteration 3)
+ Ende der Follow-up-Fragen (Iteration 2) – Stand Iteration 4: 22 geklärt,
+ 22 teilweise geklärt, 0 offen (Restpunkte siehe Iteration 4)
 ================================================================================
 
 
@@ -3475,6 +3566,8 @@ Aufbau jeder Frage: Bezug, Problem, Frage(n), Optionen (falls hilfreich).
 --------------------------------------------------------------------------------
 FF-045  Qualifizierte Namen: Beispiel 25, eigenes Modul, Zyklen
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT (Iteration 4) – übernommen: REQ-MOD-05, REQ-MOD-10, Beispiel
+            25 (angepasst)
 Bezug:      Antworten FF-002, FF-004; REQ-MOD-05, REQ-MOD-10; Beispiele 24, 25
 Problem:    – Laut FF-004 gilt für Funktionen nur der voll qualifizierte
               Name; Beispiel 25 sei angepasst. Im Hauptprogramm von
@@ -3501,6 +3594,7 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-046  Doppelte Einbindung in derselben Datei
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT (Iteration 4) – übernommen: REQ-MOD-04
 Bezug:      Antwort FF-003 (Punkt 1); REQ-MOD-04
 Problem:    Bei zweimal `Das Modul Multiplikation wird eingebunden.` in
             derselben Datei ist „die erste Einbindung gültig, die zweite
@@ -3513,6 +3607,8 @@ Es ist ein Hinweis, sollte aber im weiteren Verlauf der Compelierung keine Auswi
 --------------------------------------------------------------------------------
 FF-047  Dateinamen, Pfade in Anführungszeichen und Modulnamen
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-LEX-05,
+            REQ-MOD-05, Abschnitt 3.3, EBNF file_ref; offen: FF-074
 Bezug:      Antworten FF-004, FF-015, FF-017; REQ-LEX-05, Abschnitt 3.3;
             Beispiel 26
 Problem:    – „Pfade müssen in Anführungsstrichen geschrieben werden.“ Ein
@@ -3540,6 +3636,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-048  Dateiprüfung über die ersten 100 Bytes
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-FILE-04,
+            REQ-FILE-05, REQ-FILE-06; offen: FF-075
 Bezug:      Antwort FF-006; REQ-FILE-05
 Problem:    Die ersten 100 Bytes werden dem Parser übergeben, wenn keine
             Dateisignatur passt. Nach 100 Bytes endet die Probe meist mitten
@@ -3565,6 +3663,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-049  Exit-Codes und Hinweise: Restpunkte
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: NFR-03, NFR-04,
+            REQ-CLI-03; offen: FF-076
 Bezug:      Antwort FF-007; NFR-03, NFR-04, REQ-CLI-03
 Problem:    Die Familien und Exit-Codes sind festgelegt. Offen:
             – Der Parser sammelt alle Fehler (NFR-03). Welcher Exit-Code wird
@@ -3588,6 +3688,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-050  Leerzeichen, Tabulatoren und Einrückung: Restpunkte
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-LEX-02a, NFR-02;
+            offen: FF-077
 Bezug:      Antworten FF-008, FF-016; REQ-LEX-02a, NFR-02
 Problem:    – Die ursprüngliche Frage aus FF-008 ist offen: Wie viele Spalten
               zählt ein Tabulator bei der Spaltenangabe in Meldungen?
@@ -3614,6 +3716,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-051  Bezeichner: Unterstrich und automatische Parameternamen
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-LEX-01,
+            REQ-SYN-07, EBNF identifier; offen: FF-078
 Bezug:      Antworten FF-009, FF-028; REQ-LEX-01, REQ-SYN-07
 Problem:    – „Ein Unterstrich darf als zweites erlaubt sein“: nur an der
               zweiten Stelle (`A_bc`) oder an jeder Stelle ab der zweiten
@@ -3634,6 +3738,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-052  „Ungültiger Satz“ gegenüber Syntaxfehlern
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-LEX-01a; offen:
+            FF-079
 Bezug:      Antworten FF-010 (Punkt 2), FF-020 (Tippfehler); REQ-LEX-01a,
             NFR-04 (Exit-Code 6)
 Problem:    – Ein Satz ohne Phrase aus Synonyme.md wird als „ungültiger
@@ -3662,6 +3768,8 @@ Ich nehm Option a.
 --------------------------------------------------------------------------------
 FF-053  Wertnomen: Fehler oder Konvertierung?
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-SYN-10, Beispiel
+            2; offen: FF-080
 Bezug:      Antwort FF-011 (Punkt 3); Synonyme.md Abschnitt 8 (Spalte
             „Hinweis“); REQ-SYN-10; Beispiel 2
 Problem:    – FF-011: Passt ein Wertnomen nicht zum Typ der Variable, ist das
@@ -3679,6 +3787,8 @@ In diesem Beispiel sollte der Wert von Paul für die Ausgabe zu einem String kon
 --------------------------------------------------------------------------------
 FF-054  Zuweisungsverben und Typ
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-SYN-01,
+            Synonyme.md Abschnitt 1; offen: FF-080
 Bezug:      Synonyme.md Abschnitt 1; REQ-SYN-01; Beispiele 2, 30, 33, 35
 Problem:    Synonyme.md ordnet `ist` (und `lautet`, `entspricht`, `beträgt`,
             `misst`, `beläuft sich auf`) der „Zuweisung einer Zahl“ zu,
@@ -3699,6 +3809,7 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-055  Synonyme.md: Anzahl, fehlende Phrasen, Abweichungen von Beispielen
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT (Iteration 4) – übernommen: REQ-LEX-08, Synonyme.md
 Bezug:      Antworten FF-018, FF-028, FF-036; Synonyme.md; REQ-LEX-08;
             Beispiele 4, 17, 18, 43, 44
 Problem:    – Laut FF-018 gibt es je Operation fünf zusätzliche Synonyme.
@@ -3733,6 +3844,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-056  Rechenphrasen: Synonyme.md gegenüber den Beispielen
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: EBNF calculation_stmt,
+            Beispiele 15, 16, 42 (angepasst); offen: FF-081
 Bezug:      Synonyme.md Abschnitt 3; EBNF calculation_stmt; Beispiele 15,
             16, 41, 42
 Problem:    Die Grundformen in Synonyme.md weichen von den Beispielen ab:
@@ -3756,6 +3869,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-057  Eingaben: Typ, Dateiende, Laufzeitmeldung, leerer String
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-SYN-01,
+            REQ-SYN-18, REQ-LEX-03, Beispiele 17–19; offen: FF-082
 Bezug:      Antworten FF-014 (Punkt 3), FF-026, FF-037; Synonyme.md
             Abschnitt 1; REQ-SYN-01, REQ-SYN-18; Beispiele 17–19
 Problem:    – Synonyme.md, Abschnitt 1 verweist für die Typbestimmung auf
@@ -3785,6 +3900,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-058  Typ Buchstabe und Escape-Sequenzen
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-LEX-03, Beispiel
+            28; offen: FF-083
 Bezug:      Antworten F-036, FF-014; REQ-LEX-03, REQ-SYN-12; Beispiel 28
 Problem:    – `'…'` ist jetzt immer ein String, auch mit einem Zeichen. Damit
               gibt es kein Literal mehr für den Typ Buchstabe (`zeichen`).
@@ -3803,6 +3920,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-059  Zahlen: Gleitkomma-Überlauf, zu große Literale, Negation
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-SYN-01,
+            REQ-SYN-14, EBNF negation, calculation_stmt; offen: FF-084
 Bezug:      Antwort FF-013; REQ-SYN-01
 Problem:    – Wrap-around ist für Ganzzahlen eindeutig. Bei Gleitkommazahlen
               verhält sich C anders: Überlauf ergibt ±Unendlich, es gibt kein
@@ -3824,6 +3943,7 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-060  Mehrzeilige Anmerkungen
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT (Iteration 4) – übernommen: REQ-LEX-07, EBNF comment
 Bezug:      Antworten F-025, FF-015 (Punkt 3); REQ-LEX-07
 Problem:    Die einzeilige Anmerkung ist geklärt. Für die mehrzeilige Form
             (`Anmerkung: "…"`) sind die zulässigen Anführungszeichen und der
@@ -3838,6 +3958,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-061  Plural-Subjekte: Bezug und Bedeutung
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-LEX-09, Beispiel
+            36; offen: FF-085
 Bezug:      Antwort FF-019; REQ-LEX-09; Beispiel 36
 Problem:    Die Formen sind festgelegt (`die zwei`, `beide`, `X und Y`).
             Offen:
@@ -3857,6 +3979,8 @@ Es sollte die Option b umgesetzt werden.
 --------------------------------------------------------------------------------
 FF-062  Beispiele 43 und 44: automatische Verringerung
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-SEM-02, Beispiele
+            43, 44 (angepasst); offen: FF-086
 Bezug:      Antworten FF-020 (Punkt 3), FF-023 (Punkt 3); REQ-SEM-02;
             Beispiele 43, 44
 Problem:    – FF-023: Bei `solange <Variable> größer als … ist` (mit `als`)
@@ -3882,6 +4006,9 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-063  Abweichungen der Python-/C++-Äquivalente
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: Abschnitt 6
+            (Äquivalente der Beispiele 2, 8, 10, 14, 17–19, 24, 27–30, 32,
+            37–42); offen: FF-087
 Bezug:      Antwort FF-020 (Punkt 1); Abschnitt 6
 Problem:    Laut FF-020 dürfen die Äquivalente in ihrer Funktion nicht von der
             Ausgabe des Kompilers abweichen. Folgende Stellen weichen ab:
@@ -3911,6 +4038,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-064  Listen: Konvertierungswarnung und leere Liste
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-SYN-01,
+            REQ-SYN-02, REQ-SYN-13, EBNF list_operation; offen: FF-091
 Bezug:      Antworten FF-025, FF-035; REQ-SYN-01, REQ-SYN-02, REQ-SYN-13;
             Beispiel 27
 Problem:    – Beim Hinzufügen wird in den Listentyp „mit Warnung“
@@ -3936,6 +4065,8 @@ Lisa ist eine Liste.
 --------------------------------------------------------------------------------
 FF-065  Gültigkeitsbereiche: Top-Level-Variablen in Bibliotheken
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-SYN-08; offen:
+            FF-088
 Bezug:      Antworten FF-001, FF-027; REQ-MOD-08, REQ-SYN-08
 Problem:    – Funktionen dürfen Top-Level-Variablen lesen und ändern (FF-027),
               Top-Level-Code von Bibliotheken wird aber nie ausgeführt
@@ -3960,6 +4091,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-066  Funktionsaufrufe und Parameter: Restpunkte
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-SYN-07, EBNF
+            function_call, function_param_decl; offen: FF-091
 Bezug:      Antworten F-051, FF-028, FF-036; REQ-SYN-07; EBNF function_call
 Problem:    FF-028 enthält Beispiele für die Deklaration, nicht für Aufrufe.
             Offen:
@@ -4012,6 +4145,8 @@ A wird um eins erhöht.
 --------------------------------------------------------------------------------
 FF-067  Arrays: Arrayname und Gleitkommazahlen
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT (Iteration 4) – übernommen: REQ-SYN-12, EBNF array_write,
+            array_read
 Bezug:      Antworten F-056, FF-034; REQ-SYN-12
 Problem:    – F-056: Der Arrayname ist bei jedem Zugriff anzugeben. In FF-034
               fehlt er beim Lesen (`Anna ist der Wert, der im ersten Feld in
@@ -4032,6 +4167,7 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-068  „verliert“ bei Zahlenlisten und Strukturen
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT (Iteration 4) – übernommen: REQ-SYN-16
 Bezug:      Antwort FF-040; REQ-SYN-16
 Problem:    Festgelegt sind die Fehlerfälle. Offen bleiben:
             – X ist eine Liste mit Zahlen (alle Elemente vermindern?).
@@ -4045,6 +4181,8 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-069  Dialog-Interpolation (Neuformulierung von FF-037)
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-SEM-01,
+            Synonyme.md Abschnitt 9; offen: FF-089
 Bezug:      Antworten F-062, FF-037; REQ-SEM-01
 Problem:    – Die Antwort zu FF-037 beschreibt Standardwerte für zur
               Compile-Zeit unbekannte Werte, aber nicht, ob und wie die Zahl
@@ -4083,6 +4221,8 @@ oder so ähnlich.
 --------------------------------------------------------------------------------
 FF-070  Zufall: Gleitkomma-Verfahren, Index und Seed
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 4) – übernommen: REQ-SEM-03; offen:
+            FF-090
 Bezug:      Antwort FF-038; REQ-SEM-03
 Problem:    – Gleitkommazahl `zwischen 5 und 10,1` (effektiv 5,1 bis 10,0):
               Ganzzahl aus 5 … 10 plus Wert aus (0, 1) ergibt 5,… bis 10,…;
@@ -4109,6 +4249,7 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-071  Laufzeitfehler: Kanal, Zeilennummer, Programmargumente
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT (Iteration 4) – übernommen: REQ-SYN-06, REQ-SEM-06
 Bezug:      Antworten F-067, FF-041; REQ-SYN-06, REQ-SEM-06
 Problem:    – Format festgelegt: `[LAUFZEITFEHLER]: <Text>`. REQ-SYN-06
               verlangt bei Dateifehlern bisher „eine Meldung auf stderr mit
@@ -4128,6 +4269,7 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-072  `heißt` und „umbenannt“ bei Strukturen
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT (Iteration 4) – übernommen: REQ-SYN-11, EBNF assignment
 Bezug:      Antworten F-055, FF-033; REQ-SYN-11; EBNF assignment
 Problem:    FF-033 beantwortet die Frage für `<Variable> heißt "…"`. Gefragt
             war nach `… hat sie in X umbenannt`.
@@ -4139,6 +4281,8 @@ Ja
 --------------------------------------------------------------------------------
 FF-073  Währungen: konkrete Liste
 --------------------------------------------------------------------------------
+Status:     GEKLÄRT (Iteration 4) – übernommen: REQ-SYN-02, Synonyme.md
+            Abschnitt 10
 Bezug:      Antwort FF-032; REQ-SYN-02
 Problem:    Die Regel ist festgelegt (Symbol, sonst erkennbare Abkürzung).
             Für die Implementierung braucht es eine abschließende Liste. Ein
@@ -4152,5 +4296,478 @@ Antwort:
 Ja
 
 ================================================================================
- Ende der Follow-up-Fragen (Iteration 3) – 29 offene Punkte (FF-045 – FF-073)
+ Ende der Follow-up-Fragen (Iteration 3) – Stand Iteration 4: 9 geklärt,
+ 20 teilweise geklärt (Restpunkte siehe Iteration 4)
+================================================================================
+
+
+################################################################################
+#  FOLLOW-UP-FRAGEN (Iteration 4)
+################################################################################
+
+Diese Fragen ergeben sich aus der Prüfung der Antworten auf FF-045 – FF-073
+und der Änderungen an den Beispielen in Spezifikationen.md. Sie betreffen
+Antworten, die einer früheren Antwort oder einem Beispiel widersprechen,
+mehrdeutig sind oder eine Frage nur teilweise beantworten. Die betroffenen
+Stellen sind in Spezifikationen.md mit „(offen: FF-xxx)“ markiert.
+
+Aufbau jeder Frage: Bezug, Problem, Frage(n), Optionen (falls hilfreich).
+
+--------------------------------------------------------------------------------
+FF-074  Dateiname gleich Modulname: Gilt das Verbot noch?
+--------------------------------------------------------------------------------
+Bezug:      Antworten FF-004, FF-047 (Punkt 3); REQ-MOD-05, REQ-LEX-05
+Problem:    – FF-004: Eine Datei darf nicht denselben Namen tragen wie ein
+              eingebundenes Modul.
+            – FF-047: `Multiplikation.txt` bei eingebundenem Modul
+              `Multiplikation` ist kein Problem, da die Endung den Dateinamen
+              eindeutig unterscheidet.
+            – Mehrdeutig bleibt eine Datei, deren Endung wie eine Funktion
+              oder Struktur des Moduls heißt, z. B. `Multiplikation.Flurina`.
+Frage(n):   1. Ist das Verbot aus FF-004 damit aufgehoben?
+            2. Was gilt für eine Datei `Multiplikation.Flurina`: qualifizierter
+               Name (hat Vorrang), Fehler oder Warnung?
+Optionen:   (a) Verbot aufgehoben; `<Modul>.<Funktion oder Struktur des
+                Moduls>` ist immer ein qualifizierter Name, alles andere ein
+                Dateiname.
+            (b) Das Verbot gilt nur, wenn die Endung einem Funktions- oder
+                Strukturnamen des Moduls gleicht (Fehler).
+Antwort:
+1) Wenn eine Datei bei `<Dateiname>.<Endung>` den gleichen Namen ergibt wie `<Modul>.<Funktion>`, dann sollte es zur Compilezeit einem Fehler kommen sofern der Dateiname hardgecodet. Die Funktions- und Modulnamen sollten während der Kompilierung so umgeändert werden, dass diese nicht mehr im Klartext lesbar sind, und es dann dadurch zu keinem Namenskonflikt kommt, falls es zu einer Übergabe eines Dateinamens kommen sollte, die im Klartext vom Programmcode das gleiche ist wie `<Modul>.<Funktion>`.
+2) Wenn es die Funktion `Flurina` im Modul `Multiplikation` gibt, und eine Hardcodierter Dateiname gleich heißt, dann sollte es zu einem Fehler in Bezug auf einen Namenskonflikt kommen.
+
+--------------------------------------------------------------------------------
+FF-075  Dateiprobe: angeschnittener Rest nach dem letzten Punkt
+--------------------------------------------------------------------------------
+Bezug:      Antwort FF-048 (Punkt 1); REQ-FILE-05
+Problem:    Festgelegt ist: Enthalten die ersten 100 Bytes keinen Punkt, wird
+            die Probe bis zum nächsten Punkt verlängert. Enthalten sie einen
+            Punkt, endet die Probe trotzdem nach 100 Bytes – meist mitten im
+            nächsten Satz oder mitten in einem UTF-8-Zeichen (z. B. `ä` = 2
+            Bytes). Der Parser würde diesen Rest als Fehler melden („Falscher
+            Dateityp.“), obwohl die Datei gültig ist.
+Frage(n):   Wird der Rest nach dem letzten Punkt innerhalb der 100 Bytes für
+            die Probe verworfen?
+Optionen:   (a) Ja, die Probe endet am letzten Punkt innerhalb der 100 Bytes.
+            (b) Nein, der Rest wird geprüft; Fehler wegen eines
+                unvollständigen Satzes oder Zeichens am Ende der Probe werden
+                ignoriert.
+Antwort:
+Es ist die Option a.
+
+--------------------------------------------------------------------------------
+FF-076  Exit-Code bei mehreren Fehlern derselben Familie
+--------------------------------------------------------------------------------
+Bezug:      Antwort FF-049; NFR-04
+Problem:    Laut Antwort wird bei mehreren Fehlern derselben Familie „der
+            niedrigste Errorcode von dieser Familie“ zurückgegeben, z. B.
+            `100` bei mehreren CLI- und Aufruffehlern. NFR-04 unterscheidet
+            interne Fehlercodes (100–799) und Exit-Codes (0–8 …). Der Exit-Code
+            der Familie „CLI- und Aufruffehler“ ist `2`; `100` liegt im
+            Exit-Code-Bereich „Reserviert für zukünftige Erweiterungen“
+            (79–125).
+Frage(n):   Welchen Exit-Code liefert der Kompiler in diesem Fall?
+Optionen:   (a) Den Exit-Code der Familie aus der Tabelle (`2`); `100` ist der
+                interne Code (z. B. für den Meldungstext nach NFR-03).
+            (b) Den internen Code `100` als Exit-Code (die Tabelle in NFR-04
+                wird angepasst).
+Antwort:
+Es ist Option a, wobei die Meldungen verpflichtend sind. Es sollten auch alle internen Codes von einer Familie, z. B. aus der Famile „CLI- und Aufruffehler“, auf den passenden Exitcode zugewiesen werden, in diesem Beispiel `2`.
+
+--------------------------------------------------------------------------------
+FF-077  Zeilenumbrüche im Satz, Tabulatoren bei der Einrückung, Meldungstext
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-023, FF-008, FF-050; REQ-LEX-02a
+Problem:    – F-023: Zeilenumbrüche dürfen in beliebiger Anzahl zwischen den
+              Wörtern eines Satzes stehen. FF-050: Außerhalb von
+              Anführungszeichen dürfen keine neuen Zeilen in einen Satz
+              eingefügt werden; ein langer Satz steht in einer Zeile.
+            – Tabulatoren am Zeilenanfang werden „so behandelt“ wie
+              Leerzeichen (Rest 0 oder 1 bei modulo 4). Für Spaltenangaben
+              zählt ein Tabulator als eine Spalte. Offen ist, ob ein
+              Tabulator bei der Einrückung als 1 oder als 4 Leerzeichen zählt
+              (bei 1: vier Tabulatoren sind eine Einrückungsebene, zwei
+              Tabulatoren ein Fehler) und ob Leerzeichen und Tabulatoren
+              gemischt werden dürfen.
+            – Der Meldungstext aus FF-050 enthält `düfen`.
+Frage(n):   1. Gilt F-023 oder FF-050? Falls FF-050: Welche Meldung erscheint
+               bei einem Zeilenumbruch in einem Satz außerhalb von
+               Anführungszeichen?
+            2. Zählt ein Tabulator bei der Einrückung als 1 oder als 4
+               Leerzeichen? Dürfen Leerzeichen und Tabulatoren gemischt werden?
+            3. `düfen` → `dürfen`?
+Antwort:
+1) Es gilt FF-50.
+2) Ein Tabulator sollte als eine Einrückung zählen, genau so wie ein Leerzeichen eine Einrückung gelten sollte.
+3) Ja
+
+--------------------------------------------------------------------------------
+FF-078  Automatische Parameternamen ab dem 31. Parameter
+--------------------------------------------------------------------------------
+Bezug:      Antwort FF-051 (Punkt 2); REQ-LEX-01, REQ-SYN-07
+Problem:    Auch automatisch erzeugte Namen müssen REQ-LEX-01 erfüllen
+            (Großbuchstabe nur am Anfang). `A` bis `ẞ` ergeben 30 Namen; die
+            bisherige Fortsetzung `AA`, `AB` … ist damit ungültig.
+Frage(n):   Wie heißen unbenannte Parameter ab dem 31.?
+Optionen:   (a) `Aa`, `Ab`, … `Az`, `Aä`, `Aö`, `Aü`, `Aß`, dann `Ba`, …
+            (b) `A1`, `A2`, …
+            (c) Mehr als 30 unbenannte Parameter sind ein Fehler.
+Antwort:
+Es ist Option a, wobei Ss aus historischen Gründen übersprungen werden sollte.
+
+--------------------------------------------------------------------------------
+FF-079  Welche Phrasen gelten als „bekanntes Verb“?
+--------------------------------------------------------------------------------
+Bezug:      Antworten FF-010, FF-052 (Option a); REQ-LEX-01a; Synonyme.md
+Problem:    Nach Option (a) ist ein Satz ohne bekanntes Verb ein „ungültiger
+            Satz“ (Warnung, wird ignoriert), ein Satz mit bekanntem Verb, aber
+            ohne passende Regel ein Syntaxfehler. Frage 1 aus FF-052 ist nicht
+            beantwortet: Viele Sätze der EBNF enthalten keine Phrase aus
+            Synonyme.md, z. B. `Eine Person besteht aus …`,
+            `Im ersten Feld … wird 2 hineingeschrieben.`,
+            `"Äpfel", … sind Obst.`,
+            `Dieses Programm wird nur dann ausgeführt, …`,
+            `Anna ist das Negative von Paula.`, `Lisa ist eine Liste.`
+Frage(n):   Zählen alle Phrasen der EBNF als bekannte Verben, oder nur die aus
+            Synonyme.md (dann müssten die genannten Phrasen dort ergänzt
+            werden)?
+Optionen:   (a) Alle Phrasen der EBNF und aus Synonyme.md.
+            (b) Nur Synonyme.md; die fehlenden Phrasen werden dort ergänzt.
+Antwort:
+Es sollte Option a sein, aber bitte überprüfe die zwei aufeinander und ergänze die fehlenden Punkte ineinander.
+
+--------------------------------------------------------------------------------
+FF-080  Konvertierung bei Wertnomen und bei `ist`: Restpunkte
+--------------------------------------------------------------------------------
+Bezug:      Antworten FF-053, FF-054; REQ-SYN-01, REQ-SYN-10; Beispiel 2
+Problem:    – FF-053: Passt ein Wertnomen nicht zum Typ, wird der Wert für die
+              Ausgabe konvertiert. FF-054: `X ist "Apfel".` wird „mit
+              Warnung“ konvertiert. Bei FF-053 ist keine Warnung erwähnt.
+            – `ist` kommt auch in eigenen Formen vor: `Paul ist eine Person,
+              …` (Beispiel 30), `Lisa ist eine Liste.` (FF-064), `Anna ist das
+              Negative von Paula.`, `Anna ist minus Paula.` (FF-059), `Anna ist
+              der Wert, der im … steht.` (FF-067), `Das erste Feld … ist Anna.`
+            – Offen ist, ob die Umwandlung auch für eine String-Variable gilt:
+              `Paul heißt "Paul". X ist Paul.`
+Frage(n):   1. Gibt Beispiel 2 (`Paul sagt seinen Namen.` mit einer Zahl) eine
+               Warnung aus?
+            2. Gilt die Umwandlung nur für die einfache Zuweisung `X ist
+               <Wert>` und nicht für die genannten eigenen Formen?
+            3. Wird bei `X ist Paul` (Paul ist ein String) ebenfalls in eine
+               Zahl umgewandelt?
+Antwort:
+1) Der Wert von Paul sollte für diese Ausgabe zu einem String konvertiert werden und der String sollte ausgegeben werden, aber der Wert in Paul sollte eine Zahl bleiben, genau so wie sein Typ eine Zahl bleiben sollte.
+2) Eine Umwandlung gilt immer, wenn der Wert (Ganzzahl, double, string) nicht zum Zuweisungsoperator passt.
+3) Ja.
+
+--------------------------------------------------------------------------------
+FF-081  Rechenphrasen: `zusammen`, `von`, `zwischen … aus`
+--------------------------------------------------------------------------------
+Bezug:      Antwort FF-056; Synonyme.md Abschnitt 3; EBNF calculation_stmt;
+            Beispiele 15, 16, 41, 42
+Problem:    – In den Beispielen 15 und 16 ist `zusammen` gestrichen, da es
+              „an dieser Stelle keinen Sinn macht“. Synonyme.md enthält aber
+              `multipliziert … und … zusammen` und `subtrahiert … und …
+              zusammen`; Beispiel 42 verwendet `addiert … und … zusammen`.
+            – Beispiele 15, 16: `berechnet das Produkt Flurina und Gelgia`
+              (ohne `von`); Synonyme.md: `berechnet das Produkt von … und …`.
+            – Beispiel 41: `berechnet den Quotienten zwischen Gelgia und
+              Flurina aus` steht nicht in Synonyme.md (Frage 1 aus FF-056 ist
+              nur für `zusammen` beantwortet).
+            – Beispiel 16: `multipliziert Flurina und Gelgias` – `Gelgias`
+              ist vermutlich ein Tippfehler; als Genitiv (REQ-LEX-09) müsste
+              ein Feld folgen.
+Frage(n):   1. Ist `zusammen` bei `multipliziert`, `subtrahiert` und
+               `addiert` optional, verboten oder Pflicht?
+            2. Ist `berechnet das Produkt Flurina und Gelgia` (ohne `von`)
+               gültig?
+            3. Ist `berechnet … zwischen … und … aus` gültig (dann in
+               Synonyme.md aufnehmen)?
+            4. `Gelgias` → `Gelgia` in Beispiel 16?
+Antwort:
+1) Bei `addiert`, `subtrahiert`, `multipliziert` sollte `zusammen` verboten sein. Wenn `rechnet … und … zusammen` steht, dann sollten diese zwei Zahlen addiert werden.
+2) Nein
+3) Ja
+4) Ja
+
+--------------------------------------------------------------------------------
+FF-082  Eingaben, Laufzeitmeldungen und der leere String
+--------------------------------------------------------------------------------
+Bezug:      Antworten FF-041, FF-057, FF-071; REQ-SEM-06, REQ-SYN-18,
+            REQ-LEX-03
+Problem:    – Dateiende (EOF): „wie der C++-Compiler, Pythoninterpreter u. ä.“
+              C++ und Python verhalten sich verschieden: In C++ schlägt
+              `std::cin`/`std::getline` fehl, die Variable bleibt leer bzw.
+              unverändert, das Programm läuft weiter. In Python löst `input()`
+              einen `EOFError` aus, das Programm bricht ab.
+            – Division durch 0 zur Laufzeit: FF-041:
+              `[LAUFZEITFEHLER]: Division durch 0` (stderr laut FF-071,
+              Exit-Code 8). FF-057: `[FEHLER]: Division durch 0 nicht möglich`.
+            – Laufzeitwarnung bei der Umwandlung einer Eingabe: „mit `[WARN]:`
+              oder `[HINWEIS]:`“ – welches Präfix? Der Text fehlt.
+            – Leerer String: `""` ist ein String aus dem NUL-Zeichen mit der
+              Länge 1. Folgen: Wird bei der Ausgabe von `""` ein NUL-Byte
+              ausgegeben? Bleibt das NUL-Zeichen beim Anhängen erhalten
+              (`""` + `"5"` → `"\0" "5"`, Länge 2)? `""` und `"a"` sind bei
+              `länger`/`kürzer` gleich lang.
+Frage(n):   1. EOF: (a) wie C++: Die Variable erhält den Wert einer leeren
+               Eingabe (`0`, `0,0`, `""`), das Programm läuft weiter; (b) wie
+               Python: Laufzeitfehler, Exit-Code 8; (c) anderes.
+            2. Welcher Meldungstext gilt bei Division durch 0?
+            3. Präfix und Text der Laufzeitwarnung bei der Umwandlung?
+            4. NUL-String: Ausgabe (NUL-Byte oder nichts) und Verkettung (NUL
+               bleibt oder entfällt)?
+Antwort:
+1) Option a
+2) Der Fehlertext sollte `[FEHLER]: Du hast versucht durch 0 zu teilen`
+3) Bei der Umwandlung einer Eingabe in einen anderen Typ sollte der Präfix `[HINWEIS]:` sein.
+4) Bei der ausgabe von einem String mit einem NUL-Byte sollte ein leerer String ausgegeben werden, und bei der Verkettung entfällt NUL.
+
+--------------------------------------------------------------------------------
+FF-083  Typ Buchstabe: Warnung bei genau einem Zeichen?
+--------------------------------------------------------------------------------
+Bezug:      Antwort FF-058 (Punkt 1); REQ-LEX-03; Beispiel 28
+Problem:    Wird ein String in einen Buchstaben-Kontext geschrieben, wird bei
+            mehr als einem Zeichen das erste übernommen und eine Warnung
+            ausgegeben. Nicht eindeutig ist, ob auch ein String mit genau
+            einem Zeichen (z. B. `'a'` in Beispiel 28) eine Warnung erzeugt.
+Frage(n):   Warnung bei genau einem Zeichen: ja oder nein?
+Antwort:
+ja
+
+--------------------------------------------------------------------------------
+FF-084  Gleitkomma-Überlauf: Rechenregel
+--------------------------------------------------------------------------------
+Bezug:      Antwort FF-059 (Punkt 1); REQ-SYN-01
+Problem:    Bei Ganzzahlen ist der Wrap-around exakt (Rechnung modulo 2^256).
+            Gleitkommazahlen haben keinen gleichmäßigen Abstand, daher ist
+            „vom größten zum kleinsten Wert weiterzählen“ nicht eindeutig.
+            Außerdem kennt IEEE 754 die Werte ±Unendlich und NaN.
+Frage(n):   1. Wie wird der neue Wert berechnet?
+            2. Dürfen ±Unendlich und NaN vorkommen, oder werden sie nie
+               erzeugt?
+Optionen:   Zu 1: (a) Ergebnis − 2 × größter Wert (der Überschuss wird vom
+            kleinsten Wert aus weitergezählt); (b) bei Überlauf immer der
+            kleinste Wert (−größter Wert); (c) anderes.
+Antwort:
+1) Es sollte b sein
+2) Sie werden nie erzeugt
+
+--------------------------------------------------------------------------------
+FF-085  Plural-Subjekte: Ausführung und Verbformen (Rest aus FF-061)
+--------------------------------------------------------------------------------
+Bezug:      Antwort FF-061; REQ-LEX-09; Beispiel 36
+Problem:    Beantwortet ist nur der Bezug (Option b). Offen:
+            – Wird eine Ausgabe einmal oder je Subjekt ausgeführt? Beispiel 36
+              gibt `Wir sind gleich groß.` einmal aus. Was bedeutet `Anna und
+              Paula sagen ihren Wert.` – eine Ausgabe je Variable?
+            – Welche Pluralformen der Verben gelten: alle Verben aus
+              Synonyme.md im Plural (`sagen`, `geben … aus`, `rufen`,
+              `flüstern` …)?
+Frage(n):   Bitte beide Punkte beantworten.
+Optionen:   Ausführung: (a) Text-Literal einmal, Wertausgaben je Subjekt;
+            (b) immer je Subjekt; (c) immer einmal.
+Antwort:
+- Hier die Option c
+- hier gelten alle Pluralformen aus `Synonyme.md`
+
+--------------------------------------------------------------------------------
+FF-086  Automatische Schrittweite bei `break`
+--------------------------------------------------------------------------------
+Bezug:      Antworten FF-023 (Punkt 3), FF-062 (Punkt 1); REQ-SEM-02;
+            Beispiel 44
+Problem:    FF-023: Die automatische Schrittweite wird „auch bei `break` und
+            `continue`“ ausgeführt. FF-062: Bei `break` wird nicht mehr
+            verringert, weil die Schleife nicht weiterläuft. Die Äquivalente
+            von Beispiel 44 folgen FF-062. Sichtbar wird der Unterschied am
+            Wert der Schleifenvariable nach der Schleife (Beispiel 44: 52 ohne,
+            51 mit Verringerung).
+Frage(n):   Gilt FF-062 (keine Schrittweite bei `break`) und ersetzt damit die
+            Angabe in FF-023?
+Antwort:
+Es gilt FF-062.
+
+--------------------------------------------------------------------------------
+FF-087  Äquivalente: Dateifehler in Beispiel 26, Satz „Python ausgelassen“
+--------------------------------------------------------------------------------
+Bezug:      Antworten FF-041, FF-063, FF-071; REQ-SEM-06, REQ-SYN-06;
+            Beispiele 14, 26, 41, 42
+Problem:    – Beispiel 26: Die Äquivalente enden bei einem Dateifehler mit
+              Exit-Code `3` und `Fehler beim Schreiben.` bzw. `Fehler beim
+              Lesen.` (Python auf stdout). Laut FF-041 und FF-071 ist ein
+              Dateifehler zur Laufzeit ein Laufzeitfehler: Exit-Code `8`,
+              Meldung `[LAUFZEITFEHLER]: …` auf stderr (z. B.
+              `[LAUFZEITFEHLER]: Die Datei <Dateiname> ist nicht vorhanden.`).
+              Exit-Code `3` ist die Familie „Dateifehler“ des Kompilers.
+            – Beispiele 14, 41, 42: Unter dem C++-Äquivalent steht „Ich hab
+              hier Python ausgelassen …“, es gibt aber ein Python-Äquivalent.
+Frage(n):   1. Sollen die Äquivalente von Beispiel 26 auf Exit-Code `8` und
+               `[LAUFZEITFEHLER]: …` auf stderr umgestellt werden, oder gilt
+               für Dateifehler zur Laufzeit Exit-Code `3` (dann wird
+               REQ-SEM-06 angepasst)?
+            2. Darf der Satz „Ich hab hier Python ausgelassen …“ in den
+               Beispielen 14, 41 und 42 entfernt werden?
+Antwort:
+1) Es gilt bei Dateifehlern der Exit-Code `3` und REQ-SEM-06 sollte angepasst werden
+2) Ja bitte
+
+--------------------------------------------------------------------------------
+FF-088  Bibliotheken: Top-Level-Variablen und Strukturen
+--------------------------------------------------------------------------------
+Bezug:      Antworten FF-027, FF-065 (Punkt 1); REQ-MOD-05, REQ-MOD-08,
+            REQ-SYN-08
+Problem:    – „Bibliotheken übergeben nur deren Funktionen, und keine
+              Variablen.“ Gefragt war, ob eine Bibliothek selbst
+              Top-Level-Variablen haben darf, die ihre eigenen Funktionen
+              lesen oder ändern (FF-027). Da der Top-Level-Code einer
+              Bibliothek nie ausgeführt wird (REQ-MOD-08), wäre eine solche
+              Variable nie initialisiert.
+            – Bisher exportieren Bibliotheken Funktionen und Strukturen
+              (REQ-MOD-05). Die Antwort nennt nur Funktionen.
+Frage(n):   1. Darf eine Bibliothek Top-Level-Variablen haben, die ihre
+               Funktionen verwenden?
+            2. Werden Strukturen weiterhin exportiert?
+Optionen:   Zu 1: (a) Fehler, wenn eine Funktion einer Bibliothek eine
+            Top-Level-Variable verwendet; (b) die Initialisierung dieser
+            Variablen wird beim Programmstart trotzdem ausgeführt; (c) sie
+            haben den Standardwert ihres Typs.
+Antwort:
+1) Eine Bibliothek darf Top-Level Variablen haben, welche die Funktionen auch verwenden dürfen (immerhin kann eine Bibliothek auch als eigenes Hauptprogramm agieren). Wenn eine Funktion von der Bibliothek im Hauptprogramm verwendet wird, die einen Wert von einer Top-Level Variable erwartet, dann sollte es zu einem Fehler kommen. Wenn im Hauptprogramm eine Bibliothek einbindet, wo eine Funktion einen Wert von einer Top-Level Variable erwartet, dann aber diese Funktion nicht verwendet, dann sollte es zu einer Warnung kommen. Der Text für die Warnung sollte `[WARN]: Die Biblithek <Name von der Bibliothek> besitzt die Funktion <Funktionsname>, die einen Wert von einer Top-Level Variable erwartet.` sein. Der Fehler sollte wie folgt aussehen: `[FEHLER]: Du willst die Funktion <Funktionname> von der Bibliothek <Name der Bibliothek> im Hauptprogramm verwenden.`.
+2) Strukturen werden weiterhin exportiert.
+
+--------------------------------------------------------------------------------
+FF-089  Dialog-Platzhalter: Klammern, Schreibweise, Geltungsbereich
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-062, FF-037, FF-069; REQ-SEM-01; Synonyme.md
+            Abschnitt 9; Beispiele 11–14, 41
+Problem:    – Die Antwort nennt „eckige Klammern“ (`[…]`); das Beispiel in der
+              Antwort und die Beispiele 13, 14, 41 verwenden spitze Klammern
+              (`<…>`).
+            – Rechnungen „wie in Synonyme.md definiert“: Das Antwortbeispiel
+              verwendet `<Gelgia + Flurina>`, Beispiel 14 `<Gelgia durch
+              Flurina>`.
+            – Gelten Platzhalter nur nach `antwortet:` oder in allen Strings
+              (`sagt "…"`, `fragt …: "…"`, Dateien)? Wie wird ein wörtliches
+              `<` geschrieben?
+            – Text ohne Klammern wird unverändert ausgegeben. Bisher (F-062,
+              FF-037) wurde eine Zahl im Antwort-String, die dem Ergebnis der
+              erfragten Rechnung entspricht, automatisch durch die Rechnung
+              ersetzt. Die beiden Regeln widersprechen sich.
+            – Synonyme.md, Abschnitt 9 enthält die Fragewörter (aus deinem
+              Vorschlag und aus Synonyme.md abgeleitet). Die Frage in
+              Beispiel 14 enthält `Faktor` (Quotient) und `älter` (Differenz).
+Frage(n):   1. Spitze `<…>` oder eckige `[…]` Klammern?
+            2. Schreibweise in den Klammern: Rechenzeichen (`+`, `-`, `*`,
+               `/`), Wörter (`plus`, `minus`, `mal`, `durch`) oder beides?
+            3. Platzhalter nur nach `antwortet:` oder in allen Strings?
+               Schreibweise eines wörtlichen `<`?
+            4. Entfällt die automatische Ersetzung (F-062, FF-037)?
+            5. Welche Operation gilt bei Fragewörtern mehrerer Operationen
+               (z. B. `Faktor` vor `älter`)? Bitte Abschnitt 9 in Synonyme.md
+               prüfen.
+Antwort:
+1) Beide sollten erlaubt sein.
+2) beides.
+3) Es sollte bei jeder Ausgabe sein, jedoch nicht in regulären Strings. Das heißt, im Beispiel:
+```text
+Flurina merkt sich:
+'Flurina übernimmt einen Text, welcher "Anna" heißt.
+Anna sagt ihren Wert.'
+
+Emma ist 22.
+Emma übergibt Flurina "<Emma>".
+```
+
+Dann sollte die Funktion `<Emma>` ausgeben, und nicht 22, da der String als solches erkannt wird. In folgendem Beispiel:
+```text
+Flurina merkt sich:
+'Flurina übernimmt einen Text, welcher "Anna" heißt.
+Anna sagt: "Ich heiße <Anna>.".'
+
+Emma ist 22.
+Emma übergibt Flurina "<Emma>".
+```
+sollte die Ausgabe `Ich heiße <Emma>.` sein, da in der Augabe der Inhalt übernommen wird.
+
+Im folgenden Beispiel:
+```text
+Flurina merkt sich:
+'Flurina übernimmt einen Text, welcher "Anna" heißt.
+Anna sagt: "Ich heiße Anna.".'
+
+Emma ist 22.
+Emma übergibt Flurina "<Emma>".
+```
+sollte die Ausgabe `Ich heiße Anna.` sein
+4) Nein.
+5) Hier sollte die Operation durchgeführt werden, die angegeben ist.
+
+--------------------------------------------------------------------------------
+FF-090  Zufall: obere Grenze, Seed, Zähler
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-063, FF-070; REQ-SEM-03
+Problem:    – Die untere Grenze ist geklärt (Ganzzahl 5, Bruchteil 0,08 →
+              5,108). In der Antwort steht `(0,8/10)+0,1` mit dem Ergebnis
+              `0,108`; das Ergebnis passt zu `(0,08/10)+0,1`.
+            – Obere Grenze: Bei `zwischen 5 und 10,1` (effektiv bis 10,0)
+              ergibt die Ganzzahl 10 mit dem Bruchteil 0,37 den Wert 10,37 –
+              außerhalb des Bereichs.
+            – `DEUTSCH_ZUFALL_SEED` (F-063): Ersetzt die Variable die
+              Systemzeit bei der Wahl des ersten Index?
+            – Zähler: „Wenn der Index 250000 erreicht ist, wird der Counter
+              auf 0 gesetzt.“ Das Werte-Array hat 250 001 Einträge (Index 0
+              bis 250 000).
+Frage(n):   1. Ist `(0,08/10)+0,1` gemeint?
+            2. Wie wird an der oberen Grenze angepasst?
+            3. Ersetzt `DEUTSCH_ZUFALL_SEED` die Systemzeit?
+            4. Wird der Eintrag 250 000 noch verwendet, bevor der Zähler auf 0
+               springt?
+Antwort:
+1) Ich hab gemeint `Wenn die gewählte Zahl von der Ganzzahltabelle + die gewählte Zahl unter/über der Mindest-/Höchststelle, dann sollte diese Formel angewandt werden.` In diesem Beispiel ist gemeint `<gewählte Ganzzahl> (5) + <gewählte Gleitkommazahl> (0,08) ist kleiner als die Untergrenze, also muss die Gleitkommazahl diese Berechnung ((<gewählte Gleitkommazahl> (0,08) / 10) + <Untergrenze der Gleitkommazahlen> (0,1)) angewendet werden muss, und dann dieses Ergebnis mit <gewählten Zahl der Ganzzahlen> (5) addiert werden.` Dadurch kommt dann für diese Auswahl 5,108 heraus.
+2) Wenn die Formel zweimal nicht funktioniert (oder die Obergrenze eine ganze Ganzzahl ist), dann sollte die Ganzzahl neu gewählt werden
+3) Der erste Index sollte nur von der Systemzeit abhängen, und nicht von einem gesetzten Seed.
+4) Ja
+
+--------------------------------------------------------------------------------
+FF-091  Kleinere Restpunkte: leere Liste, benannte Argumente
+--------------------------------------------------------------------------------
+Bezug:      Antworten F-057, FF-064 (Punkt 3), FF-066; REQ-SYN-07,
+            REQ-SYN-13
+Problem:    – F-057: Eine leere Liste hat den Typ `list<str>`. FF-064: Der Typ
+              einer mit `Lisa ist eine Liste.` angelegten Liste ergibt sich
+              aus dem ersten zugeordneten Wert.
+            – FF-066, Beispiel `Zug`: Die Parameter sind als Zahlen deklariert
+              (`Zug übernimmt zwei Zahlen …`), übergeben werden Texte
+              (`"eins"`, `"zwei"`).
+            – Dürfen benannte und unbenannte Argumente in einem Aufruf
+              gemischt werden (`Zug werden "eins" und "zwei" für Zug.Hallo
+              übergeben.`)?
+Frage(n):   1. Gilt `list<str>` nur, wenn der leeren Liste nie ein Wert
+               zugeordnet wird?
+            2. Soll das Beispiel `Zug übernimmt zwei Texte …` lauten?
+            3. Mischung benannter und unbenannter Argumente: erlaubt (wie?)
+               oder Fehler?
+Antwort:
+1) `list<str>` gilt nur, wenn der Wert nicht deterministisch ermittelt werden kann
+2) Die übergebenen Parameter sollten dann in Zahlen umgewandelt werden.
+3) Es sollte wie in diesen Beispielen erlaubt sein:
+```text
+Zug merkt sich:
+Zug übernimmt vier Texte, wobei der erste "Paul" und der dritte "Anna" heißen.
+...'
+```
+```text
+Zug merkt sich:
+Zug übernimmt vier Texte, wobei der erste "Paul" und der zweite "Anna" heißen.
+...'
+```
+```text
+Zug merkt sich:
+Zug übernimmt vier Texte, wobei der dritte "Paul" und der vierte "Anna" heißen.
+...'
+```
+Die erste unbekannte Variable heißt hier `A` und die zweite unbekannte Variable `B`. Das gilt für alle drei Beispiele.
+
+================================================================================
+ Ende der Follow-up-Fragen (Iteration 4) – 18 offene Punkte (FF-074 – FF-091)
 ================================================================================
