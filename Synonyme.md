@@ -1,18 +1,28 @@
 # Synonyme und Alternativen
 
 **Status:** verbindlich (Spezifikationen.md, REQ-LEX-08). Zeilen mit vier zusätzlichen Alternativen sind in
-dieser Phase vollständig (FF-055). Offene Einzelpunkte stehen in `Fragen.txt`: FF-079 (welche Phrasen als
-bekannte Verben gelten), FF-080 (Konvertierung bei Wertnomen und `ist`), FF-081 (Rechenphrasen mit
-`zusammen`, `zwischen … aus`), FF-089 (Fragewörter, Abschnitt 9).
+dieser Phase vollständig (FF-055). Die Phrasen dieser Datei und der EBNF (Spezifikationen.md, Abschnitt 3.2)
+sind gegenseitig abgeglichen (FF-079); Phrasen der EBNF ohne eigene Zeile in den Abschnitten 1–7 stehen in
+Abschnitt 11. Offene Einzelpunkte stehen in `Fragen.txt`: FF-096 (Konvertierung bei Wertnomen und bei `ist`
+mit Feldern), FF-097 (Rechenphrasen mit `zusammen` in Funktionen, `dividiert … und …`), FF-099
+(Plural-Subjekte), FF-101 (Fragewörter, Abschnitt 9), FF-102 (Satzformen aus dem Antwortbeispiel zu FF-089).
 
 Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variablennamen verwendet werden
 (REQ-LEX-01).
+
+## 0. Allgemeine Regeln
+
+- **Bekannte Verben (FF-079):** Alle Phrasen dieser Datei und alle Phrasen der EBNF gelten als bekannte Verben
+  (REQ-LEX-01a).
+- **Pluralformen (FF-085):** Zu jedem Verb dieser Datei gilt auch seine Pluralform (3. Person Plural), z. B.
+  `sagen`, `geben … aus`, `rufen`, `flüstern`, `antworten:`. Sie wird bei Plural-Subjekten verwendet
+  (REQ-LEX-09). `tuscheln` und `leise sprechen` sind bereits ausdrücklich aufgeführt.
 
 ## 1. Zuweisung und Eingabe
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Semantik- / Typ-Hinweis |
 |---|---|---|---|
-| Zuweisung einer Zahl | `ist` | `lautet`, `entspricht`, `beträgt`, `misst`, `beläuft sich auf` | Zahlzuweisung (`REQ-SYN-01`); ein String wird mit Warnung in eine Zahl umgewandelt (FF-054) |
+| Zuweisung einer Zahl | `ist` | `lautet`, `entspricht`, `beträgt`, `misst`, `beläuft sich auf` | Zahlzuweisung (`REQ-SYN-01`); ein String (Literal oder Wert einer String-Variable) wird mit Warnung in eine Zahl umgewandelt (FF-054, FF-080) |
 | Zuweisung (Typ aus dem Wert) | `hat den Wert`, `heißt`, `besitzt den Wert` | `trägt den Wert`, `erhält den Wert`, `bekommt den Wert`, `führt den Wert`, `wird genannt` | Der Typ ergibt sich aus dem Wert (Siehe `REQ-SYN-01`); die Bezeichnung ist nur eine Gruppierung (FF-054) |
 | Neuzuweisung | `wird nun der Wert … übergeben` | `wird nun der Wert … gegeben`, `wird nun der Wert … zugewiesen`, `wird nun der Wert … zugeteilt`, `wird nun der Wert … überreicht`, `wird nun der Wert … überlassen` | Überschreibt/weist neuen Wert zu |
 | Feld ändern | `hat … in … geändert` | `hat … in … umgeändert`, `hat … in … abgeändert`, `hat … in … verwandelt`, `hat … in … umgewandelt`, `hat … in … korrigiert` | - |
@@ -37,10 +47,10 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Reihenfolge / Semantik-Hinweis |
 |---|---|---|---|
-| Summe | `berechnet die Summe von … und …`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`) |
-| Differenz | `berechnet die Differenz von … und …`, `subtrahiert … und … zusammen` | `ermittelt die Differenz von … und …`, `bildet die Differenz von … und …`, `rechnet … minus …`, `zieht … ab` | `A - B` (bzw. eigener Wert bei `zieht … ab`) |
-| Produkt | `berechnet das Produkt von … und …`, `multipliziert … und … zusammen` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …`, `nimmt … mal …` | `A * B` |
-| Quotient | `berechnet den Quotienten von … und …`, `dividiert … durch …` | `ermittelt den Quotienten von … und …`, `bildet den Quotienten von … und …`, `rechnet … geteilt durch …`, `teilt … durch …` | `A / B` als `double`, Nullprüfung von `B` vor der eigentlichen Berechnung |
+| Summe | `berechnet die Summe von … und …`, `berechnet die Summe zwischen … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, `rechnet … und … zusammen` ist eine Addition (FF-081) |
+| Differenz | `berechnet die Differenz von … und …`, `berechnet die Differenz zwischen … und … aus`, `subtrahiert … und …` | `ermittelt die Differenz von … und …`, `bildet die Differenz von … und …`, `rechnet … minus …`, `zieht … ab` | `A - B` (bzw. eigener Wert bei `zieht … ab`); `zusammen` nach `subtrahiert` ist verboten (FF-081) |
+| Produkt | `berechnet das Produkt von … und …`, `berechnet das Produkt zwischen … und … aus`, `multipliziert … und …` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …`, `nimmt … mal …` | `A * B`; `zusammen` nach `multipliziert` ist verboten; `berechnet das Produkt … und …` ohne `von` ist ungültig (FF-081) |
+| Quotient | `berechnet den Quotienten von … und …`, `berechnet den Quotienten zwischen … und … aus`, `dividiert … durch …` | `ermittelt den Quotienten von … und …`, `bildet den Quotienten von … und …`, `rechnet … geteilt durch …`, `teilt … durch …` | `A / B` als `double`, Nullprüfung von `B` vor der eigentlichen Berechnung; `dividiert … und …` (bisher in der EBNF): offen (FF-097) |
 | Ausrechnen vor Antwort | `rechnet es aus` | `berechnet es`, `ermittelt es`, `errechnet es`, `rechnet es nach` | Vor `und antwortet:` |
 | Erhöhen | `befördert … um …`, `wird um … erhöht` | `bringt … um …`, `transportiert … um …`, `fährt … um …`, `trägt … um …` | Erhöht Zielwert/Variablenwert |
 | Vermindern | `verliert …` | `verbraucht …`, `büßt … ein`, `gibt … ab`, `opfert …` | Vermindert Zielwert/Variablenwert |
@@ -111,8 +121,9 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
 
 Für die erste lauffähige Version (FF-069): Aus den Fragewörtern einer Frage im Dialog (`A fragt B: "…"`) erkennt der Kompiler,
 welche Rechenoperation `B rechnet es aus` ausführt (REQ-SEM-01). Die Liste ist aus dem Vorschlag in FF-069 und aus den
-Abschnitten 3 und 6 dieser Datei abgeleitet. Vorrang, wenn eine Frage Wörter mehrerer Operationen enthält
-(z. B. `Um welchen Faktor bin ich älter …`): offen (FF-089).
+Abschnitten 3 und 6 dieser Datei abgeleitet. Enthält eine Frage Wörter mehrerer Operationen
+(z. B. `Um welchen Faktor bin ich älter …`), wird die angegebene Operation durchgeführt (FF-089); woran sie
+erkannt wird: offen (FF-101).
 
 | Operation | Fragewörter (aus FF-069) | Abgeleitet aus dieser Datei | Rechnung (Frager `A`, Gefragter `B`) |
 |---|---|---|---|
@@ -135,3 +146,42 @@ Ein Wert mit Währungsangabe wird als `double` gespeichert (`REQ-SYN-02`). Als W
 
 Ausgeschriebene Währungsnamen (z. B. `Euro`) sind gewöhnliche Bezeichner. Ein Symbol, das für mehrere Währungen steht
 (z. B. `$`), ist für die Umwandlung in `double` unerheblich.
+
+---
+
+## 11. Weitere Phrasen der Grammatik (FF-079)
+
+Phrasen der EBNF (Spezifikationen.md, Abschnitt 3.2), die in den Abschnitten 1–7 keine eigene Zeile haben. Sie
+gelten als bekannte Verben (REQ-LEX-01a). Zusätzliche Alternativen sind bisher nicht festgelegt.
+
+| Operation | Phrase (EBNF) | Regel (EBNF) | Hinweis |
+|---|---|---|---|
+| Zuweisung mit Alter | `ist … alt` | `assignment` | Einheit optional (`Jahre`) |
+| Zuweisung mit Einheit und Wertnomen | `hat <Zahl> <Einheit> <Wertnomen>` | `assignment` | z. B. `Das Auto hat 100 km Reichweite.` |
+| Umbenennen | `hat … in … umbenannt` | `assignment` | wie `heißt` (`REQ-SYN-11`) |
+| Negation | `ist das Negative von …` | `negation` | `REQ-SYN-14` |
+| Eigenen Wert vermindern | `ist minus …` | `calculation_stmt` | wie `zieht … ab` (`REQ-SYN-14`) |
+| Liste aus Werten | `…, … und … sind …` | `assignment` | z. B. `"Äpfel" … und "Trauben" sind Obst.` |
+| Leere Liste | `ist eine Liste` | `list_operation` | `REQ-SYN-13` |
+| Liste übergeben | `übergibt … eine Liste. Auf der Liste stehen die Zahlen …`, `übergibt … eine Liste, auf der die Zahlen … stehen` | `list_operation` | Verben siehe Abschnitt 5 |
+| Liste teilen | `zeigt … diese Liste` | `list_operation` | Verben siehe Abschnitt 5 |
+| Strukturdefinition | `besteht aus` | `struct_def` | `REQ-SYN-11` |
+| Struktur anlegen | `ist ein …, …` / `ist eine …, …` | `struct_instantiation` | Felder mit `besitzt`, `<Pronomen> <Feld> ist`, `hat … von` |
+| Array anlegen | `besteht aus … * … Feldern`, `…, wo … hineingeschrieben werden können` | `array_def` | `REQ-SYN-12` |
+| Array-Feld schreiben | `Im … Feld in der … Zeile vom … wird … hineingeschrieben`, `Das … Feld … vom … ist …` | `array_write` | `REQ-SYN-12` |
+| Array-Feld lesen | `ist der Wert, der im … Feld in der … Zeile vom … steht` | `array_read` | `REQ-SYN-12` |
+| Array-Feld ausgeben | `gibt das … Feld … aus` | `io_statement` | `REQ-SYN-12` |
+| Ergebnis ausgeben | `…, und sagt das Ergebnis` | `calculation_stmt` | `REQ-SYN-14` |
+| Ergebnis merken | `… aus und merkt sich das Ergebnis` | `calculation_stmt` | Beispiel 41 |
+| Durch Ergebnis teilen | `…, und dividiert … durch diese Summe` (`dieses Produkt`, `diese Differenz`, `diesen Quotienten`) | `calculation_stmt` | Beispiel 42 |
+| Zufallszahl | `sagt eine zufällige Zahl zwischen … und …` | `calculation_stmt` | `REQ-SEM-03` |
+| Funktionsaufruf mit Ergebnis | `übergibt … die Zahlen … und merkt sich …, welches … zurückgibt` | `function_call` | Beispiele 24, 25 |
+| Parameternamen | `wobei … heißt`, `wobei … heißen`, `wobei diese … heißt`, `… ist eine Zahl`/`… ist eine Referenz` | `function_param_decl` | `REQ-SYN-07` |
+| Einstiegspunkt | `Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.` | `entry_point` | `REQ-MOD-06` |
+| Anmerkung | `Anmerkung:` | `comment` | `REQ-LEX-07` |
+| Schleife | `Solange …, …`, `…, solange …`, `solange, bis … ist` | `while_statement` | `REQ-SEM-02` |
+| Verzweigung, Alternative | `…, sonst …, falls …`, `dann` | `if_statement` | `REQ-SEM-05` |
+| Nachgestellte Bedingung | `…, wenn dies …` | `inline_condition` | `REQ-SEM-04` |
+| Gleichheit | `gleich`, `gleich groß ist wie`, `den gleichen Wert wie … hat`, `… und … gleich groß sind`, `<Operand> <Operand> ist` | `comparison` | `REQ-SYN-15` |
+| Ungleichheit | `ungleich` | `comparison` | `REQ-SYN-15` |
+| Größer/kleiner gleich | `größer gleich`, `kleiner gleich` | `comparison` | `REQ-SYN-15` |
