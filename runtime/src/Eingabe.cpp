@@ -35,16 +35,23 @@
 //   5. double: wie int, zusätzlich Dezimalkomma (und vorläufig auch Punkt)
 //      akzeptieren; Umwandlung locale-unabhängig (std::from_chars nach
 //      Ersetzen des Kommas).
-//   6. Ungültige Zahl: vorläufig Hinweis „Bitte eine Zahl eingeben.“ und
-//      erneute Abfrage (F-066 a). Alternative laut F-066: Byte-Summe
-//      gemäß REQ-SYN-02 – dann wäre hier deu_text_bytesumme zu verwenden.
+//   6. Ungültige Zahl: keine erneute Abfrage, sondern Umwandlung in die
+//      UTF-8-Byte-Summe (REQ-SYN-02, deu_text_bytesumme) mit dem Hinweis
+//      auf stdout (REQ-SYN-18, FF-098):
+//        [HINWEIS]: Die Eingabe "<Eingabe>" ist keine Zahl und wird in die
+//        Zahl <Wert> umgewandelt.
+//      <Wert> im Format der Zielvariable (double mit Dezimalkomma, z. B.
+//      „1234,0“).
+//   7. Klammern in der Eingabe („<Anna>“) werden nie als Platzhalter
+//      ausgewertet (FF-101).
 //
 // ---------------------------------------------------------------------------
 // Randfälle und Fehlerbedingungen
 // ---------------------------------------------------------------------------
 //
-//   - EOF auf stdin (z. B. Eingabe aus leerer Datei): Laufzeitfehler mit
-//     Fehlerort (vorläufig); bei erneuter Abfrage sonst Endlosschleife!
+//   - EOF auf stdin (z. B. Eingabe aus leerer Datei): wie eine leere
+//     Eingabe (0, 0,0 bzw. String aus dem NUL-Zeichen), das Programm läuft
+//     weiter (REQ-SYN-18, FF-082).
 //   - Sehr lange Zeilen: dynamisch wachsender Puffer.
 //   - Windows-Konsole: Eingabe in UTF-8 erfordert Umstellung der
 //     Eingabe-Codepage in deu_programmstart.

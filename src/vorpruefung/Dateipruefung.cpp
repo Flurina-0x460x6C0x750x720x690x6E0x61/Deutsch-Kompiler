@@ -42,6 +42,15 @@
 //       Codierung (Schritt 2), denn UTF-16-Text enthält zwangsläufig NUL.
 //       Auch UTF-16 ohne BOM erkennen (jedes zweite Byte NUL bei ASCII-
 //       Text) → Codierung „UTF-16LE/BE“.
+//    c) Probe mit dem Parser (REQ-FILE-05, FF-093): erste 100 Bytes, dann
+//       verlängert bis zum ersten Satzende-Punkt nach diesen 100 Bytes
+//       (REQ-LEX-04; „Emma.txt“ zählt nicht); ist dort noch ein
+//       Anführungszeichen (Funktionskörper, Block, String) offen, weiter
+//       bis zu dessen Ende (Details offen: FF-107). Liefert der Parser einen
+//       Fehler → „Falscher Dateityp.“ (mit Dateinamen). Die frühere Regel
+//       „Probe endet am letzten Punkt innerhalb der 100 Bytes“ (FF-075)
+//       gilt nicht mehr. Dafür braucht die Vorprüfung Zugriff auf Lexer
+//       und Parser (nur lesend, Diagnosen der Probe werden verworfen).
 //
 // 2. UTF-8-Prüfung (REQ-FILE-04 / REQ-FILE-02)
 //    - utf8::validiere über den gesamten Inhalt (UTF-8-BOM zulässig, F-008).
@@ -80,6 +89,12 @@
 //   PE-Header-Offset bei 0x3C prüfen, bei „ID3“ die Versionsbytes usw.
 //   Allgemein: Signaturen < 4 Byte nur mit Zusatzprüfung verwenden.
 // - Sehr kurze Dateien (< Signaturlänge): keine Signaturprüfung.
+// - Fehlende Leserechte → Fehler „[FEHLER]: Die Datei <Dateiname> kann
+//   durch fehlende Leserechte nicht gelesen werden.“ (REQ-FILE-07,
+//   FF-098). Ob eine nicht verwendete unlesbare oder nicht UTF-8-codierte
+//   Bibliothek nur eine Warnung erzeugt: offen (FF-110).
+// - Fehlende Schreibrechte auf Quelldateien sind bedeutungslos und werden
+//   nicht geprüft (FF-098).
 
 // =============================================================================
 // Abhängigkeiten von offenen Fragen
@@ -88,3 +103,5 @@
 // - F-008: Reihenfolge, fremde Endung + falsche Codierung, Endung
 //   case-sensitiv, leere Datei, BOM.
 // - F-009: Tabelle und Heuristik (oder libmagic/uchardet).
+// - FF-107 (Ende der Probe), FF-110 (Warnung statt Fehler bei nicht
+//   verwendeten Dateien, Präfix [WARNUNG]).

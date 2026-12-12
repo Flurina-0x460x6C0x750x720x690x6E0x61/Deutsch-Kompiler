@@ -44,7 +44,9 @@
  *     (REQ-SEM-03); Division durch konstante 0 → Fehler.
  *
  *  6. DialogAnalyse (REQ-SEM-01)
- *     Benötigt Konstantenwerte von A und B aus Pass 5.
+ *     Platzhalter in Ausgaben/Dateitexten, Operation für „rechnet es aus“.
+ *     Konstantenwerte von A und B aus Pass 5 nur für die automatische
+ *     Ersetzung, deren Fortbestand offen ist (FF-101, FF-112).
  *
  *  7. Referenzanalyse (REQ-SYN-03)
  *     Markiert Kopier-/Referenzsemantik an Zuweisungen und
@@ -52,12 +54,13 @@
  *
  *  8. Modellaufbau
  *     - Einteilung jedes Moduls in Initialisierungs- und Hauptanweisungen:
- *         * Bibliotheksmodul ohne Marker: alles = Initialisierung
- *           (Python-Semantik, F-006 a; bei Entscheidung b: ausführbare
- *           Anweisungen in Bibliotheken → Fehler).
- *         * Bibliotheksmodul mit Marker: Code nach dem Marker wird NICHT
- *           ausgeführt (entspricht `if __name__ == "__main__"`), aber
- *           trotzdem geprüft.
+ *         * Bibliotheksmodul: Top-Level-Code wird NIE ausgeführt
+ *           (REQ-MOD-08); Bibliotheken liefern nur Funktionen und
+ *           Strukturen. Deshalb sind Funktionen, die Top-Level-Variablen
+ *           ihrer Bibliothek verwenden, beim Einbinden ein Fehler bzw. eine
+ *           Warnung (REQ-SYN-08, FF-088, FF-100; siehe Namensaufloesung).
+ *           Code nach dem Marker wird bei Verwendung als Bibliothek nicht
+ *           kompiliert (REQ-MOD-06).
  *         * Hauptmodul: Code vor dem Marker = Initialisierung, Code danach
  *           = Hauptanweisungen; ohne Marker: alles = Hauptanweisungen.
  *     - Funktionsdefinitionen sind keine ausführbaren Anweisungen und

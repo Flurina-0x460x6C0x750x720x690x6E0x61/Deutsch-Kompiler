@@ -23,33 +23,36 @@
 //       Abbildung laut Spezifikation: min_eff + (r_int mod (max_eff −
 //       min_eff + 1)). Modulo-Bias wird vorläufig in Kauf genommen (F-063).
 //   - deu_zufall_double(min_eff, max_eff) → double
-//       Abbildung: min_eff + r_double · (max_eff − min_eff), r_double in
-//       [0, 1]. Auflösung (beliebig oder 0,1-Schritte) offen (F-063).
+//       Ablauf laut REQ-SEM-03 (FF-070, FF-090, FF-103): Ganzzahl g aus
+//       dem ganzzahligen Teil des Bereichs (Ganzzahl-Werte), Bruchteil b
+//       in (0, 1) (Gleitkomma-Werte). Liegt g + b außerhalb von
+//       [min_eff, max_eff], b := (b / 10) + Bruchteil(min_eff); liegt die
+//       Summe danach noch über max_eff, ein zweites Mal auf das Ergebnis
+//       anwenden; hilft auch das nicht (oder ist max_eff ganzzahlig), neue
+//       Ganzzahl g wählen und den zuletzt berechneten Bruchteil behalten.
+//       Keine lineare Abbildung min_eff + r · (max_eff − min_eff).
 //   - Interne Funktion für Listenindex [0, Länge − 1] (Liste.cpp).
 //
-// Interne Struktur „Generator“ (austauschbar!):
-//   Die Spezifikation beschreibt eine Master-Tabelle mit Einträgen
-//   (Index, Sprung-Index, Wert), die bei Programmstart über die Systemzeit
-//   in eine int- und eine double-Tabelle überführt wird. Die
-//   Detailspezifikation („separates Dokument“) liegt NICHT vor (F-063).
-//   Daher wird der Generator hinter einer kleinen internen Schnittstelle
-//   gekapselt (initialisieren(Seed), naechsteGanzzahl(), naechsteGleitzahl()):
-//     - Platzhalter-Umsetzung bis zur Lieferung des Dokuments: ein
-//       einfacher, gut dokumentierter Generator (z. B. SplitMix64 /
-//       xoshiro256**) – NUR als Übergangslösung, ausdrücklich zu ersetzen.
-//     - Zielumsetzung: Master-Tabelle als konstante Daten in der Laufzeit,
-//       Ablauf „Index → Sprung-Index → nächster Index“, Startindex aus der
-//       Systemzeit; Überführung in int- und double-Tabelle in
-//       deu_programmstart.
+// Interne Struktur „Generator“:
+//   Laut REQ-SEM-03 erzeugt der KOMPILER aus den Master-Tabellen
+//   (Mastertabelle_Ganzzahl.txt, Mastertabelle_Gleitkommazahl.txt;
+//   Einträge Index, Sprung-Index, Wert) je ein Werte-Array (Ablauf
+//   „Index → Sprung-Index → nächster Index“, zeitabhängiger Startindex)
+//   und bettet nur diese Werte-Arrays in das erzeugte Programm ein. Die
+//   Laufzeit enthält keine Master-Tabelle und keinen eigenen Generator:
+//     - Bei der ersten Zufallszahl wird der Index in das Werte-Array aus
+//       der Systemzeit abgeleitet (analog srand(time(NULL))).
+//     - Jede weitere Zufallszahl: Zähler + 1; nach Index 250 000 weiter
+//       bei 0 (FF-070, FF-090).
 //
 // ---------------------------------------------------------------------------
 // Algorithmen / Ablauf – Seed
 // ---------------------------------------------------------------------------
 //
-//   - Standard: Systemzeit (hochauflösend) bei Programmstart.
-//   - Für reproduzierbare Tests: Umgebungsvariable DEUTSCH_ZUFALL_SEED
-//     überschreibt die Systemzeit (vorläufiger Vorschlag aus F-063). Die
-//     Integrationstests setzen sie immer.
+//   - Der erste Index hängt nur von der Systemzeit ab (FF-090).
+//   - Es gibt keine Umgebungsvariable DEUTSCH_ZUFALL_SEED (entfällt laut
+//     FF-103), auch nicht für Tests; Zufallsausgaben werden in Tests nur
+//     auf den effektiven Bereich geprüft.
 //
 // ---------------------------------------------------------------------------
 // Randfälle und Fehlerbedingungen
@@ -65,4 +68,4 @@
 // Abhängigkeiten von offenen Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-063 (gesamter Generator, Grenzen, Seed).
+//   Keine (REQ-SEM-03 ist mit FF-103 vollständig festgelegt).

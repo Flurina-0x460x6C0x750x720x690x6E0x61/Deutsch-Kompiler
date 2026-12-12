@@ -43,9 +43,9 @@ Dateiprüfung, Syntaxfehler, Laufzeitfehler).
 1. `deutsch <Hauptprogramm> [<Bibliotheken>...]` in einem temporären
    Arbeitsverzeichnis aufrufen.
 2. Kompilermeldungen (stderr) und Exit-Code mit `.fehler` vergleichen.
-3. Bei erfolgreicher Übersetzung die Binärdatei mit
-   `DEUTSCH_ZUFALL_SEED=<fest>` (reproduzierbarer Zufall, F-063) und ggf.
-   `.eingabe` als stdin ausführen.
+3. Bei erfolgreicher Übersetzung die Binärdatei ggf. mit `.eingabe` als
+   stdin ausführen. Einen festen Zufalls-Seed gibt es nicht
+   (`DEUTSCH_ZUFALL_SEED` entfällt, FF-103).
 4. stdout mit `.ausgabe` vergleichen, Exit-Code prüfen.
 5. Für Dateioperationen (Beispiel 26) zusätzlich den Inhalt der
    erzeugten Datei im Arbeitsverzeichnis prüfen (`<Name>.datei.<Dateiname>`).
@@ -55,8 +55,9 @@ Test-Treiber in C++, registriert über CTest (ein CTest-Eintrag je Testfall,
 damit Fehlschläge einzeln sichtbar sind). Voraussetzung ist `clang`
 (F-071); fehlt es, werden die Tests als übersprungen gemeldet.
 
-Zufallsbeispiele (31–33) können nicht auf exakte Werte prüfen, solange die
-Master-Tabelle fehlt (F-063). Geplant: Prüfung, dass die Ausgabe im
+Zufallsbeispiele (31–33) können nicht auf exakte Werte prüfen, da der
+erste Index von der Systemzeit abhängt und es keinen festen Seed gibt
+(REQ-SEM-03, FF-090, FF-103). Geprüft wird, dass die Ausgabe im
 effektiven Bereich liegt bzw. ein Element der Liste ist.
 
 ## Zuordnung der Beispiele 1–39 zu offenen Fragen

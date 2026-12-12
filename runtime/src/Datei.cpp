@@ -46,10 +46,16 @@
 // ---------------------------------------------------------------------------
 //
 //   - Datei existiert nicht (Lesen), keine Berechtigung, Verzeichnis statt
-//     Datei, Platte voll: vorläufig Laufzeitfehler mit Fehlerort und
-//     Programmabbruch.
-//   - Gelesene Datei ist kein gültiges UTF-8: vorläufig Laufzeitfehler
-//     (Alternative: Bytes unverändert übernehmen).
+//     Datei, Platte voll: Laufzeitfehler (Fehler.cpp) ohne Zeilenangabe,
+//     Exit-Code 3 (REQ-SYN-06, FF-071, FF-087). Meldungstexte offen
+//     (FF-109).
+//   - Gelesene Datei ist kein gültiges UTF-8: Laufzeitfehler, Datei
+//     vorher sauber schließen (REQ-SYN-06), Exit-Code 3.
+//   - Dateinamen stehen immer fest im Quelltext; Dateinamen aus Variablen
+//     oder Eingaben gibt es in der Erstversion nicht (FF-092).
+//   - Der zu schreibende Text kommt bereits interpoliert an: Platzhalter
+//     „<Name>“/„[Name]“ werden auch beim Schreiben in Dateien ersetzt
+//     (REQ-SEM-01, FF-101); das erledigt der generierte Code.
 //   - Leere Datei → leerer Text.
 //   - Sehr große Dateien: Größe vorab ermitteln, sonst schrittweise lesen.
 //

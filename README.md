@@ -12,9 +12,9 @@ keine Funktionalität vorhanden.
 
 ## Voraussetzungen
 
-- Linux, GCC/G++ mit C++20-Unterstützung (getestet mit GCC 13)
+- Linux
+- GCC/G++ oder vergleichbar mit C++20-Unterstützung (getestet mit GCC 13)
 - CMake ≥ 3.20
-- Später für die Codeerzeugung: `clang` (siehe F-071 in `Fragen.txt`)
 
 ## Bauen
 

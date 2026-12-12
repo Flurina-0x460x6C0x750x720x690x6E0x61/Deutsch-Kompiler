@@ -39,6 +39,16 @@
  *     „Wert wird dem Feld <F> zugewiesen“; kein Feld → Fehler (F-054).
  *   - Umbenennung (F-055, Vorschlag): Ziel muss str (oder Struktur mit
  *     Namensfeld) sein.
+ *   - „ist“ wandelt Strings in Zahlen um – außer bei Feldern von
+ *     Strukturen und Arrays: dort entscheidet der Feldtyp (FF-096).
+ *     „sein Wohnort ist "Salzburg"“ bleibt str; „Anna ist der Wert, der im
+ *     … vom Spielbrett steht“ gibt Anna bei der Erstzuweisung den
+ *     Elementtyp (bereits typisierte Anna: offen, FF-116).
+ *   - Wertnomen passt nicht zum Variablentyp (Bsp. 2: Zahl mit „Namen“
+ *     ausgegeben): Konvertierung nur für diese Verwendung, mit Warnung
+ *     (FF-096).
+ *   - Plural-Subjekt (FF-099): Ergebnis erhalten alle Subjekte; jedes wird
+ *     einzeln nach diesen Regeln geprüft.
  *
  *  Strukturen (F-040, F-053)
  *   - Feldtyp UNBEKANNT wird bei der ersten Initialisierung festgelegt
@@ -96,6 +106,13 @@
  *   - Akteur und Ziel numerisch (bzw. Struktur mit Feld = Wertnomen).
  *
  *  Funktionen (F-050, F-052)
+ *   - Argumente → Parameter (REQ-SYN-07): zuerst benannte Argumente
+ *     („für Zug.Hallo“), dann die unbenannten der Reihe nach an die übrigen
+ *     Parameter (FF-104). Passt ein Argumenttyp nicht zum Parametertyp,
+ *     wird immer umgewandelt (REQ-SYN-02); eine abweichende Anzahl von
+ *     Argumenten eines Typs ist KEIN Fehler mehr (FF-104). Ob zusätzlich
+ *     nach Typen zugeordnet wird oder nur nach Reihenfolge: offen (FF-114)
+ *     – Zuordnung als austauschbare Strategie vorsehen.
  *   - Generische Instanziierung (Vorschlag a): Beim Typprüfen eines
  *     Aufrufs werden die Argumenttypen bestimmt; existiert noch keine
  *     Instanz für diese Typkombination, wird der Funktionskörper mit

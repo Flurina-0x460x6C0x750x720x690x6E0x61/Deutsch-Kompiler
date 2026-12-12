@@ -38,7 +38,9 @@
  * ----------------------------------------------------------------------------
  *  - Typpruefung: liefert Typen und Konvertierungsknoten (Faltung muss
  *    Konvertierungen exakt wie die Laufzeit auswerten).
- *  - DialogAnalyse: Hauptkunde von konstanterWertVon.
+ *  - DialogAnalyse: einziger Kunde von konstanterWertVon, und nur für die
+ *    automatische Ersetzung, die nach FF-101 keine sichtbare Wirkung mehr
+ *    hat (Fortbestand offen: FF-112).
  *  - codegen: verwendet gefaltete Konstanten statt Laufzeitaufrufen
  *    (insb. Zufall mit einem einzigen Wert).
  *

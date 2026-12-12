@@ -3,9 +3,9 @@
 **Status:** verbindlich (Spezifikationen.md, REQ-LEX-08). Zeilen mit vier zusätzlichen Alternativen sind in
 dieser Phase vollständig (FF-055). Die Phrasen dieser Datei und der EBNF (Spezifikationen.md, Abschnitt 3.2)
 sind gegenseitig abgeglichen (FF-079); Phrasen der EBNF ohne eigene Zeile in den Abschnitten 1–7 stehen in
-Abschnitt 11. Offene Einzelpunkte stehen in `Fragen.txt`: FF-096 (Konvertierung bei Wertnomen und bei `ist`
-mit Feldern), FF-097 (Rechenphrasen mit `zusammen` in Funktionen, `dividiert … und …`), FF-099
-(Plural-Subjekte), FF-101 (Fragewörter, Abschnitt 9), FF-102 (Satzformen aus dem Antwortbeispiel zu FF-089).
+Abschnitt 11. Offene Einzelpunkte stehen in `Fragen.txt`: FF-112 (Fragewörter, Abschnitt 9), FF-113
+(Platzhalter im Argument von `<Variable> übergibt <Funktion> "…"`), FF-116 (`diese zwei Zahlen` bei `addiert`
+und verwandten Verben).
 
 Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variablennamen verwendet werden
 (REQ-LEX-01).
@@ -16,13 +16,16 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
   (REQ-LEX-01a).
 - **Pluralformen (FF-085):** Zu jedem Verb dieser Datei gilt auch seine Pluralform (3. Person Plural), z. B.
   `sagen`, `geben … aus`, `rufen`, `flüstern`, `antworten:`. Sie wird bei Plural-Subjekten verwendet
-  (REQ-LEX-09). `tuscheln` und `leise sprechen` sind bereits ausdrücklich aufgeführt.
+  (REQ-LEX-09). `tuscheln` und `leise sprechen` sind bereits ausdrücklich aufgeführt. Plural-Subjekte sind bei
+  allen Anweisungen zulässig (FF-099), daher gelten auch z. B. `sind`, `haben den Wert`, `verlieren`, `addieren`.
+- **Text-Ausgaben (FF-102):** Bei allen Ausgaben eines Textes steht direkt vor dem öffnenden Anführungszeichen ein
+  Doppelpunkt (`sagt: "…"`, `antwortet: "…"`, `fragt … : "…"`); ohne Doppelpunkt ist die Ausgabe ungültig.
 
 ## 1. Zuweisung und Eingabe
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Semantik- / Typ-Hinweis |
 |---|---|---|---|
-| Zuweisung einer Zahl | `ist` | `lautet`, `entspricht`, `beträgt`, `misst`, `beläuft sich auf` | Zahlzuweisung (`REQ-SYN-01`); ein String (Literal oder Wert einer String-Variable) wird mit Warnung in eine Zahl umgewandelt (FF-054, FF-080) |
+| Zuweisung einer Zahl | `ist` | `lautet`, `entspricht`, `beträgt`, `misst`, `beläuft sich auf` | Zahlzuweisung (`REQ-SYN-01`); ein String (Literal oder Wert einer String-Variable) wird mit Warnung in eine Zahl umgewandelt (FF-054, FF-080); bei Feldern von Strukturen und Arrays entscheidet der Typ des Feldes (FF-096) |
 | Zuweisung (Typ aus dem Wert) | `hat den Wert`, `heißt`, `besitzt den Wert` | `trägt den Wert`, `erhält den Wert`, `bekommt den Wert`, `führt den Wert`, `wird genannt` | Der Typ ergibt sich aus dem Wert (Siehe `REQ-SYN-01`); die Bezeichnung ist nur eine Gruppierung (FF-054) |
 | Neuzuweisung | `wird nun der Wert … übergeben` | `wird nun der Wert … gegeben`, `wird nun der Wert … zugewiesen`, `wird nun der Wert … zugeteilt`, `wird nun der Wert … überreicht`, `wird nun der Wert … überlassen` | Überschreibt/weist neuen Wert zu |
 | Feld ändern | `hat … in … geändert` | `hat … in … umgeändert`, `hat … in … abgeändert`, `hat … in … verwandelt`, `hat … in … umgewandelt`, `hat … in … korrigiert` | - |
@@ -35,7 +38,7 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Semantik- / Ausgabe-Hinweis |
 |---|---|---|---|
-| Normale Ausgabe | `sagt`, `gibt … aus` | `erzählt`, `nennt`, `meldet`, `verkündet`, `äußert` | Ausgabe auf `stdout` mit `\n` |
+| Normale Ausgabe | `sagt`, `gibt … aus` | `erzählt`, `nennt`, `meldet`, `verkündet`, `äußert` | Ausgabe auf `stdout` mit `\n`; Text nur mit Doppelpunkt: `sagt: "…"` (FF-102) |
 | Ausgabe in Großbuchstaben | `ruft`, `schreit`, `brüllt` | `grölt`, `kreischt`, `johlt`, `poltert`, `donnert` | - |
 | Ausgabe in Kleinbuchstaben | `flüstert`, `tuschelt`, `spricht leise`, `tuscheln`, `leise sprechen` | `wispert`, `murmelt`, `raunt`, `haucht`, `nuschelt` | - |
 | Antwort im Dialog | `antwortet:` | `entgegnet:`, `erwidert:`, `kontert:`, `versetzt:` | - |
@@ -47,10 +50,10 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Reihenfolge / Semantik-Hinweis |
 |---|---|---|---|
-| Summe | `berechnet die Summe von … und …`, `berechnet die Summe zwischen … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, `rechnet … und … zusammen` ist eine Addition (FF-081) |
-| Differenz | `berechnet die Differenz von … und …`, `berechnet die Differenz zwischen … und … aus`, `subtrahiert … und …` | `ermittelt die Differenz von … und …`, `bildet die Differenz von … und …`, `rechnet … minus …`, `zieht … ab` | `A - B` (bzw. eigener Wert bei `zieht … ab`); `zusammen` nach `subtrahiert` ist verboten (FF-081) |
-| Produkt | `berechnet das Produkt von … und …`, `berechnet das Produkt zwischen … und … aus`, `multipliziert … und …` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …`, `nimmt … mal …` | `A * B`; `zusammen` nach `multipliziert` ist verboten; `berechnet das Produkt … und …` ohne `von` ist ungültig (FF-081) |
-| Quotient | `berechnet den Quotienten von … und …`, `berechnet den Quotienten zwischen … und … aus`, `dividiert … durch …` | `ermittelt den Quotienten von … und …`, `bildet den Quotienten von … und …`, `rechnet … geteilt durch …`, `teilt … durch …` | `A / B` als `double`, Nullprüfung von `B` vor der eigentlichen Berechnung; `dividiert … und …` (bisher in der EBNF): offen (FF-097) |
+| Summe | `berechnet die Summe von … und …`, `berechnet die Summe zwischen … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, auch in Funktionskörpern (FF-081, FF-097); `rechnet … und … zusammen` ist eine Addition (FF-081) |
+| Differenz | `berechnet die Differenz von … und …`, `berechnet die Differenz zwischen … und … aus`, `subtrahiert … und …` | `ermittelt die Differenz von … und …`, `bildet die Differenz von … und …`, `rechnet … minus …`, `zieht … ab` | `A - B` (bzw. eigener Wert bei `zieht … ab`); `zusammen` nach `subtrahiert` ist verboten, auch in Funktionskörpern (FF-081, FF-097) |
+| Produkt | `berechnet das Produkt von … und …`, `berechnet das Produkt zwischen … und … aus`, `multipliziert … und …` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …`, `nimmt … mal …` | `A * B`; `zusammen` nach `multipliziert` ist verboten, auch in Funktionskörpern (FF-097); `berechnet das Produkt … und …` ohne `von` ist ungültig (FF-081) |
+| Quotient | `berechnet den Quotienten von … und …`, `berechnet den Quotienten zwischen … und … aus`, `dividiert … durch …` | `ermittelt den Quotienten von … und …`, `bildet den Quotienten von … und …`, `rechnet … geteilt durch …`, `teilt … durch …` | `A / B` als `double`, Nullprüfung von `B` vor der eigentlichen Berechnung; `dividiert … und …` ist ungültig (FF-097) |
 | Ausrechnen vor Antwort | `rechnet es aus` | `berechnet es`, `ermittelt es`, `errechnet es`, `rechnet es nach` | Vor `und antwortet:` |
 | Erhöhen | `befördert … um …`, `wird um … erhöht` | `bringt … um …`, `transportiert … um …`, `fährt … um …`, `trägt … um …` | Erhöht Zielwert/Variablenwert |
 | Vermindern | `verliert …` | `verbraucht …`, `büßt … ein`, `gibt … ab`, `opfert …` | Vermindert Zielwert/Variablenwert |
@@ -122,8 +125,15 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
 Für die erste lauffähige Version (FF-069): Aus den Fragewörtern einer Frage im Dialog (`A fragt B: "…"`) erkennt der Kompiler,
 welche Rechenoperation `B rechnet es aus` ausführt (REQ-SEM-01). Die Liste ist aus dem Vorschlag in FF-069 und aus den
 Abschnitten 3 und 6 dieser Datei abgeleitet. Enthält eine Frage Wörter mehrerer Operationen
-(z. B. `Um welchen Faktor bin ich älter …`), wird die angegebene Operation durchgeführt (FF-089); woran sie
-erkannt wird: offen (FF-101).
+(z. B. `Um welchen Faktor bin ich älter …`), gilt (FF-089, FF-101):
+
+- Eine Rechnung in einem Platzhalter (`<Gelgia durch Flurina>`) gibt die Operation an.
+- Sonst haben Produkt und Quotient Vorrang vor Summe und Differenz; bei gleichrangigen Operationen gilt die zuerst
+  genannte.
+- Vergleiche (z. B. `älter`, `schwerer`, `größer`) werden ignoriert.
+
+Ob Vergleichswörter allein (`Wie viel älter bin ich als du?`, Beispiele 12, 13) weiterhin die Differenz bestimmen und
+ob `mehr` und `weniger` als Vergleiche zählen: offen (FF-112).
 
 | Operation | Fragewörter (aus FF-069) | Abgeleitet aus dieser Datei | Rechnung (Frager `A`, Gefragter `B`) |
 |---|---|---|---|
@@ -176,7 +186,8 @@ gelten als bekannte Verben (REQ-LEX-01a). Zusätzliche Alternativen sind bisher 
 | Durch Ergebnis teilen | `…, und dividiert … durch diese Summe` (`dieses Produkt`, `diese Differenz`, `diesen Quotienten`) | `calculation_stmt` | Beispiel 42 |
 | Zufallszahl | `sagt eine zufällige Zahl zwischen … und …` | `calculation_stmt` | `REQ-SEM-03` |
 | Funktionsaufruf mit Ergebnis | `übergibt … die Zahlen … und merkt sich …, welches … zurückgibt` | `function_call` | Beispiele 24, 25 |
-| Parameternamen | `wobei … heißt`, `wobei … heißen`, `wobei diese … heißt`, `… ist eine Zahl`/`… ist eine Referenz` | `function_param_decl` | `REQ-SYN-07` |
+| Funktionsaufruf mit Übergebendem | `<Variable> übergibt <Funktion> <Argument>` | `function_call` | z. B. `Emma übergibt Flurina "Emma".`; Ergebnis wird verworfen (FF-102); Platzhalter im Argument: offen (FF-113) |
+| Parameternamen | `wobei … heißt`, `wobei … heißen`, `wobei diese … heißt`, `welcher … heißt`, `welche … heißt`, `welches … heißt`, `… ist eine Zahl`/`… ist eine Referenz` | `function_param_decl` | `REQ-SYN-07`; `welcher`/`welche`/`welches` je nach Parameterart (FF-102) |
 | Einstiegspunkt | `Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.` | `entry_point` | `REQ-MOD-06` |
 | Anmerkung | `Anmerkung:` | `comment` | `REQ-LEX-07` |
 | Schleife | `Solange …, …`, `…, solange …`, `solange, bis … ist` | `while_statement` | `REQ-SEM-02` |
