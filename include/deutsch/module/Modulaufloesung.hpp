@@ -1,4 +1,5 @@
-#pragma once
+#ifndef MODULAUFLOESUNG_HPP
+#define MODULAUFLOESUNG_HPP
 /**
  * Datei:       include/deutsch/module/Modulaufloesung.hpp
  * Komponente:  module (Namensraum deutsch::module)
@@ -85,3 +86,5 @@
 // - F-007: Gesamtprogramm vs. separate Kompilierung – vorläufig
 //   Gesamtprogramm: alle Module eines Laufs werden gemeinsam aufgelöst.
 // - F-027: „wird eingebunden/aufgerufen“-Varianten (Parser-Thema).
+
+#endif // MODULAUFLOESUNG_HPP

@@ -14,6 +14,8 @@
  *   Laufzeit erhält nur noch min_eff und max_eff.
  */
 
+#include "deutsch_laufzeit/Laufzeit.hpp"
+
 // ---------------------------------------------------------------------------
 // Geplante Typen und Schnittstellen
 // ---------------------------------------------------------------------------

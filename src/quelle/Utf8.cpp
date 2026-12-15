@@ -7,6 +7,8 @@
  * Implementierung der UTF-8-Hilfsfunktionen aus include/deutsch/quelle/Utf8.hpp.
  */
 
+#include "deutsch/quelle/Utf8.hpp"
+
 // =============================================================================
 // Algorithmen / Ablauf
 // =============================================================================

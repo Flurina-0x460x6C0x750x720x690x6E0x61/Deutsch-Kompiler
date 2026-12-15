@@ -8,6 +8,8 @@
  * include/deutsch/treiber/Treiber.hpp).
  */
 
+#include "deutsch/treiber/Treiber.hpp"
+
 // =============================================================================
 // Algorithmen / Ablauf von ausfuehren() bei Aktion Kompilieren
 // =============================================================================
@@ -42,15 +44,16 @@
 //     SemantischesModell. Abbruchpunkt D.
 //
 // Phase 5 – Codegenerierung
-//   - LlvmIrGenerator erzeugt textuelles IR (ein IR-Modul pro Programm oder
-//     pro Modul, F-007). Entwickleroption --llvm-ir: IR ausgeben und
-//     beenden.
+//   - LlvmIrGenerator baut das IR über die LLVM-API im Speicher auf (ein
+//     LLVM-Modul pro Programm oder pro Modul, F-007). Entwickleroption
+//     --llvm-ir: IR als Text ausgeben und beenden.
 //
 // Phase 6 – Werkzeugkette
-//   - IR in eine temporäre Datei schreiben (std::filesystem::
-//     temp_directory_path, eindeutiger Name), clang mit IR-Datei(en) und der
-//     Laufzeitbibliothek aufrufen, Ausgabedatei erzeugen (Name F-001),
-//     temporäre Dateien danach löschen (außer --behalte-zwischendateien).
+//   - Werkzeugkette: Objektdatei mit den eingebundenen LLVM-Bibliotheken
+//     in ein temporäres Verzeichnis schreiben, mit `ld` und der
+//     Laufzeitbibliothek zur Ausgabedatei linken (Name F-001), temporäre
+//     Dateien danach löschen (außer --behalte-zwischendateien). Kein
+//     Aufruf von clang oder eines anderen C/C++-Compilers (NFR-01).
 //
 // Ende
 //   - Diagnosen ausgeben (DiagnoseSammler::ausgeben), Exit-Code bilden:
@@ -78,4 +81,4 @@
 // =============================================================================
 //
 // - F-001 (Ausgabe), F-006/F-007 (Modulmodell), F-008 (Abbruch bei
-//   Dateifehlern), F-010 (Exit-Codes, Sammeln), F-071 (Werkzeugkette).
+//   Dateifehlern), F-010 (Exit-Codes, Sammeln).

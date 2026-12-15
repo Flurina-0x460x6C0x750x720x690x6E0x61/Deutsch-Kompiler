@@ -13,6 +13,8 @@
  *   Laufzeitgegenstück der DateiOperation-Knoten.
  */
 
+#include "deutsch_laufzeit/Laufzeit.hpp"
+
 // ---------------------------------------------------------------------------
 // Geplante Typen und Schnittstellen
 // ---------------------------------------------------------------------------
@@ -45,10 +47,14 @@
 // Randfälle und Fehlerbedingungen (F-067)
 // ---------------------------------------------------------------------------
 //
-//   - Datei existiert nicht (Lesen), keine Berechtigung, Verzeichnis statt
-//     Datei, Platte voll: Laufzeitfehler (Fehler.cpp) ohne Zeilenangabe,
-//     Exit-Code 3 (REQ-SYN-06, FF-071, FF-087). Meldungstexte offen
-//     (FF-109).
+//   - Datei existiert nicht: wird angelegt, danach prüfen, ob sie
+//     existiert; sonst „[LAUFZEITFEHLER]: Die Datei <Dateiname> konnte
+//     nicht angelegt werden.“ (FF-109). Ob das auch beim Lesen gilt (und
+//     was dann gelesen wird) und ob fehlende Verzeichnisse angelegt
+//     werden: offen (FF-121).
+//   - Keine Schreib-/Leserechte, Verzeichnis statt Datei, Platte voll:
+//     Laufzeitfehler (Fehler.cpp) ohne Zeilenangabe, Exit-Code 3
+//     (REQ-SYN-06, FF-071, FF-087); Texte: REQ-SYN-06 (FF-109).
 //   - Gelesene Datei ist kein gültiges UTF-8: Laufzeitfehler, Datei
 //     vorher sauber schließen (REQ-SYN-06), Exit-Code 3.
 //   - Dateinamen stehen immer fest im Quelltext; Dateinamen aus Variablen

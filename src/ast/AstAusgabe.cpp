@@ -49,3 +49,5 @@
  *  F-064: Falls das Ausgabeformat für double festgelegt wird, sollte der
  *         Dump dieselbe Schreibweise verwenden (Konsistenz der Tests).
  */
+
+#include "deutsch/ast/AstAusgabe.hpp"

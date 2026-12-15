@@ -1,4 +1,5 @@
-#pragma once
+#ifndef DIALOGANALYSE_HPP
+#define DIALOGANALYSE_HPP
 /**
  * ============================================================================
  *  Datei:        src/semantik/DialogAnalyse.hpp   (INTERN)
@@ -16,28 +17,34 @@
  *     eingesetzt (FF-089, FF-101). Verdoppelte Klammern („[[“, „]]“,
  *     „<<“, „>>“) stehen für eine wörtliche Klammer. Ein unbekannter Name
  *     in Klammern ist ein Compile-Fehler („… wird eine nicht existierende
- *     Variable aufgerufen.“). Reguläre Strings (Zuweisung, Argument) und
- *     Benutzereingaben werden nie interpretiert (Platzhalter im Argument
- *     von „X übergibt F "<Y>"“ offen: FF-113; im Literal einer
- *     Eingabeaufforderung offen: FF-112).
+ *     Variable aufgerufen.“, in Bibliotheken mit Bibliotheksnamen, FF-116).
+ *     Platzhalter gelten auch im Literal einer Eingabeaufforderung (FF-112)
+ *     und in allen Argumenten von Funktionsaufrufen (FF-113); in
+ *     Zuweisungen: offen (FF-125). Benutzereingaben werden nie
+ *     interpretiert; Klammern darin werden escaped (Eingabe „<Paul>“ →
+ *     intern „<<Paul>>“, Ausgabe „<Paul>“, FF-112; Wert für Länge,
+ *     Vergleich usw.: offen, FF-123).
  *   - Ordnet jeder Antwort („B antwortet: "..."“) die vorausgehende Frage
  *     („A fragt B: "..."“) zu.
  *   - Bestimmt die „erfragte Rechenoperation“ für „B rechnet es aus, und
  *     antwortet:“: Produkt/Quotient vor Summe/Differenz, bei gleichem Rang
  *     das zuerst genannte Fragewort; Vergleichswörter („älter“ …) werden
- *     ignoriert (FF-101; Vergleichswort als einziges Fragewort, Bsp. 12/13:
- *     offen: FF-112). Vor der Ausgabe wird B = A op B eingefügt; „<B>“
+ *     nur ignoriert, wenn ein Fragewort einer anderen Operation vorkommt,
+ *     sonst bestimmen sie die Differenz; „mehr“/„weniger“ sind normale
+ *     Differenz-Wörter (FF-101, FF-112). Vor der Ausgabe wird
+ *     B = A op B eingefügt; „<B>“
  *     gibt diesen Wert aus (Bsp. 13).
  *   - Text außerhalb der Klammern wird unverändert ausgegeben, auch eine
  *     Zahl, die dem Ergebnis der erfragten Rechnung entspricht (FF-101).
- *     Die frühere automatische Ersetzung eines solchen Zahl-Literals
- *     (F-062, FF-037) hat damit keine sichtbare Wirkung mehr; ob sie
- *     entfällt: offen (FF-112) – nicht als Kernaufgabe einplanen.
+ *     Die automatische Ersetzung eines solchen Zahl-Literals (F-062,
+ *     FF-037) bleibt samt Warnung bestehen (FF-112), ändert den Text aber
+ *     nicht. Warnungstext und Verhalten bei erst zur Laufzeit bekannten
+ *     Werten: offen (FF-124).
  *
  *  Rolle in der Pipeline: nach Konstantenfaltung, vor Referenzanalyse.
  *  Die Werte von A und B müssen zur Compile-Zeit nicht bekannt sein; die
- *  Konstantenwerte werden nur noch gebraucht, falls die automatische
- *  Ersetzung bestehen bleibt (FF-112).
+ *  Konstantenwerte braucht nur die automatische Ersetzung mit ihrer
+ *  Warnung (FF-112).
  *
  * ----------------------------------------------------------------------------
  *  Geplante Schnittstelle
@@ -62,7 +69,7 @@
  *  Zusammenspiel
  * ----------------------------------------------------------------------------
  *  - Konstantenfaltung: Werte von A und B am Ort der Antwort (nur für die
- *    automatische Ersetzung, offen: FF-112).
+ *    automatische Ersetzung, FF-112).
  *  - Typpruefung-Hilfsfunktionen: Typ des eingefügten BinaerAusdrucks
  *    (Pass läuft nach der Typpruefung, typisiert eingefügte Knoten
  *    deshalb selbst über Typ.hpp).
@@ -72,7 +79,8 @@
  * ----------------------------------------------------------------------------
  *  Abhängigkeiten von offenen Fragen
  * ----------------------------------------------------------------------------
- *  FF-112 (Eingabeaufforderung, automatische Ersetzung, Vergleichswörter),
- *  FF-113 (Platzhalter im Argument), FF-116 (Bibliotheksname im
- *  Fehlertext).
+ *  FF-123 (Wert escapeter Eingaben), FF-124 (Warnung der automatischen
+ *  Ersetzung), FF-125 (Platzhalter in Zuweisungen, Typ).
  */
+
+#endif // DIALOGANALYSE_HPP

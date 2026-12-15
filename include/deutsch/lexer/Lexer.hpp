@@ -1,4 +1,5 @@
-#pragma once
+#ifndef LEXER_HPP
+#define LEXER_HPP
 /**
  * Datei:       include/deutsch/lexer/Lexer.hpp
  * Komponente:  lexer (Namensraum deutsch::lexer)
@@ -67,3 +68,5 @@
 //   F-021/F-022 Zitatmodi, F-023 Phrasen mit Satzzeichen,
 //   F-024 Dateinamen, F-025 Kommentare, F-026 Terminator,
 //   F-045 Einheitensymbol.
+
+#endif // LEXER_HPP

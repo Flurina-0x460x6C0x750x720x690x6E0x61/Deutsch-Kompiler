@@ -1,4 +1,5 @@
-#pragma once
+#ifndef DIAGNOSE_HPP
+#define DIAGNOSE_HPP
 /**
  * Datei:       include/deutsch/diagnose/Diagnose.hpp
  * Komponente:  diagnose (Namensraum deutsch::diagnose)
@@ -82,3 +83,5 @@
 // - F-010: Präfixe für Fehler/Hinweise, Format mit Datei/Zeile/Spalte.
 // - F-072: Abschaltbarkeit von Warnungen (Codes vorgesehen).
 // - F-073: Sprache der Meldungen.
+
+#endif // DIAGNOSE_HPP

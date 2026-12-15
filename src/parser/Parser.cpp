@@ -140,8 +140,9 @@
  *        konsumiert; die Anweisung umfasst zwei Sätze.
  *     3. Bezeichner(Funktion) Argument → Aufruf mit einem Argument,
  *        Subjekt ist nur der Übergebende, Ergebnis verworfen
- *        („Emma übergibt Flurina "Emma".“, FF-102; Platzhalter im
- *        Argument offen: FF-113).
+ *        („Emma übergibt Flurina "Emma".“, FF-102). Platzhalter im
+ *        Argument werden ausgewertet; ist das Ziel eine Variable, ist es
+ *        eine Zuweisung (FF-113) – das entscheidet die Semantik.
  *     F-051: Argumentlisten mit ≠ 2 Elementen nur im erweiterten Modus
  *     („die Zahl A“, „die Zahlen A, B und C“).
  *   „berechnet“ / „multipliziert“ / „addiert“ / „subtrahiert“ /
@@ -149,9 +150,10 @@
  *     calculation_stmt, auch im Funktionskörper. „zusammen“ nach
  *     „addiert“/„subtrahiert“/„multipliziert“ ist überall ein Syntaxfehler
  *     (FF-081, FF-097); „dividiert A und B“ ebenfalls (nur „dividiert A
- *     durch B“). function_arith gibt es nur noch für „zählt … zusammen“
- *     im Funktionskörper (erlaubt parameter_ref). Optional KOMMA „und
- *     sagt das Ergebnis“.
+ *     durch B“). function_arith gibt es nur noch für „zählt … und …
+ *     zusammen“ im Funktionskörper (FF-116); ob „zählt diese zwei Zahlen
+ *     zusammen“ (parameter_ref, Bsp. 21/22) gültig bleibt: offen
+ *     (FF-127). Optional KOMMA „und sagt das Ergebnis“.
  *   „sagt“:
  *     1. „sagt eine zufällige Zahl zwischen“ Zahl „und“ Zahl →
  *        ZufallsAnweisung (Flag ausgeben, F-063)
@@ -322,3 +324,6 @@
  *  Umbenennung; F-056 Array-Ziel; F-060 Schleifengrenze; F-061
  *  inline_condition; F-068 Bewegung; F-069 Einstiegspunkt-Phrase.
  */
+
+#include "deutsch/parser/Parser.hpp"
+#include "Phrasenabgleich.hpp"

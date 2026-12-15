@@ -5,9 +5,9 @@
  *
  * Prüfmethode: Kleine Quelltexte → IR-Text; geprüft werden charakteristische
  * Ausschnitte (enthält Aufruf X, enthält Vergleich Y) statt des gesamten
- * Textes, damit Formatänderungen nicht alle Tests brechen. Zusätzlich –
- * falls clang verfügbar ist – Gültigkeitsprüfung des IR durch Übersetzen
- * (Test wird sonst als „übersprungen“ gemeldet).
+ * Textes, damit Formatänderungen nicht alle Tests brechen. Zusätzlich
+ * Gültigkeitsprüfung jedes erzeugten Moduls mit dem LLVM-Verifier (im
+ * Kompiler eingebunden, kein externes Werkzeug nötig).
  *
  * Legende: [V:F-xxx] = Erwartung vorläufig, hängt von offener Frage ab.
  */
@@ -48,7 +48,8 @@
 //
 // Konsistenz Kompiler ↔ Laufzeit
 //  18. Für jede LaufzeitFunktion wird ein Mini-Programm erzeugt und gegen
-//      die Laufzeitbibliothek gelinkt (nur mit clang).
+//      die Laufzeitbibliothek gelinkt (benötigt nur `ld`; fehlt er, wird
+//      der Test als „übersprungen“ gemeldet).
 //
 // Fehlerort (F-070)
 //  19. Aufrufe, die fehlschlagen können, erhalten Dateiname und Zeile als

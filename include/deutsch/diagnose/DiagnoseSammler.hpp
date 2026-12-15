@@ -1,4 +1,5 @@
-#pragma once
+#ifndef DIAGNOSESAMMLER_HPP
+#define DIAGNOSESAMMLER_HPP
 /**
  * Datei:       include/deutsch/diagnose/DiagnoseSammler.hpp
  * Komponente:  diagnose (Namensraum deutsch::diagnose)
@@ -71,3 +72,5 @@
 // - F-072: Warnungen als Fehler, Abschalten.
 // - F-074: Fehlerlimit, Folgefehler.
 // - F-011: Spaltenangabe.
+
+#endif // DIAGNOSESAMMLER_HPP

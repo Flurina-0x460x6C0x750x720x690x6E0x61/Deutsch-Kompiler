@@ -9,6 +9,8 @@
  * Sortierung und formatierte Ausgabe.
  */
 
+#include "deutsch/diagnose/DiagnoseSammler.hpp"
+
 // =============================================================================
 // Algorithmen / Ablauf
 // =============================================================================

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef LAUFZEITSCHNITTSTELLE_HPP
+#define LAUFZEITSCHNITTSTELLE_HPP
 
 /**
  * @file LaufzeitSchnittstelle.hpp
@@ -8,7 +9,7 @@
  *   Einzige Stelle im Kompiler, die weiß, welche Funktionen die
  *   Laufzeitbibliothek (runtime/) anbietet und mit welcher IR-Signatur sie
  *   aufgerufen werden. Der LlvmIrGenerator fragt hier nach der
- *   „declare“-Zeile und dem Aufrufschema einer Funktion.
+ *   Deklaration (Funktionstyp) und dem Aufrufschema einer Funktion.
  *
  * Rolle in der Pipeline:
  *   Brücke zwischen Codeerzeugung (Kompilezeit) und Laufzeitbibliothek
@@ -87,3 +88,5 @@
 //
 //   F-057 (Listenoperationen), F-056 (Arrays), F-064 (Ausgabe),
 //   F-066 (Eingabe), F-067 (Dateien), F-063 (Zufall), F-070 (Fehlerort).
+
+#endif // LAUFZEITSCHNITTSTELLE_HPP

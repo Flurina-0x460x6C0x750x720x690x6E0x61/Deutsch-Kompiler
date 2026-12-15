@@ -25,6 +25,8 @@
  * implementiert ist, wird der Standard der Option auf ON umgestellt.
  */
 
+#include "deutsch/treiber/Treiber.hpp"
+
 // =============================================================================
 // Geplanter Ablauf
 // =============================================================================

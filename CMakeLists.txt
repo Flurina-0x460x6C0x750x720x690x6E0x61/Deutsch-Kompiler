@@ -3,16 +3,21 @@
 # ==============================================================================
 #
 # Aufbau des Projekts (Details siehe docs/Architektur.md):
-#   include/deutsch/<komponente>/   öffentliche Schnittstellen der Kompiler-Komponenten
-#   src/<komponente>/               Implementierung und interne Header
+#   include/deutsch/<komponente>/   öffentliche Header (*.hpp, nur Deklarationen) der Kompiler-Komponenten
+#   src/<komponente>/               Implementierung (*.cpp) und interne Header
 #   apps/deutsch/                   Einstiegspunkt des Kommandozeilenprogramms `deutsch`
 #   runtime/                        Laufzeitbibliothek, die zu erzeugten Programmen gelinkt wird
 #   tests/                          Unit- und Integrationstests
 #
-# Aktueller Stand: Planungsphase. Alle Quelltextdateien enthalten ausschließlich
-# Dokumentationskommentare. Die Bibliotheksziele werden dennoch gebaut, damit
-# die Struktur (Include-Pfade, Abhängigkeiten, Warnungen) bereits jetzt
-# überprüft wird.
+# Aktueller Stand: Planungsphase. Alle Quelltextdateien enthalten nur
+# Dokumentationskommentare, Include-Guards und #include-Zeilen. Die
+# Bibliotheksziele werden dennoch gebaut, damit die Struktur (Include-Pfade,
+# Abhängigkeiten, Warnungen) bereits jetzt überprüft wird.
+#
+# Der Kompiler hängt von keinem bestimmten C++-Compiler ab: Jeder Compiler mit
+# C++20-Unterstützung, den CMake kennt, ist zulässig (NFR-01). Compiler-
+# spezifische Schalter stehen ausschließlich in cmake/Compilerwarnungen.cmake
+# und werden dort nach CMAKE_CXX_COMPILER_ID ausgewählt.
 #
 # Typische Aufrufe:
 #   cmake -S . -B build/debug   -DCMAKE_BUILD_TYPE=Debug
@@ -57,9 +62,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    message(WARNING "Das Projekt ist für GCC/G++ ausgelegt; erkannter Compiler: ${CMAKE_CXX_COMPILER_ID}")
-endif()
+message(STATUS "C++-Compiler: ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
 
 # Ausgabeverzeichnisse im Build-Baum
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/lib)

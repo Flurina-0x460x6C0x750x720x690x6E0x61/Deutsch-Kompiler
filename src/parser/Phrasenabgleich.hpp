@@ -1,4 +1,5 @@
-#pragma once
+#ifndef PHRASENABGLEICH_HPP
+#define PHRASENABGLEICH_HPP
 /**
  * ============================================================================
  *  Datei:        src/parser/Phrasenabgleich.hpp   (INTERN)
@@ -75,3 +76,5 @@
  *  F-028 (Flexionsformen von Ordinalzahlen), F-035 (Backtracking),
  *  F-074 (Vorschläge).
  */
+
+#endif // PHRASENABGLEICH_HPP

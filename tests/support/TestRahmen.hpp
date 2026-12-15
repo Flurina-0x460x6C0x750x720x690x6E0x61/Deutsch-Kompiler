@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TESTRAHMEN_HPP
+#define TESTRAHMEN_HPP
 
 /**
  * @file TestRahmen.hpp
@@ -69,3 +70,5 @@
 //   - Tests, deren Erwartung von offenen Fragen abhängt, werden mit einer
 //     Kennzeichnung (z. B. „VORLAEUFIG(F-018)“) im Namen oder als Attribut
 //     registriert, damit sie nach Klärung leicht gefunden werden.
+
+#endif // TESTRAHMEN_HPP

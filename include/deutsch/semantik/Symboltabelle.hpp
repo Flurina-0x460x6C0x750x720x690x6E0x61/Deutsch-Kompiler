@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SYMBOLTABELLE_HPP
+#define SYMBOLTABELLE_HPP
 /**
  * ============================================================================
  *  Datei:        include/deutsch/semantik/Symboltabelle.hpp
@@ -77,3 +78,5 @@
  *  Funktions-/Variablennamensraum; F-050 Überladungskriterien;
  *  F-056 Array-Bezug.
  */
+
+#endif // SYMBOLTABELLE_HPP

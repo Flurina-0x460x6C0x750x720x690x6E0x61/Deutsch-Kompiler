@@ -46,7 +46,7 @@
  *  6. DialogAnalyse (REQ-SEM-01)
  *     Platzhalter in Ausgaben/Dateitexten, Operation für „rechnet es aus“.
  *     Konstantenwerte von A und B aus Pass 5 nur für die automatische
- *     Ersetzung, deren Fortbestand offen ist (FF-101, FF-112).
+ *     Ersetzung und ihre Warnung (FF-112; Details offen: FF-124).
  *
  *  7. Referenzanalyse (REQ-SYN-03)
  *     Markiert Kopier-/Referenzsemantik an Zuweisungen und
@@ -87,3 +87,11 @@
  *  F-007 (ein Modell für alle Module), F-015 (verzögerte Entscheidung),
  *  F-050 (Instanzen).
  */
+
+#include "deutsch/semantik/SemantischeAnalyse.hpp"
+#include "Pronomenaufloesung.hpp"
+#include "Namensaufloesung.hpp"
+#include "Typpruefung.hpp"
+#include "Konstantenfaltung.hpp"
+#include "DialogAnalyse.hpp"
+#include "Referenzanalyse.hpp"

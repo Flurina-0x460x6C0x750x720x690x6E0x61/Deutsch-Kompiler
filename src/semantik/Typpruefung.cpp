@@ -43,7 +43,7 @@
  *     Strukturen und Arrays: dort entscheidet der Feldtyp (FF-096).
  *     „sein Wohnort ist "Salzburg"“ bleibt str; „Anna ist der Wert, der im
  *     … vom Spielbrett steht“ gibt Anna bei der Erstzuweisung den
- *     Elementtyp (bereits typisierte Anna: offen, FF-116).
+ *     Elementtyp (FF-116; bereits anders typisierte Anna: offen, FF-126).
  *   - Wertnomen passt nicht zum Variablentyp (Bsp. 2: Zahl mit „Namen“
  *     ausgegeben): Konvertierung nur für diese Verwendung, mit Warnung
  *     (FF-096).
@@ -107,12 +107,12 @@
  *
  *  Funktionen (F-050, F-052)
  *   - Argumente → Parameter (REQ-SYN-07): zuerst benannte Argumente
- *     („für Zug.Hallo“), dann die unbenannten der Reihe nach an die übrigen
- *     Parameter (FF-104). Passt ein Argumenttyp nicht zum Parametertyp,
- *     wird immer umgewandelt (REQ-SYN-02); eine abweichende Anzahl von
- *     Argumenten eines Typs ist KEIN Fehler mehr (FF-104). Ob zusätzlich
- *     nach Typen zugeordnet wird oder nur nach Reihenfolge: offen (FF-114)
- *     – Zuordnung als austauschbare Strategie vorsehen.
+ *     („für Zug.Hallo“), dann die übrigen nach Typen (n-tes Argument eines
+ *     Typs → n-ter Parameter dieses Typs), dann der Rest der Reihe nach an
+ *     die noch freien Parameter (FF-104, FF-114). Passt ein Argumenttyp
+ *     nicht zum Parametertyp, wird immer umgewandelt (REQ-SYN-02); eine
+ *     abweichende Anzahl von Argumenten eines Typs ist KEIN Fehler mehr
+ *     (FF-104).
  *   - Generische Instanziierung (Vorschlag a): Beim Typprüfen eines
  *     Aufrufs werden die Argumenttypen bestimmt; existiert noch keine
  *     Instanz für diese Typkombination, wird der Funktionskörper mit
@@ -144,3 +144,5 @@
  * ============================================================================
  *  Siehe Header; zusätzlich F-032, F-062, F-064.
  */
+
+#include "Typpruefung.hpp"

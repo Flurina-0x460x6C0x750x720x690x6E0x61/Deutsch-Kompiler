@@ -3,9 +3,9 @@
 **Status:** verbindlich (Spezifikationen.md, REQ-LEX-08). Zeilen mit vier zusätzlichen Alternativen sind in
 dieser Phase vollständig (FF-055). Die Phrasen dieser Datei und der EBNF (Spezifikationen.md, Abschnitt 3.2)
 sind gegenseitig abgeglichen (FF-079); Phrasen der EBNF ohne eigene Zeile in den Abschnitten 1–7 stehen in
-Abschnitt 11. Offene Einzelpunkte stehen in `Fragen.txt`: FF-112 (Fragewörter, Abschnitt 9), FF-113
-(Platzhalter im Argument von `<Variable> übergibt <Funktion> "…"`), FF-116 (`diese zwei Zahlen` bei `addiert`
-und verwandten Verben).
+Abschnitt 11. Offene Einzelpunkte stehen in `Fragen.txt`: FF-124 (Warnung der automatischen Ersetzung,
+Abschnitt 9), FF-125 (`übergibt` an eine nicht existierende Variable), FF-127 (`zählt diese zwei Zahlen zusammen`,
+`diese zwei Zahlen` bei `addiert` und verwandten Verben).
 
 Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variablennamen verwendet werden
 (REQ-LEX-01).
@@ -50,7 +50,7 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Reihenfolge / Semantik-Hinweis |
 |---|---|---|---|
-| Summe | `berechnet die Summe von … und …`, `berechnet die Summe zwischen … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, auch in Funktionskörpern (FF-081, FF-097); `rechnet … und … zusammen` ist eine Addition (FF-081) |
+| Summe | `berechnet die Summe von … und …`, `berechnet die Summe zwischen … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, auch in Funktionskörpern (FF-081, FF-097); `zählt … und … zusammen` ist zulässig, ob `zählt diese zwei Zahlen zusammen` zulässig bleibt: offen (FF-127) (FF-116); `rechnet … und … zusammen` ist eine Addition (FF-081) |
 | Differenz | `berechnet die Differenz von … und …`, `berechnet die Differenz zwischen … und … aus`, `subtrahiert … und …` | `ermittelt die Differenz von … und …`, `bildet die Differenz von … und …`, `rechnet … minus …`, `zieht … ab` | `A - B` (bzw. eigener Wert bei `zieht … ab`); `zusammen` nach `subtrahiert` ist verboten, auch in Funktionskörpern (FF-081, FF-097) |
 | Produkt | `berechnet das Produkt von … und …`, `berechnet das Produkt zwischen … und … aus`, `multipliziert … und …` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …`, `nimmt … mal …` | `A * B`; `zusammen` nach `multipliziert` ist verboten, auch in Funktionskörpern (FF-097); `berechnet das Produkt … und …` ohne `von` ist ungültig (FF-081) |
 | Quotient | `berechnet den Quotienten von … und …`, `berechnet den Quotienten zwischen … und … aus`, `dividiert … durch …` | `ermittelt den Quotienten von … und …`, `bildet den Quotienten von … und …`, `rechnet … geteilt durch …`, `teilt … durch …` | `A / B` als `double`, Nullprüfung von `B` vor der eigentlichen Berechnung; `dividiert … und …` ist ungültig (FF-097) |
@@ -130,10 +130,10 @@ Abschnitten 3 und 6 dieser Datei abgeleitet. Enthält eine Frage Wörter mehrere
 - Eine Rechnung in einem Platzhalter (`<Gelgia durch Flurina>`) gibt die Operation an.
 - Sonst haben Produkt und Quotient Vorrang vor Summe und Differenz; bei gleichrangigen Operationen gilt die zuerst
   genannte.
-- Vergleiche (z. B. `älter`, `schwerer`, `größer`) werden ignoriert.
-
-Ob Vergleichswörter allein (`Wie viel älter bin ich als du?`, Beispiele 12, 13) weiterhin die Differenz bestimmen und
-ob `mehr` und `weniger` als Vergleiche zählen: offen (FF-112).
+- Vergleiche (z. B. `älter`, `schwerer`, `größer`) werden ignoriert, wenn die Frage ein Fragewort einer anderen
+  Operation enthält. Enthält sie kein anderes, bestimmt das Vergleichswort die Differenz (`Wie viel älter bin ich als
+  du?`, Beispiele 12, 13) (FF-112).
+- `mehr` und `weniger` sind keine Vergleiche, sondern gewöhnliche Fragewörter der Differenz (FF-112).
 
 | Operation | Fragewörter (aus FF-069) | Abgeleitet aus dieser Datei | Rechnung (Frager `A`, Gefragter `B`) |
 |---|---|---|---|
@@ -186,7 +186,7 @@ gelten als bekannte Verben (REQ-LEX-01a). Zusätzliche Alternativen sind bisher 
 | Durch Ergebnis teilen | `…, und dividiert … durch diese Summe` (`dieses Produkt`, `diese Differenz`, `diesen Quotienten`) | `calculation_stmt` | Beispiel 42 |
 | Zufallszahl | `sagt eine zufällige Zahl zwischen … und …` | `calculation_stmt` | `REQ-SEM-03` |
 | Funktionsaufruf mit Ergebnis | `übergibt … die Zahlen … und merkt sich …, welches … zurückgibt` | `function_call` | Beispiele 24, 25 |
-| Funktionsaufruf mit Übergebendem | `<Variable> übergibt <Funktion> <Argument>` | `function_call` | z. B. `Emma übergibt Flurina "Emma".`; Ergebnis wird verworfen (FF-102); Platzhalter im Argument: offen (FF-113) |
+| Funktionsaufruf mit Übergebendem | `<Variable> übergibt <Funktion> <Argument>` | `function_call` | z. B. `Emma übergibt Flurina "Emma".`; Ergebnis wird verworfen (FF-102); ein Platzhalter im Argument wird ausgewertet; ist das Ziel eine Variable, wird ihr der Wert passend zu ihrem Typ zugewiesen (FF-113) |
 | Parameternamen | `wobei … heißt`, `wobei … heißen`, `wobei diese … heißt`, `welcher … heißt`, `welche … heißt`, `welches … heißt`, `… ist eine Zahl`/`… ist eine Referenz` | `function_param_decl` | `REQ-SYN-07`; `welcher`/`welche`/`welches` je nach Parameterart (FF-102) |
 | Einstiegspunkt | `Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.` | `entry_point` | `REQ-MOD-06` |
 | Anmerkung | `Anmerkung:` | `comment` | `REQ-LEX-07` |

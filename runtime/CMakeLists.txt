@@ -6,9 +6,18 @@
 # Programm statisch dazugelinkt. Schnittstelle: C-ABI mit Präfix `deu_`
 # (runtime/include/deutsch_laufzeit/Laufzeit.hpp).
 #
-# Offene Punkte: Sprache/ABI der Laufzeit und Zielplattformen (F-071),
-# Speicherverwaltung (F-059). Sobald Windows als Ziel unterstützt wird, muss
-# die Bibliothek zusätzlich für dieses Ziel gebaut werden.
+# Die Laufzeit wird mit demselben (beliebigen) C++20-Compiler gebaut wie der
+# Kompiler. Sie darf weder die libc noch die C++-Standardbibliothek
+# verwenden (NFR-01): Systemaufrufe direkt, eigener Einsprungpunkt _start,
+# keine Ausnahmen, kein RTTI. Die dafür nötigen Schalter (sinngemäß
+# „freestanding, ohne Standardbibliotheken, ohne Ausnahmen/RTTI“) werden
+# geplant nach CMAKE_CXX_COMPILER_ID gesetzt, damit kein bestimmter Compiler
+# vorausgesetzt wird. Da die Laufzeit eine reine C-ABI exportiert und nichts
+# aus der Laufzeitumgebung des Compilers benötigt, hängen die erzeugten
+# Programme nicht davon ab, mit welchem Compiler sie gebaut wurde.
+#
+# Offen: Speicherverwaltung (F-059). Sobald Windows als Ziel unterstützt
+# wird, muss die Bibliothek zusätzlich für dieses Ziel gebaut werden.
 # ==============================================================================
 
 add_library(deutsch_laufzeit STATIC

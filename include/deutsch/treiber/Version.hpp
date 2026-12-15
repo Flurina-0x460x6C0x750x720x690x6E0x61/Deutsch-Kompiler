@@ -1,4 +1,5 @@
-#pragma once
+#ifndef VERSION_HPP
+#define VERSION_HPP
 /**
  * Datei:       include/deutsch/treiber/Version.hpp
  * Komponente:  treiber (Namensraum deutsch::treiber)
@@ -45,3 +46,5 @@
 //
 // - F-012: Startversion, Verhältnis Kompiler-/Sprachversion.
 // - F-002: Format der Versionsausgabe.
+
+#endif // VERSION_HPP

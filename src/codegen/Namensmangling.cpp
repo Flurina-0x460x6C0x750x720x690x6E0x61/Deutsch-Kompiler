@@ -3,6 +3,8 @@
  * @brief Komponente: codegen (intern) – Implementierung des Namensmanglings.
  */
 
+#include "Namensmangling.hpp"
+
 // ---------------------------------------------------------------------------
 // Algorithmen / Ablauf
 // ---------------------------------------------------------------------------
@@ -37,7 +39,8 @@
 //     beginnen. Einzige Ausnahme ist „main“, das der Generator direkt
 //     erzeugt.
 //   - Windows/COFF: Symbolnamen sind auf keine praxisrelevante Länge
-//     begrenzt; keine Sonderbehandlung nötig (F-071 prüfen).
+//     begrenzt; keine Sonderbehandlung nötig (Windows erst in einer
+//     späteren Version, NFR-01).
 //   - Gleichnamige Funktionen in verschiedenen Modulen: durch Modulpräfix
 //     unterscheidbar; ob der Aufruf eindeutig ist, entscheidet die
 //     Semantik (F-005).
@@ -46,4 +49,4 @@
 // Abhängigkeiten von offenen Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-005, F-013, F-050, F-071.
+//   F-005, F-013, F-050.

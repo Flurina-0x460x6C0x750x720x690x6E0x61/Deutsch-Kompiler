@@ -1,4 +1,5 @@
-#pragma once
+#ifndef DATEIPRUEFUNG_HPP
+#define DATEIPRUEFUNG_HPP
 /**
  * Datei:       include/deutsch/vorpruefung/Dateipruefung.hpp
  * Komponente:  vorpruefung (Namensraum deutsch::vorpruefung)
@@ -68,3 +69,5 @@
 //   falscher Codierung, Groß-/Kleinschreibung der Endung, leere Datei, BOM.
 // - F-009: Liste der Magic Bytes, Kodierungsheuristik, ausgegebene Namen.
 // - F-010: Dateiname in den Meldungen.
+
+#endif // DATEIPRUEFUNG_HPP

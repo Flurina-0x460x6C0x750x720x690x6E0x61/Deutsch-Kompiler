@@ -1,4 +1,5 @@
-#pragma once
+#ifndef LAUFZEIT_HPP
+#define LAUFZEIT_HPP
 
 /**
  * @file Laufzeit.hpp
@@ -70,4 +71,7 @@
 // ---------------------------------------------------------------------------
 //
 //   F-019, F-056, F-057, F-058, F-059, F-063, F-064, F-066, F-067, F-070,
-//   F-071 (Implementierungssprache der Laufzeit, statisches Linken).
+//   Festgelegt (NFR-01): Laufzeit in C++20 ohne libc und ohne C++-
+//   Standardbibliothek, mit jedem C++20-Compiler baubar, statisch gelinkt.
+
+#endif // LAUFZEIT_HPP

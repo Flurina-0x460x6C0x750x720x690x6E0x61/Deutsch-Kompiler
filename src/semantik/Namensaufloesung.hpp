@@ -1,4 +1,5 @@
-#pragma once
+#ifndef NAMENSAUFLOESUNG_HPP
+#define NAMENSAUFLOESUNG_HPP
 /**
  * ============================================================================
  *  Datei:        src/semantik/Namensaufloesung.hpp   (INTERN)
@@ -66,3 +67,5 @@
  * ----------------------------------------------------------------------------
  *  F-005, F-036, F-047, F-048, F-049, F-050, F-051, F-056, F-057.
  */
+
+#endif // NAMENSAUFLOESUNG_HPP

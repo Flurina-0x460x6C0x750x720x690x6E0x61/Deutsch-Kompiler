@@ -1,4 +1,5 @@
-#pragma once
+#ifndef MELDUNGSKATALOG_HPP
+#define MELDUNGSKATALOG_HPP
 /**
  * Datei:       include/deutsch/diagnose/Meldungskatalog.hpp
  * Komponente:  diagnose (Namensraum deutsch::diagnose)
@@ -101,8 +102,8 @@
 //   W-SEM-001  Antwortzahl passt zu keiner erfragten Rechnung.    (F-062)
 //   W-SEM-002  Bedingungsschleife ohne Änderung von '{0}' –
 //              Endlosschleife.                                    (F-060)
-//   E-WZK-001  clang wurde nicht gefunden.                        (F-071)
-//   E-WZK-002  Linker meldet Fehler: {0}                          (F-071)
+//   E-WZK-001  Der Linker ld wurde nicht gefunden.                (NFR-01)
+//   E-WZK-002  Linker meldet Fehler: {0}                          (NFR-01)
 //
 // Diese Liste ist der Ausgangspunkt; jede Implementierung einer Prüfung
 // ergänzt hier ihren Code.
@@ -115,3 +116,5 @@
 // - F-072: vollständige Warnungsliste, Abschaltbarkeit.
 // - F-073: Sprache, Fachbegriffe.
 // - F-009: Bezeichnungen der erkannten Codierungen/Dateitypen.
+
+#endif // MELDUNGSKATALOG_HPP

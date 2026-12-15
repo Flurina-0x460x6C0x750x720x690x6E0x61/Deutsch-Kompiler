@@ -11,6 +11,8 @@
  *   Laufzeitgegenstück der EinAusgabe-Knoten (Ausgabeteil).
  */
 
+#include "deutsch_laufzeit/Laufzeit.hpp"
+
 // ---------------------------------------------------------------------------
 // Geplante Typen und Schnittstellen
 // ---------------------------------------------------------------------------

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef NAMENSMANGLING_HPP
+#define NAMENSMANGLING_HPP
 
 /**
  * @file Namensmangling.hpp
@@ -50,3 +51,5 @@
 //
 //   F-005 (Namensräume zwischen Modulen), F-013 (erlaubte Zeichen),
 //   F-050 (Überladung/Instanzen).
+
+#endif // NAMENSMANGLING_HPP

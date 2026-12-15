@@ -12,6 +12,8 @@
  *   anderen Laufzeitmodulen aufgerufen.
  */
 
+#include "deutsch_laufzeit/Laufzeit.hpp"
+
 // ---------------------------------------------------------------------------
 // Geplante Typen und Schnittstellen
 // ---------------------------------------------------------------------------
@@ -34,9 +36,9 @@
 //      Fehlermeldung erscheinen).
 //   2. Meldung auf stderr, ohne Datei- und Zeilenangabe aus dem
 //      .deu-Quelltext (REQ-SEM-06, FF-071), z. B.
-//        [FEHLER]: Du hast versucht durch 0 zu teilen
-//      Präfix ([FEHLER]: oder [LAUFZEITFEHLER]:) und die Texte der
-//      Dateifehler sind offen (FF-109). Ein Fehlerort wird daher nicht
+//        [LAUFZEITFEHLER]: Du hast versucht durch 0 zu teilen
+//      Alle Laufzeitfehler beginnen mit [LAUFZEITFEHLER]: (FF-109); Texte
+//      der Dateifehler: REQ-SYN-06. Ein Fehlerort wird daher nicht
 //      für die Meldung gebraucht (höchstens intern zur Fehlersuche).
 //   3. Programm beenden: Exit-Code 8 (Laufzeitfehler), bei Dateifehlern
 //      Exit-Code 3 (REQ-SEM-06, NFR-04, FF-087).
@@ -59,4 +61,4 @@
 // Abhängigkeiten von offenen Fragen
 // ---------------------------------------------------------------------------
 //
-//   FF-109 (Präfix der Laufzeitfehler, Texte der Dateifehler).
+//   FF-121 (fehlende Datei beim Lesen).

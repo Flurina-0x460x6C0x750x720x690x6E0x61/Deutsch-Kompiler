@@ -2,8 +2,15 @@
 # Compilerwarnungen.cmake
 #
 # Stellt zwei INTERFACE-Ziele bereit, die jedes Projektziel PRIVATE einbindet:
-#   deutsch_warnungen  – einheitlicher, strenger Warnungssatz für GCC (und Clang)
+#   deutsch_warnungen  – strenger Warnungssatz, je nach Compiler
 #   deutsch_sanitizer  – optional ASan/UBSan im Debug-Build (DEUTSCH_SANITIZER)
+#
+# Das Projekt setzt keinen bestimmten C++-Compiler voraus (NFR-01). Warnungen
+# und Sanitizer sind reine Hilfen für die Entwicklung: Für GCC und Clang gibt
+# es einen gemeinsamen Satz (plus GCC-spezifische Ergänzungen); für andere
+# Compiler werden derzeit keine zusätzlichen Schalter gesetzt, der Build
+# funktioniert trotzdem. Weitere Compiler können hier mit einem eigenen
+# Zweig ergänzt werden.
 # ==============================================================================
 
 add_library(deutsch_warnungen INTERFACE)

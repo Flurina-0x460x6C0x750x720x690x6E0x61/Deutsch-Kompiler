@@ -1,4 +1,5 @@
-#pragma once
+#ifndef PRONOMENAUFLOESUNG_HPP
+#define PRONOMENAUFLOESUNG_HPP
 /**
  * ============================================================================
  *  Datei:        src/semantik/Pronomenaufloesung.hpp   (INTERN)
@@ -68,3 +69,5 @@
  *  F-017 (Bezugsregeln, Zeiger-Fallback), F-031 (Pronomen als Subjekt in
  *  Wenn-Einzelaktion), F-061 („dies“).
  */
+
+#endif // PRONOMENAUFLOESUNG_HPP

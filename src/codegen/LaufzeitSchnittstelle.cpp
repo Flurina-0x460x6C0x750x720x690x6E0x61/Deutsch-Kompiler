@@ -3,6 +3,8 @@
  * @brief Komponente: codegen (intern) – Tabelle der Laufzeitsignaturen.
  */
 
+#include "LaufzeitSchnittstelle.hpp"
+
 // ---------------------------------------------------------------------------
 // Algorithmen / Ablauf
 // ---------------------------------------------------------------------------
@@ -15,13 +17,13 @@
 //       double  → double
 //       zeichen → i32
 //       Zeiger (text, liste, feld, objekt, Dateiname, Bytes) → ptr
-//         (opake Zeiger, LLVM ≥ 15; falls ältere LLVM-Versionen unterstützt
-//          werden sollen, müssten typisierte Zeiger verwendet werden – F-071)
+//         (opake Zeiger; alle laut NFR-01 unterstützten LLVM-Versionen
+//          kennen nur noch opake Zeiger)
 //       Zeilennummer → i32, Länge/Größe → i64, Modus/Elementart → i32
 //   - Elementart- und Modus-Kennungen sind kleine Ganzzahlkonstanten, die
 //     in Laufzeit.hpp als Aufzählungen (C-kompatibel) definiert werden. Die
 //     Werte müssen hier identisch eingetragen werden.
-//   - Die Erzeugung der „declare“-Zeile übernimmt der IrSchreiber; diese
+//   - Die Deklaration im LLVM-Modul übernimmt der IrSchreiber; diese
 //     Datei liefert nur die Daten.
 //
 // ---------------------------------------------------------------------------
@@ -43,4 +45,4 @@
 // Abhängigkeiten von offenen Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-019 (Breite von int), F-071 (LLVM-Version, opake Zeiger).
+//   F-019 (Breite von int).

@@ -9,12 +9,18 @@
  *   include/deutsch/codegen/LlvmIrGenerator.hpp.
  */
 
+#include "deutsch/codegen/LlvmIrGenerator.hpp"
+#include "IrSchreiber.hpp"
+#include "Namensmangling.hpp"
+#include "LaufzeitSchnittstelle.hpp"
+
 // ---------------------------------------------------------------------------
 // Algorithmen / Ablauf (Gesamtprogramm)
 // ---------------------------------------------------------------------------
 //
 // 1. Modulkopf: Zieltripel und Datenlayout setzen (F-001); alle benötigten
-//    Laufzeitfunktionen über LaufzeitSchnittstelle als „declare“ ausgeben.
+//    Laufzeitfunktionen über LaufzeitSchnittstelle deklarieren (externe
+//    Funktionen im LLVM-Modul).
 //    Es werden nur tatsächlich verwendete Funktionen deklariert (wird beim
 //    Durchlauf gesammelt und am Ende vorangestellt).
 // 2. Typdefinitionen: Für jeden Strukturtyp (StrukturDefinition) einen
@@ -151,4 +157,4 @@
 // ---------------------------------------------------------------------------
 //
 //   F-001, F-006, F-019, F-030, F-032, F-043, F-050, F-052, F-053, F-056,
-//   F-058, F-059, F-060, F-064, F-068, F-069, F-070, F-071.
+//   F-058, F-059, F-060, F-064, F-068, F-069, F-070.

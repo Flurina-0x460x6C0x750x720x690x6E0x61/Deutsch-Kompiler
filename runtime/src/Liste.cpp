@@ -11,6 +11,8 @@
  *   Laufzeitgegenstück zu den ListenOperation-Knoten im AST.
  */
 
+#include "deutsch_laufzeit/Laufzeit.hpp"
+
 // ---------------------------------------------------------------------------
 // Geplante Typen und Schnittstellen
 // ---------------------------------------------------------------------------

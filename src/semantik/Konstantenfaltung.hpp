@@ -1,4 +1,5 @@
-#pragma once
+#ifndef KONSTANTENFALTUNG_HPP
+#define KONSTANTENFALTUNG_HPP
 /**
  * ============================================================================
  *  Datei:        src/semantik/Konstantenfaltung.hpp   (INTERN)
@@ -39,8 +40,8 @@
  *  - Typpruefung: liefert Typen und Konvertierungsknoten (Faltung muss
  *    Konvertierungen exakt wie die Laufzeit auswerten).
  *  - DialogAnalyse: einziger Kunde von konstanterWertVon, und nur für die
- *    automatische Ersetzung, die nach FF-101 keine sichtbare Wirkung mehr
- *    hat (Fortbestand offen: FF-112).
+ *    automatische Ersetzung, die bestehen bleibt und eine Warnung erzeugt,
+ *    wenn keine Zahl passt (FF-112; Details offen: FF-124).
  *  - codegen: verwendet gefaltete Konstanten statt Laufzeitaufrufen
  *    (insb. Zufall mit einem einzigen Wert).
  *
@@ -51,3 +52,5 @@
  *  F-062 (welche Werte die DialogAnalyse braucht), F-063 (Faltungsregel
  *  für double).
  */
+
+#endif // KONSTANTENFALTUNG_HPP

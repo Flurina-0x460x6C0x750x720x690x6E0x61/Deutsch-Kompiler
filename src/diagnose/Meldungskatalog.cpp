@@ -8,6 +8,8 @@
  * Liste der Codes siehe include/deutsch/diagnose/Meldungskatalog.hpp).
  */
 
+#include "deutsch/diagnose/Meldungskatalog.hpp"
+
 // =============================================================================
 // Algorithmen / Ablauf
 // =============================================================================

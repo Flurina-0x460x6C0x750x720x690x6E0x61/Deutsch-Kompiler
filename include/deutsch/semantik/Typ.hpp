@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TYP_HPP
+#define TYP_HPP
 /**
  * ============================================================================
  *  Datei:        include/deutsch/semantik/Typ.hpp
@@ -88,3 +89,5 @@
  *  Typ; F-050 generische Parameter (UNBEKANNT bis Instanziierung);
  *  F-056 Darstellung von ZEICHEN.
  */
+
+#endif // TYP_HPP

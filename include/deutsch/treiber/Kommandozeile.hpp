@@ -1,4 +1,5 @@
-#pragma once
+#ifndef KOMMANDOZEILE_HPP
+#define KOMMANDOZEILE_HPP
 /**
  * Datei:       include/deutsch/treiber/Kommandozeile.hpp
  * Komponente:  treiber (Namensraum deutsch::treiber)
@@ -65,3 +66,5 @@
 // - F-002: Schreibweise --Version/--version, Verhalten bei Kombinationen,
 //   unbekannten Optionen, leerem Aufruf; Hilfetext.
 // - F-072: Optionen zur Warnungssteuerung.
+
+#endif // KOMMANDOZEILE_HPP

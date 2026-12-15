@@ -10,7 +10,7 @@ und werden dort mit IDs (`F-xxx`) referenziert.
 ## 1. Pipeline
 
 ```
- Kommandozeile ─► Vorprüfung ─► Lexer ─► Parser ─► Modulgraph ─► Semantik ─► LLVM-IR ─► clang/Linker ─► Binärdatei
+ Kommandozeile ─► Vorprüfung ─► Lexer ─► Parser ─► Modulgraph ─► Semantik ─► LLVM-IR ─► LLVM-Backend/ld ─► Binärdatei
   (treiber)      (vorpruefung)  (lexer)  (parser)   (module)     (semantik)  (codegen)  (codegen/Werkzeugkette)
                                    ▲         │                                              ▲
                                    └─────────┘                                              │
@@ -36,8 +36,11 @@ und werden dort mit IDs (`F-xxx`) referenziert.
    Pronomenauflösung → Namensauflösung (zweiphasig) → Typprüfung/-inferenz → Konstantenfaltung →
    Dialog-Analyse (REQ-SEM-01) → Referenzanalyse (REQ-SYN-03).
    Ergebnis ist das *semantische Modell* (attributierter AST + Symboltabellen).
-7. **Codegenerierung** (`codegen/`): erzeugt textuelles LLVM-IR und ruft `clang` als Backend und
-   Linker-Treiber auf; die **Laufzeitbibliothek** (`runtime/`) wird statisch dazugelinkt.
+7. **Codegenerierung** (`codegen/`): baut das LLVM-IR über die LLVM-C++-API im Speicher auf,
+   optimiert es und erzeugt daraus mit den statisch eingebundenen LLVM-Bibliotheken eine
+   Objektdatei. Anschließend wird der System-Linker `ld` – das einzige externe Werkzeug unter
+   Linux (NFR-01) – aufgerufen; die **Laufzeitbibliothek** (`runtime/`) wird statisch dazugelinkt.
+   Es wird weder `clang` noch ein anderer C/C++-Compiler aufgerufen.
 
 Querschnittlich: **Quelle** (`quelle/` – Dateiinhalt, Positionen, UTF-8) und **Diagnose**
 (`diagnose/` – Fehler/Warnungen mit Datei, Zeile, Spalte; zentraler Meldungskatalog).
@@ -52,8 +55,10 @@ Querschnittlich: **Quelle** (`quelle/` – Dateiinhalt, Positionen, UTF-8) und *
 | Zitate als rohe Token + Sub-Parser | `"…"` ist je nach Kontext String oder Block | F-021, F-022 |
 | Handgeschriebener Parser statt Generator | Natürlichsprachliche Phrasen, kontextabhängige Tokenbedeutung, gute deutsche Fehlermeldungen | F-035 |
 | Kein eigenes Zwischenformat zwischen AST und LLVM-IR | Sprache ist klein; attributierter AST genügt – vermeidet Überentwicklung | – |
-| Textuelles LLVM-IR + `clang` statt LLVM-C++-API | Keine Build-Abhängigkeit von LLVM, lesbares und testbares IR | F-071 |
-| Laufzeitbibliothek mit C-ABI (`deu_…`), Referenzzählung | Einfache Aufrufe aus generiertem IR; deterministische Freigabe | F-059, F-071 |
+| LLVM-C++-API, LLVM-Bibliotheken statisch eingebunden; nur `ld` als externes Werkzeug | Eigenständiger Kompiler ohne Zwischenschritt über eine andere Sprache; Benutzer müssen nichts nachinstallieren | NFR-01, FF-044 |
+| Kein bestimmter C++-Compiler vorausgesetzt | Kompiler und Laufzeit verwenden nur Standard-C++20 (keine Compiler-Erweiterungen, keine compilerspezifischen Builtins ohne Ersatz); die erzeugten Programme hängen nicht vom C++-Compiler ab, mit dem der Kompiler gebaut wurde | NFR-01 |
+| Laufzeitbibliothek mit C-ABI (`deu_…`), Referenzzählung, ohne libc | Einfache Aufrufe aus generiertem IR; deterministische Freigabe; unabhängig von glibc/musl und vom C++-Compiler | F-059, NFR-01 |
+| Header (`.hpp`) mit Include-Guards statt C++20-Modulen | Deklarationen (`.hpp`) und Definitionen (`.cpp`) sind schon am Dateinamen unterscheidbar; funktioniert mit jedem C++20-Compiler und jedem CMake-Generator | – |
 | Eigenes Mini-Testframework | Keine externen Abhängigkeiten | – |
 | Alle Meldungstexte zentral im Meldungskatalog | Spezifizierte Texte an einer Stelle, eindeutige Codes | F-010, F-072, F-073 |
 
@@ -62,8 +67,8 @@ Querschnittlich: **Quelle** (`quelle/` – Dateiinhalt, Positionen, UTF-8) und *
 ```
 CMakeLists.txt                 Wurzelkonfiguration (Optionen, C++20, Unterverzeichnisse)
 cmake/Compilerwarnungen.cmake  Warnungssatz und Sanitizer als INTERFACE-Ziele
-include/deutsch/<komponente>/  öffentliche Schnittstellen
-src/<komponente>/              Implementierung und interne Header
+include/deutsch/<komponente>/  öffentliche Header (*.hpp): nur Deklarationen
+src/<komponente>/              Implementierung (*.cpp, Definitionen) und interne Header (*.hpp)
 src/CMakeLists.txt             Komponentenbibliotheken und ihre Abhängigkeiten
 apps/deutsch/                  Einstiegspunkt des Programms `deutsch`
 runtime/                       Laufzeitbibliothek für erzeugte Programme
@@ -76,6 +81,38 @@ Spezifikationen.md             Sprachspezifikation (wird nicht verändert)
 ```
 
 ## 4. Build
+
+Benötigt werden:
+
+- ein beliebiger C++-Compiler mit C++20-Unterstützung (z. B. GCC oder Clang; es gibt keine
+  Abhängigkeit von einem bestimmten Compiler, NFR-01),
+- CMake ≥ 3.20,
+- die LLVM-Entwicklungsbibliotheken als statische Bibliotheken (Versionsbereich siehe NFR-01).
+  Unter Linux verwenden GCC und Clang dieselbe C++-ABI, daher können die LLVM-Bibliotheken mit
+  einem anderen Compiler gebaut worden sein als der Kompiler selbst.
+
+Die Laufzeitbibliothek wird mit demselben Compiler gebaut wie der Kompiler. Sie verwendet weder
+libc noch libstdc++ (NFR-01) und wird deshalb ohne Standardbibliothek übersetzt; die dafür nötigen
+Schalter setzt CMake je nach erkanntem Compiler.
+
+Zum Ausführen des fertigen Kompilers wird nur der Linker `ld` benötigt, kein C++-Compiler.
+
+### Header-Dateien
+
+Jede Header-Datei enthält nur Deklarationen und ist durch einen Include-Guard geschützt, dessen
+Name der Dateiname in Großbuchstaben mit der Endung `_HPP` ist:
+
+```
+#ifndef UTF8_HPP
+#define UTF8_HPP
+…
+#endif // UTF8_HPP
+```
+
+Die Definitionen stehen in der gleichnamigen `.cpp`-Datei, die ihren Header als Erstes einbindet.
+Öffentliche Header werden mit dem Pfad ab `include/` eingebunden
+(`#include "deutsch/quelle/Utf8.hpp"`), interne Header nur innerhalb ihrer Komponente mit dem
+Dateinamen (`#include "Typpruefung.hpp"`).
 
 ```
 cmake -S . -B build/debug   -DCMAKE_BUILD_TYPE=Debug

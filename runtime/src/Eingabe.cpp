@@ -11,6 +11,8 @@
  *   ist zur Compile-Zeit festgelegt (Tabelle value_noun → Typ, F-066).
  */
 
+#include "deutsch_laufzeit/Laufzeit.hpp"
+
 // ---------------------------------------------------------------------------
 // Geplante Typen und Schnittstellen
 // ---------------------------------------------------------------------------

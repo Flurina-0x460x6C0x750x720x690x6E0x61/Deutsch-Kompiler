@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TYPPRUEFUNG_HPP
+#define TYPPRUEFUNG_HPP
 /**
  * ============================================================================
  *  Datei:        src/semantik/Typpruefung.hpp   (INTERN)
@@ -55,3 +56,5 @@
  *  F-037, F-040, F-041, F-042, F-043, F-044, F-045, F-046, F-050, F-052,
  *  F-053, F-054, F-055, F-056, F-057, F-060, F-063, F-066, F-068.
  */
+
+#endif // TYPPRUEFUNG_HPP

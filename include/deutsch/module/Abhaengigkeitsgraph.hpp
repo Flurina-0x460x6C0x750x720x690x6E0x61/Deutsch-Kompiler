@@ -1,4 +1,5 @@
-#pragma once
+#ifndef ABHAENGIGKEITSGRAPH_HPP
+#define ABHAENGIGKEITSGRAPH_HPP
 /**
  * Datei:       include/deutsch/module/Abhaengigkeitsgraph.hpp
  * Komponente:  module (Namensraum deutsch::module)
@@ -65,3 +66,5 @@
 // - F-006: Ob Top-Level-Code von Bibliotheken überhaupt ausgeführt wird
 //   (sonst wird die Reihenfolge nur für Analyse/Linken gebraucht).
 // - F-007: Bedeutung von „Linkreihenfolge“ bei Gesamtprogramm-Übersetzung.
+
+#endif // ABHAENGIGKEITSGRAPH_HPP

@@ -8,6 +8,8 @@
  * include/deutsch/vorpruefung/Dateipruefung.hpp).
  */
 
+#include "deutsch/vorpruefung/Dateipruefung.hpp"
+
 // =============================================================================
 // Algorithmen / Ablauf (vorläufige Reihenfolge nach F-008 (a))
 // =============================================================================
@@ -44,9 +46,12 @@
 //       Text) → Codierung „UTF-16LE/BE“.
 //    c) Probe mit dem Parser (REQ-FILE-05, FF-093): erste 100 Bytes, dann
 //       verlängert bis zum ersten Satzende-Punkt nach diesen 100 Bytes
-//       (REQ-LEX-04; „Emma.txt“ zählt nicht); ist dort noch ein
-//       Anführungszeichen (Funktionskörper, Block, String) offen, weiter
-//       bis zu dessen Ende (Details offen: FF-107). Liefert der Parser einen
+//       (REQ-LEX-04; „Emma.txt“ zählt nicht); ist dort noch eine Klammer
+//       oder ein Anführungszeichen offen (Funktionskörper, Block, String,
+//       runde Klammer), weiter bis zum schließenden Zeichen der äußersten
+//       Klammer; dort endet die Probe (FF-107). Nie geschlossen → Fehler.
+//       (Klammerarten, Klammern in Strings, unvollständiger letzter Satz
+//       und Meldungstext: offen, FF-118.) Liefert der Parser einen
 //       Fehler → „Falscher Dateityp.“ (mit Dateinamen). Die frühere Regel
 //       „Probe endet am letzten Punkt innerhalb der 100 Bytes“ (FF-075)
 //       gilt nicht mehr. Dafür braucht die Vorprüfung Zugriff auf Lexer
@@ -91,8 +96,12 @@
 // - Sehr kurze Dateien (< Signaturlänge): keine Signaturprüfung.
 // - Fehlende Leserechte → Fehler „[FEHLER]: Die Datei <Dateiname> kann
 //   durch fehlende Leserechte nicht gelesen werden.“ (REQ-FILE-07,
-//   FF-098). Ob eine nicht verwendete unlesbare oder nicht UTF-8-codierte
-//   Bibliothek nur eine Warnung erzeugt: offen (FF-110).
+//   FF-098). Wird die Datei von keiner anderen eingebunden, nur Warnung
+//   „[WARNUNG]: …“ (gilt auch für falsche Codierung; REQ-FILE-04,
+//   REQ-FILE-07, FF-110). Ob eine Datei eingebunden wird, steht erst nach
+//   dem Parsen der einbindenden Dateien fest: Die Vorprüfung merkt solche
+//   Befunde daher nur vor; Fehler oder Warnung entscheidet die
+//   Modulauflösung.
 // - Fehlende Schreibrechte auf Quelldateien sind bedeutungslos und werden
 //   nicht geprüft (FF-098).
 
@@ -103,5 +112,5 @@
 // - F-008: Reihenfolge, fremde Endung + falsche Codierung, Endung
 //   case-sensitiv, leere Datei, BOM.
 // - F-009: Tabelle und Heuristik (oder libmagic/uchardet).
-// - FF-107 (Ende der Probe), FF-110 (Warnung statt Fehler bei nicht
-//   verwendeten Dateien, Präfix [WARNUNG]).
+// - FF-118 (Details der Probe), FF-120 (Präfix [WARNUNG]: für alle
+//   Warnungen?).

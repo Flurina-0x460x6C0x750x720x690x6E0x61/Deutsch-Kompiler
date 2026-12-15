@@ -1,4 +1,5 @@
-#pragma once
+#ifndef ASTBESUCHER_HPP
+#define ASTBESUCHER_HPP
 /**
  * ============================================================================
  *  Datei:        include/deutsch/ast/AstBesucher.hpp
@@ -83,3 +84,5 @@
  *  F-030: zusätzliche Besucher-Methoden für LogischerAusdruck/Sonst-Zweige
  *         sind vorgesehen, aber erst mit der Grammatik-Erweiterung aktiv.
  */
+
+#endif // ASTBESUCHER_HPP
