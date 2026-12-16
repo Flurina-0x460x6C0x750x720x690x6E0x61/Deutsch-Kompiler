@@ -38,8 +38,8 @@
  *  - Zuweisung an Struktur → Struktur-Fallback (REQ-SYN-02, F-054).
  *  - ListenZuweisung/ListenLiteral → list<gemeinsamer Typ> (REQ-SYN-01).
  *  - StrukturInstanz → Feldtypen festlegen/prüfen (F-040, F-053).
- *  - Berechnung → Operanden numerisch (Strings per Bytesumme, F-044),
- *    Ergebnistyp gemäß Rechenart (F-043).
+ *  - Berechnung → Ergebnistyp gemäß Rechenart (F-043); Rechnen mit
+ *    Texten nach REQ-SYN-14 (FF-137), bei „ist“ Strings per Bytesumme.
  *  - Vergleich → numerisch vs. numerisch; Strings gemäß F-032.
  *  - Schleife → Laufvariable int (F-060).
  *  - ZufallsZahl → int oder double je nach Literalen (F-063).

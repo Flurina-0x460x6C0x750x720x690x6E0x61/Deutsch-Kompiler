@@ -14,7 +14,7 @@
 
 - `Fragen.txt` – Klärungsstand aller Fragen zur Spezifikation. Die Abschnitte **Follow-up-Fragen** enthalten die noch offenen Punkte (IDs `FF-xxx`).
 - **Kennzeichnung offener Punkte:** Stellen dieser Spezifikation, die mit **(offen: FF-xxx)** markiert sind, sind noch nicht verbindlich und dürfen erst nach Beantwortung der genannten Follow-up-Frage umgesetzt werden.
-- `Synonyme.md` – verbindliche Liste der zulässigen Alternativen (Synonyme) je Operation und der Wertnomen-Kategorien (REQ-LEX-08, REQ-SYN-10). Alle Phrasen der EBNF (Abschnitt 3.2) sind dort aufgeführt (FF-079). Einzelne Punkte sind noch offen (FF-136, FF-137).
+- `Synonyme.md` – verbindliche Liste der zulässigen Alternativen (Synonyme) je Operation und der Wertnomen-Kategorien (REQ-LEX-08, REQ-SYN-10). Alle Phrasen der EBNF (Abschnitt 3.2) sind dort aufgeführt (FF-079). Einzelne Punkte sind noch offen (FF-138, FF-139).
 - `Fehlermeldungen.md` – Dokumentation aller Fehler, Warnungen und Hinweise mit ihrer Bedeutung (NFR-03). Wird mit der Implementierung erstellt.
 - `Mastertabelle_Ganzzahl.txt`, `Mastertabelle_Gleitkommazahl.txt` – Master-Tabellen des Zufallsgenerators (REQ-SEM-03). Sie werden bei der Installation als Textdateien mitgeliefert.
 - Header-Datei der Fehlercodes – siehe NFR-04.
@@ -373,7 +373,7 @@ assignment        ::= [ article ] identifier ( "heißt" | "ist" )
                         { "+" ( literal | identifier | placeholder ) }
                         (* Verkettung als Text, ohne Rechnung:
                            "Paul heißt Emma + 2." → "222" (FF-135);
-                           weitere Schreibweisen: offen, FF-137 *)
+                           nur "+", nicht "plus" oder "und" (FF-137) *)
                     | [ article ] identifier ( "hat" | "besitzt" )
                         "den Wert" [ "von" ]
                         ( literal | identifier | placeholder )
@@ -786,15 +786,15 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * Ein Name darf innerhalb eines Moduls nicht gleichzeitig Funktion und Variable sein (Fehler). Funktionen und Strukturen anderer Module werden qualifiziert angesprochen (REQ-MOD-05) und kollidieren daher nicht.
   * Funktionsüberladung ist nur über die Arität erlaubt: Mehrere Funktionen dürfen denselben Namen tragen, sofern sie sich in der Anzahl der Parameter unterscheiden. Funktionen mit gleichem Namen und gleicher Parameteranzahl, die sich nur in den Parametertypen unterscheiden, sind nicht erlaubt.
   * Der Typ ergibt sich aus dem zugewiesenen Wert (String → `str`, Gleitkommazahl → `double`, Ganzzahl → `int`). Die Gruppe „Zuweisung (Typ aus dem Wert)“ in `Synonyme.md` (`hat den Wert`, `besitzt den Wert` …) ist nur eine Gruppierung.
-  * Ausnahme `heißt` und seine Synonyme („Zuweisung eines Texts“, `Synonyme.md`, Abschnitt 1): Sie weisen immer einen Text zu; eine Zahl wird nach REQ-SYN-02 in einen String umgewandelt, und dabei wird die Warnung `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl <Wert> wird bei „heißt“ in einen Text umgewandelt.` ausgegeben (FF-125, FF-131, FF-134). Steht der Wert in Anführungszeichen (`Paul heißt "22".`, `Paul heißt "<Emma>".`), ist er bereits ein String; dann gibt es keine Warnung (FF-134). (Was für `<Wert>` steht, wenn der Wert der Variable erst zur Laufzeit feststeht, z. B. nach einer Eingabe: offen: FF-136) Beispiele mit `Emma ist 22.`:
+  * Ausnahme `heißt` und seine Synonyme („Zuweisung eines Texts“, `Synonyme.md`, Abschnitt 1): Sie weisen immer einen Text zu; eine Zahl wird nach REQ-SYN-02 in einen String umgewandelt, und dabei wird die Warnung `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl <Wert> wird bei „heißt“ in einen Text umgewandelt.` ausgegeben (FF-125, FF-131, FF-134). Steht der Wert in Anführungszeichen (`Paul heißt "22".`, `Paul heißt "<Emma>".`), ist er bereits ein String; dann gibt es keine Warnung (FF-134). Steht der Wert beim Kompilieren noch nicht fest (z. B. nach einer Eingabe), steht für `<Wert>` der Standardwert `0` bzw. bei einer Gleitkommazahl `0,0` (FF-136). (Was gilt, wenn schon eine Eingabe in der Variable gespeichert wurde, und wofür der leere String bei einer Text-Variable gilt: offen: FF-138) Beispiele mit `Emma ist 22.`:
     * `Paul heißt "<Emma>".` → `Paul` ist der String `"22"` (wegen `heißt` und weil der Platzhalter in Anführungszeichen steht).
     * `Paul heißt <Emma>.` → `Paul` ist der String `"22"` (wegen `heißt`), mit Warnung (FF-134).
     * `Paul hat den Wert von "<Emma>".` → `Paul` ist der String `"22"` (wegen der Anführungszeichen).
     * `Paul hat den Wert von <Emma>.` → `Paul` ist die Zahl `22`.
     * `Paul heißt Emma.` → `Paul` ist der String `"22"`, da `Emma` nicht in Anführungszeichen steht und deshalb die Variable gemeint ist (FF-131), mit Warnung (FF-134).
     * `Paul heißt <Emma + 2>.` → Zuerst wird `Emma + 2` gerechnet (`24`), dann wird das Ergebnis in einen Text umgewandelt: `Paul` ist der String `"24"` (FF-135).
-    * `Paul heißt Emma + 2.` → Ohne Klammern wird nicht gerechnet: `Emma` wird in einen Text umgewandelt und `2` als Text angehängt; `Paul` ist der String `"222"`. Ist `Emma` ein String (`Emma heißt "Anna".`), wird ebenso angehängt: `"Anna2"` (FF-135). (Welche Warnungen dabei ausgegeben werden: offen: FF-136; welche Schreibweisen außer `+` zulässig sind: offen: FF-137)
-  * Texte können addiert werden: Das Ergebnis ist ein Text, der beide Texte hintereinander enthält (`"Anna" + "Paul"` → `"AnnaPaul"`). Andere Rechenoperationen mit Texten sind nicht erlaubt (FF-135). (Wie sich das zur Umwandlung von String-Operanden über die UTF-8-Byte-Summe verhält (REQ-SYN-02, REQ-SYN-14, FF-132) und ob eine andere Rechenoperation mit einem Text ein Fehler ist: offen: FF-137)
+    * `Paul heißt Emma + 2.` → Ohne Klammern wird nicht gerechnet: `Emma` wird in einen Text umgewandelt und `2` als Text angehängt; `Paul` ist der String `"222"`. Ist `Emma` ein String (`Emma heißt "Anna".`), wird ebenso angehängt: `"Anna2"` (FF-135). Ist `Emma` eine Zahl, gibt es für den ganzen Satz eine einzige Warnung, da das Ergebnis eine Umwandlung ist (FF-136). (Was dann für `<Wert>` steht: offen: FF-138) Nur `+` ist zulässig, nicht `plus` oder `und` (FF-137).
+  * Rechnen mit Texten: siehe REQ-SYN-14 (FF-135, FF-137).
   * Ein Platzhalter ohne Anführungszeichen (`<Emma>`, `[Emma]`) ist überall zulässig, wo ein Variablenname als Wert stehen darf, und bedeutet dasselbe wie der Name; darin darf auch eine Rechnung stehen (`Paul hat den Wert von <Emma + 2>.`) (FF-131, EBNF `placeholder`).
   * `hat den Wert von` ist gleichbedeutend mit `hat den Wert`, auch bei den Synonymen (`besitzt den Wert von` …) (FF-131).
   * Ausnahme `ist` und seine Synonyme („Zuweisung einer Zahl“, `Synonyme.md`, Abschnitt 1): Ein String-Wert wird mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt (`X ist "Apfel".`, FF-054). Das gilt auch für den Wert einer String-Variable (`Paul heißt "Paul". X ist Paul.` → `X` erhält die UTF-8-Byte-Summe von `"Paul"`) (FF-080).
@@ -931,7 +931,14 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * `X zählt A dazu` erhöht den eigenen Wert von X um A; `X zieht A ab` und `X ist minus A` vermindern ihn um A (`Synonyme.md`, Abschnitt 3; FF-059).
   * Negation: `X ist das Negative von Y` weist X den negierten Wert von Y zu (FF-059).
   * `, und dividiert <A> durch diese Summe` (Beispiel 42) dividiert A durch das Ergebnis der vorangehenden Rechnung; das Subjekt erhält das Ergebnis.
-  * String-Operanden werden nach REQ-SYN-02 (UTF-8-Byte-Summe) mit Warnung umgewandelt. (Nach FF-135 werden Texte bei einer Addition aneinandergehängt und andere Rechenoperationen mit Texten sind nicht erlaubt; wie das zu dieser Regel passt: offen: FF-137)
+  * Rechnen mit Texten (FF-135, FF-137; ersetzt die Regel, nach der String-Operanden immer nach REQ-SYN-02 in die UTF-8-Byte-Summe umgewandelt wurden, und die Regel aus FF-135, nach der mit Texten nur addiert werden durfte):
+    * Addition: Texte werden ohne Leerzeichen aneinandergehängt; das Ergebnis ist ein Text (`X addiert "Anna" und "Paul".` → `"AnnaPaul"`). Ist ein Operand eine Zahl, wird sie mit Warnung in einen Text umgewandelt (`X addiert "Anna" und 3.` → `"Anna3"`).
+    * Subtraktion und Division zweier Texte: Beide Texte werden ohne Warnung nach REQ-SYN-02 in ihre UTF-8-Byte-Summe umgewandelt, die Zahlen werden in der geschriebenen Reihenfolge verrechnet, und das Ergebnis wird zurück in einen Text umgewandelt (`"Paul"` − `"Anna"` → `402 − 382` → `"20"`).
+    * Multiplikation: Der erste Text wird so oft hintereinander geschrieben, wie der zweite Operand angibt; ein Text als zweiter Operand wird dafür in seine UTF-8-Byte-Summe umgewandelt (`X multipliziert "Anna" und 3.` → `"AnnaAnnaAnna"`; `"Anna"` mal `"Paul"` → `"Anna"` 402-mal).
+    * Bei Subtraktion, Multiplikation und Division mit Texten wird eine Warnung ausgegeben, dass diese Rechenoperation mit Texten durchgeführt wird. (Text der Warnung: offen: FF-139)
+    * Bei `ist` (Zuweisung einer Zahl) wird ein Text dagegen zuerst mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt und dann gerechnet: `Emma ist "Anna" + 2.` → `382 + 2` → `384` (FF-137).
+    * Die Regeln gelten auch für Text-Parameter bei `diese … Zahlen` (FF-132, FF-137).
+    * (Offen: FF-139 – Subtraktion und Division mit einem Text und einer Zahl, Multiplikation mit einer Zahl als erstem Operanden, Multiplikation mit 0, einer negativen Zahl oder einer Gleitkommazahl, und welcher Typ entsteht, wenn das Subjekt schon eine Zahl ist, z. B. `X ist 5. X addiert "Anna" und 3.`)
   * Ganzzahl / Ganzzahl ergibt einen `double`. Wird das Ergebnis direkt ausgegeben, wird die Gleitkommazahl ausgegeben; wird es in einem `int` gespeichert, wird nach REQ-SYN-02 mit Warnung gerundet (Beispiel 41: `1,25` → `1`).
   * Division durch 0: Steht zur Compile-Zeit deterministisch fest, dass durch 0 dividiert wird, ist das ein Compile-Fehler (`[FEHLER]`). Sonst – z. B. wenn der Divisor aus einer Eingabe stammt – wird vor jeder Division geprüft, ob der Divisor 0 ist; in diesem Fall endet das Programm mit einem Laufzeitfehler (FF-098). Meldung zur Laufzeit: `[LAUFZEITFEHLER]: Du hast versucht durch 0 zu teilen` (REQ-SEM-06, FF-082, FF-109; Beispiele 14, 41, 42). Meldung des Compile-Fehlers: `[FEHLER]: Hier wird durch 0 geteilt.`; Datei, Zeile und Spalte stehen nach NFR-03 vor dem Text, die Datei immer (FF-109, FF-120).
   * In Funktionen: `zählt … zusammen` summiert alle Werte zwischen `zählt` und `zusammen`. Das Verbot von `zusammen` bei `addiert`, `subtrahiert` und `multipliziert` gilt auch in Funktionskörpern; dort gelten für diese Verben dieselben Formen wie außerhalb (EBNF `calculation_stmt`) (FF-097).
@@ -940,7 +947,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * In Funktionskörpern darf bei `addiert` und `multipliziert` `diese zwei Zahlen` (EBNF `parameter_ref`) für die Parameter stehen (`Flurina addiert diese zwei Zahlen.`); bei `subtrahiert` und `dividiert` nicht, da dort die Reihenfolge eine Rolle spielt (FF-127).
     * Statt `zwei` ist jedes Zahlwort bis `zwölf` zulässig (`diese drei Zahlen` …). Das Zahlwort muss der Anzahl der Parameter entsprechen; sonst ist das ein Fehler (`Flurina addiert diese zwei Zahlen.` bei drei Parametern) (FF-132).
     * `diese Zahlen` ohne Zahlwort steht für alle Parameter (FF-132).
-    * Text-Parameter gehören ebenfalls dazu; ihre Werte werden mit Warnung nach REQ-SYN-02 umgewandelt (FF-132).
+    * Text-Parameter gehören ebenfalls dazu; für sie gelten die Regeln zum Rechnen mit Texten (`addiert diese Zahlen` hängt Texte aneinander) (FF-132, FF-137).
   * Bei `… und merkt sich die Zahl …, welches <Funktion> zurückgibt` ist das Subjekt die Zielvariable.
   * `das Ergebnis` ist außerhalb der Funktion nur verwendbar, wenn es zurückgegeben und einer Variable zugewiesen wurde.
 * REQ-SYN-15 (Vergleiche):

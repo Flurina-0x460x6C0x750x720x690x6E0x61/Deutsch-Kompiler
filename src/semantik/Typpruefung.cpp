@@ -49,12 +49,12 @@
  *   - „heißt“ und Synonyme weisen immer einen Text zu; eine Zahl wird mit
  *     Warnung „Die Zahl <Wert> wird bei „heißt“ in einen Text
  *     umgewandelt.“ umgewandelt; ein Wert in Anführungszeichen ist schon
- *     ein String, ohne Warnung (FF-125, FF-131, FF-134; <Wert> bei erst
- *     zur Laufzeit bekanntem Wert: offen, FF-136).
- *   - „Paul heißt Emma + 2.“ hängt als Text an („"222"“), „Paul heißt
- *     <Emma + 2>.“ rechnet zuerst („"24"“). Texte dürfen addiert werden
- *     (Verkettung), andere Rechenoperationen mit Texten nicht (FF-135;
- *     Verhältnis zur UTF-8-Byte-Summe offen: FF-137).
+ *     ein String, ohne Warnung (FF-125, FF-131, FF-134). <Wert> bei erst
+ *     zur Laufzeit bekanntem Wert: 0 bzw. 0,0 (FF-136; Eingabe bereits
+ *     gespeichert: offen, FF-138).
+ *   - „Paul heißt Emma + 2.“ hängt als Text an („"222"“), nur „+“; eine
+ *     Warnung für den ganzen Satz (FF-135 – FF-137). „Paul heißt
+ *     <Emma + 2>.“ rechnet zuerst („"24"“).
  *     „Paul heißt Emma.“ → Wert von Emma als String (Bsp. 2).
  *   - „diese <n> Zahlen“: n muss der Parameteranzahl entsprechen, sonst
  *     Fehler; Text-Parameter mit Warnung umwandeln (FF-132).
@@ -75,8 +75,12 @@
  *     (F-045).
  *
  *  Berechnungen (F-043, F-044)
- *   - Operanden numerisch; str → Bytesumme + Warnung; Liste/Struktur →
- *     Fehler.
+ *   - Texte (FF-137): Addition verkettet (Zahl → Text mit Warnung);
+ *     Subtraktion/Division zweier Texte über Bytesummen ohne
+ *     Umwandlungswarnung, Ergebnis Text; Multiplikation wiederholt den
+ *     ersten Text; bei −, ·, ÷ Warnung über die Rechenoperation (Text
+ *     offen: FF-139). Bei „ist“: str → Bytesumme + Warnung, dann rechnen.
+ *     Liste/Struktur → Fehler.
  *   - Ergebnistyp: Typ.hpp „ergebnistypRechnung“; Subjekt erhält ihn bei
  *     Erstzuweisung, sonst Konvertierung.
  *

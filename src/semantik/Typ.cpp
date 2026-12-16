@@ -48,8 +48,11 @@
  *  ergebnistypRechnung
  *   - SUMME/DIFFERENZ/PRODUKT: gemeinsamer numerischer Typ.
  *   - QUOTIENT: double (F-043 Vorschlag a) – alternativ int/int → int.
- *   - Operanden vom Typ str: werden vorher per Bytesumme konvertiert
- *     (F-044 Vorschlag), d. h. ergebnistyp int.
+ *   - Operanden vom Typ str (FF-137, REQ-SYN-14): Summe → str
+ *     (Verkettung, Zahl → Text mit Warnung); Differenz/Quotient zweier
+ *     Texte → Bytesummen ohne Warnung verrechnen, Ergebnis str; Produkt →
+ *     str (erster Text wiederholt). Bei „ist“ dagegen vorher Bytesumme
+ *     mit Warnung, Ergebnis numerisch. Mischfälle: offen, FF-139.
  *
  *  Deutsche Typnamen
  *   - „Ganzzahl“, „Kommazahl“, „Zeichenkette“, „Zeichen“, „Liste von

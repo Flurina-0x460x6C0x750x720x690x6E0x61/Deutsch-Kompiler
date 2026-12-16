@@ -12,13 +12,14 @@ Grundlage:   Spezifikationen.md (Stand des Commits c47f84d), Antworten in
              Antworten auf FF-117 – FF-127 in Commit 322396d; Iteration 8;
              Antworten auf FF-128 – FF-132 in Commit 5aea5c7; Iteration 9;
              Antworten auf FF-133 – FF-134 in Commit 8ef74ed; Iteration 10;
-             Antwort auf FF-135 in Commit 7126239; Iteration 11
+             Antwort auf FF-135 in Commit 7126239; Iteration 11;
+             Antworten auf FF-136 – FF-137 in Commit a8c4f42; Iteration 12
 
 Zweck:       Sammlung aller Mehrdeutigkeiten, Widersprüche, Lücken und offenen
              Designentscheidungen, die vor bzw. während der Implementierung
              geklärt werden müssen.
 
-Status (Iteration 2 bis 11):
+Status (Iteration 2 bis 12):
   GEKLÄRT            – Antwort eindeutig, in Spezifikationen.md übernommen
   TEILWEISE GEKLÄRT  – eindeutige Teile übernommen, Rest als Follow-up-Frage
   OFFEN              – Antwort widersprüchlich oder unvollständig, nichts
@@ -27,12 +28,12 @@ Status (Iteration 2 bis 11):
                        aber eine neue Frage auf; in den „Stand“-Zeilen der
                        übergeordneten Fragen zählt sie als „weiter in“
 Die Zeile „Status:“ einer F-Frage gibt den Stand nach Iteration 2 wieder, die
-Zeilen „Stand It.3:“ bis „Stand It.11:“ darunter den Stand nach Iteration 3
-bis 11; maßgeblich ist die letzte vorhandene Zeile. Die FF-Fragen der
+Zeilen „Stand It.3:“ bis „Stand It.12:“ darunter den Stand nach Iteration 3
+bis 12; maßgeblich ist die letzte vorhandene Zeile. Die FF-Fragen der
 Iteration n tragen ihren Status nach Iteration n+1 und ggf. weitere
 „Stand It.x:“-Zeilen für die späteren Iterationen. Die noch zu klärenden
 Punkte stehen gesammelt in den Abschnitten „FOLLOW-UP-FRAGEN“ am Ende dieser
-Datei; offen sind nur noch FF-136 und FF-137 (Iteration 11).
+Datei; offen sind nur noch FF-138 und FF-139 (Iteration 12).
 
 Aufbau jeder Frage:
   Status       – Klärungsstand (siehe oben)
@@ -61,6 +62,7 @@ Kategorien:
   FF Follow-up-Fragen (Iteration 9) ................ FF-133 – FF-134
   FF Follow-up-Fragen (Iteration 10) ............... FF-135
   FF Follow-up-Fragen (Iteration 11) ............... FF-136 – FF-137
+  FF Follow-up-Fragen (Iteration 12) ............... FF-138 – FF-139
 
 
 ################################################################################
@@ -2093,6 +2095,8 @@ Stand It.8: TEILWEISE GEKLÄRT – noch offen: FF-124, FF-125, FF-127 (weiter in
 Stand It.9: TEILWEISE GEKLÄRT – noch offen: FF-131 (weiter in FF-134)
 Stand It.10: TEILWEISE GEKLÄRT – noch offen: FF-134 (weiter in FF-135)
 Stand It.11: TEILWEISE GEKLÄRT – noch offen: FF-135 (weiter in FF-136, FF-137)
+Stand It.12: TEILWEISE GEKLÄRT – noch offen: FF-136, FF-137 (weiter in FF-138,
+            FF-139)
 Bezug:      REQ-SEM-01, Beispiele 11–14
 Problem:    – „Erkennt der Compiler ... eine Zahl, die exakt dem Ergebnis einer
               zuvor erfragten Rechenoperation ... entspricht“: Woran erkennt
@@ -3618,6 +3622,8 @@ Stand It.8: TEILWEISE GEKLÄRT – noch offen: FF-124, FF-125, FF-127 (weiter in
 Stand It.9: TEILWEISE GEKLÄRT – noch offen: FF-131 (weiter in FF-134)
 Stand It.10: TEILWEISE GEKLÄRT – noch offen: FF-134 (weiter in FF-135)
 Stand It.11: TEILWEISE GEKLÄRT – noch offen: FF-135 (weiter in FF-136, FF-137)
+Stand It.12: TEILWEISE GEKLÄRT – noch offen: FF-136, FF-137 (weiter in FF-138,
+            FF-139)
 Bezug:      Antwort F-062; REQ-SEM-01
 Problem:    REQ-SEM-01: Der Compiler erkennt eine Zahl, die „exakt dem
             Ergebnis … entspricht“, und ersetzt sie im AST. F-062: Die Werte
@@ -3803,8 +3809,8 @@ Ich hab mich hier so entschieden, da es meiner Enschätzung nach realistisch ist
 2) Das erzeugte Programm vom Kompiler sollte nicht auf libc zugreifen. Der Kompiler und die daraus erfolgten Programme, sollten unabhängig von Systembibliotheken sein, so dass der Kompiler auch von einer Distro ausgeführt werden kann, die muslc verwendet, selbst wenn der Kompiler von einer Distro compiliert wurde, die libc verwendet, und umgekehrt.
 
 ================================================================================
- Ende der Follow-up-Fragen (Iteration 2) – Stand Iteration 11: 43 geklärt,
- 1 teilweise geklärt, 0 offen (Restpunkte siehe Iteration 11)
+ Ende der Follow-up-Fragen (Iteration 2) – Stand Iteration 12: 43 geklärt,
+ 1 teilweise geklärt, 0 offen (Restpunkte siehe Iteration 12)
 ================================================================================
 
 
@@ -4514,6 +4520,8 @@ Stand It.8: TEILWEISE GEKLÄRT – noch offen: FF-124, FF-125, FF-127 (weiter in
 Stand It.9: TEILWEISE GEKLÄRT – noch offen: FF-131 (weiter in FF-134)
 Stand It.10: TEILWEISE GEKLÄRT – noch offen: FF-134 (weiter in FF-135)
 Stand It.11: TEILWEISE GEKLÄRT – noch offen: FF-135 (weiter in FF-136, FF-137)
+Stand It.12: TEILWEISE GEKLÄRT – noch offen: FF-136, FF-137 (weiter in FF-138,
+            FF-139)
 Bezug:      Antworten F-062, FF-037; REQ-SEM-01
 Problem:    – Die Antwort zu FF-037 beschreibt Standardwerte für zur
               Compile-Zeit unbekannte Werte, aber nicht, ob und wie die Zahl
@@ -4629,8 +4637,8 @@ Antwort:
 Ja
 
 ================================================================================
- Ende der Follow-up-Fragen (Iteration 3) – Stand Iteration 11: 28 geklärt,
- 1 teilweise geklärt (Restpunkte siehe Iteration 11)
+ Ende der Follow-up-Fragen (Iteration 3) – Stand Iteration 12: 28 geklärt,
+ 1 teilweise geklärt (Restpunkte siehe Iteration 12)
 ================================================================================
 
 
@@ -5048,6 +5056,8 @@ Stand It.8: TEILWEISE GEKLÄRT – noch offen: FF-124, FF-125, FF-127 (weiter in
 Stand It.9: TEILWEISE GEKLÄRT – noch offen: FF-131 (weiter in FF-134)
 Stand It.10: TEILWEISE GEKLÄRT – noch offen: FF-134 (weiter in FF-135)
 Stand It.11: TEILWEISE GEKLÄRT – noch offen: FF-135 (weiter in FF-136, FF-137)
+Stand It.12: TEILWEISE GEKLÄRT – noch offen: FF-136, FF-137 (weiter in FF-138,
+            FF-139)
 Bezug:      Antworten F-062, FF-037, FF-069; REQ-SEM-01; Synonyme.md
             Abschnitt 9; Beispiele 11–14, 41
 Problem:    – Die Antwort nennt „eckige Klammern“ (`[…]`); das Beispiel in der
@@ -5187,8 +5197,8 @@ Zug übernimmt vier Texte, wobei der dritte "Paul" und der vierte "Anna" heißen
 Die erste unbekannte Variable heißt hier `A` und die zweite unbekannte Variable `B`. Das gilt für alle drei Beispiele.
 
 ================================================================================
- Ende der Follow-up-Fragen (Iteration 4) – Stand Iteration 11: 17 geklärt,
- 1 teilweise geklärt (Restpunkte siehe Iteration 11)
+ Ende der Follow-up-Fragen (Iteration 4) – Stand Iteration 12: 17 geklärt,
+ 1 teilweise geklärt (Restpunkte siehe Iteration 12)
 ================================================================================
 
 
@@ -5625,6 +5635,8 @@ Stand It.8: TEILWEISE GEKLÄRT – noch offen: FF-125 (weiter in FF-131)
 Stand It.9: TEILWEISE GEKLÄRT – noch offen: FF-131 (weiter in FF-134)
 Stand It.10: TEILWEISE GEKLÄRT – noch offen: FF-134 (weiter in FF-135)
 Stand It.11: TEILWEISE GEKLÄRT – noch offen: FF-135 (weiter in FF-136, FF-137)
+Stand It.12: TEILWEISE GEKLÄRT – noch offen: FF-136, FF-137 (weiter in FF-138,
+            FF-139)
 Bezug:      Antwort FF-089 (Punkt 3); EBNF `io_statement`,
             `function_param_decl`, `function_call`; REQ-SYN-03
 Problem:    Das Beispiel der Antwort verwendet drei Formen, die nicht in der
@@ -5761,8 +5773,8 @@ Antwort:
 3) Ja
 
 ================================================================================
- Ende der Follow-up-Fragen (Iteration 5) – Stand Iteration 11: 13 geklärt,
- 1 teilweise geklärt (Restpunkte siehe Iteration 11)
+ Ende der Follow-up-Fragen (Iteration 5) – Stand Iteration 12: 13 geklärt,
+ 1 teilweise geklärt (Restpunkte siehe Iteration 12)
 ================================================================================
 
 
@@ -6079,6 +6091,8 @@ Stand It.8: TEILWEISE GEKLÄRT – noch offen: FF-125 (weiter in FF-131)
 Stand It.9: TEILWEISE GEKLÄRT – noch offen: FF-131 (weiter in FF-134)
 Stand It.10: TEILWEISE GEKLÄRT – noch offen: FF-134 (weiter in FF-135)
 Stand It.11: TEILWEISE GEKLÄRT – noch offen: FF-135 (weiter in FF-136, FF-137)
+Stand It.12: TEILWEISE GEKLÄRT – noch offen: FF-136, FF-137 (weiter in FF-138,
+            FF-139)
 Bezug:      Antworten FF-089 (Punkt 3), FF-102 (Punkt 2); REQ-SEM-01,
             REQ-SYN-03, REQ-SYN-07
 Problem:    – FF-089: Bei `Flurina merkt sich: 'Flurina übernimmt einen Text,
@@ -6204,8 +6218,8 @@ Antwort:
 4) Ja
 
 ================================================================================
- Ende der Follow-up-Fragen (Iteration 6) – Stand Iteration 11: 10 geklärt,
- 1 teilweise geklärt (Restpunkte siehe Iteration 11)
+ Ende der Follow-up-Fragen (Iteration 6) – Stand Iteration 12: 10 geklärt,
+ 1 teilweise geklärt (Restpunkte siehe Iteration 12)
 ================================================================================
 
 
@@ -6523,6 +6537,8 @@ Status:     GEKLÄRT (Iteration 8) – übernommen: REQ-SYN-01, REQ-SYN-07,
 Stand It.9: TEILWEISE GEKLÄRT – noch offen: FF-131 (weiter in FF-134)
 Stand It.10: TEILWEISE GEKLÄRT – noch offen: FF-134 (weiter in FF-135)
 Stand It.11: TEILWEISE GEKLÄRT – noch offen: FF-135 (weiter in FF-136, FF-137)
+Stand It.12: TEILWEISE GEKLÄRT – noch offen: FF-136, FF-137 (weiter in FF-138,
+            FF-139)
 Bezug:      Antworten FF-089, FF-102, FF-113; REQ-SEM-01, REQ-SYN-03,
             REQ-SYN-07; EBNF function_call
 Problem:    Laut Antwort zu FF-113 werden Platzhalter in allen Argumenten
@@ -6614,8 +6630,8 @@ Antwort:
 3) Es ist Option (a)
 
 ================================================================================
- Ende der Follow-up-Fragen (Iteration 7) – Stand Iteration 11: 10 geklärt,
- 1 teilweise geklärt (Restpunkte siehe Iteration 11)
+ Ende der Follow-up-Fragen (Iteration 7) – Stand Iteration 12: 10 geklärt,
+ 1 teilweise geklärt (Restpunkte siehe Iteration 12)
 ================================================================================
 
 
@@ -6765,6 +6781,8 @@ Status:     GEKLÄRT (Iteration 9) – übernommen: REQ-SYN-01, REQ-SEM-01, EBNF
             FF-134 (Warnungstext)
 Stand It.10: TEILWEISE GEKLÄRT – noch offen: FF-134 (weiter in FF-135)
 Stand It.11: TEILWEISE GEKLÄRT – noch offen: FF-135 (weiter in FF-136, FF-137)
+Stand It.12: TEILWEISE GEKLÄRT – noch offen: FF-136, FF-137 (weiter in FF-138,
+            FF-139)
 Bezug:      Antwort FF-125 (Frage 2); REQ-SYN-01, REQ-SYN-02, REQ-SYN-11,
             REQ-SEM-01; EBNF `assignment`; Synonyme.md Abschnitt 1
 Problem:    Die Antwort verwendet zwei neue Schreibweisen:
@@ -6839,8 +6857,8 @@ Antwort:
 4) Es sollte Option (a) sein.
 
 ================================================================================
- Ende der Follow-up-Fragen (Iteration 8) – Stand Iteration 11: 4 geklärt,
- 1 teilweise geklärt (Restpunkte siehe Iteration 11)
+ Ende der Follow-up-Fragen (Iteration 8) – Stand Iteration 12: 4 geklärt,
+ 1 teilweise geklärt (Restpunkte siehe Iteration 12)
 ================================================================================
 
 
@@ -6917,6 +6935,8 @@ FF-134  Warnung, wenn `heißt` eine Zahl erhält
 Status:     GEKLÄRT (Iteration 10) – übernommen: REQ-SYN-01, Beispiel 2,
             Synonyme.md; Folgefrage: FF-135 (`<Wert>` bei Laufzeitwerten)
 Stand It.11: TEILWEISE GEKLÄRT – noch offen: FF-135 (weiter in FF-136, FF-137)
+Stand It.12: TEILWEISE GEKLÄRT – noch offen: FF-136, FF-137 (weiter in FF-138,
+            FF-139)
 Bezug:      Antwort FF-131 (Frage 3); REQ-SYN-01, REQ-SYN-02, Beispiel 2
 Problem:    Laut Antwort wird eine Zahl bei `heißt` umgewandelt und dabei
             eine Warnung ausgegeben (`Paul heißt 22.`, `Paul heißt Emma.`).
@@ -6934,8 +6954,8 @@ Antwort:
 2) Es sollte Option (a) sein.
 
 ================================================================================
- Ende der Follow-up-Fragen (Iteration 9) – Stand Iteration 11: 2 geklärt,
- davon FF-134 mit Folgefrage (Restpunkte siehe Iteration 11)
+ Ende der Follow-up-Fragen (Iteration 9) – Stand Iteration 12: 2 geklärt,
+ davon FF-134 mit Folgefrage (Restpunkte siehe Iteration 12)
 ================================================================================
 
 
@@ -6961,6 +6981,8 @@ Status:     TEILWEISE GEKLÄRT (Iteration 11) – übernommen: REQ-SYN-01 (`hei�
             von Texten, EBNF `assignment`, Synonyme.md; offen: FF-136
             (eigentliche Frage zu `<Wert>` nicht beantwortet), FF-137 (Kollision
             mit der UTF-8-Byte-Summe)
+Stand It.12: TEILWEISE GEKLÄRT – noch offen: FF-136, FF-137 (weiter in FF-138,
+            FF-139)
 Bezug:      Antwort FF-134 (Frage 1); REQ-SYN-01, NFR-03
 Problem:    Die Warnung lautet `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl
             <Wert> wird bei „heißt“ in einen Text umgewandelt.` Sie ist eine
@@ -6980,8 +7002,8 @@ Optionen:   (a) Der Variablenname bzw. die Rechnung, wie im Quelltext:
 Antwort:
 Bei `Paul heißt <Emma + 2>.` wird zuerst `Emma + 2` gerechnet, und dann wird das Ergebnis in einen Text umgewandelt. Wenn jedoch `Paul heißt Emma + 2.` steht, dann sollte `Emma` in einen Text umgewandelt werden, und dann eine zwei angehängt werden, und dieser String dann der Wert von Paul sein. Das gleiche sollte dann auch passieren, wenn `Emma` ein String ist. Diese Regel sollte bei einer Addition von Texten übernommen werden, dass zwei Texte addiert werden können, und dann das Ergebnis dieser Addition ein Text ist, der einfach beide Texte hintereinander schreibt. Mit Texten sollte es sonst keine andere Rechenoperation erlaubt sein.
 ================================================================================
- Ende der Follow-up-Fragen (Iteration 10) – Stand Iteration 11: 0 geklärt,
- 1 teilweise geklärt (Restpunkte siehe Iteration 11)
+ Ende der Follow-up-Fragen (Iteration 10) – Stand Iteration 12: 0 geklärt,
+ 1 teilweise geklärt (Restpunkte siehe Iteration 12)
 ================================================================================
 
 
@@ -7002,6 +7024,10 @@ Aufbau jeder Frage: Bezug, Problem, Frage(n), Optionen (falls hilfreich).
 FF-136  Warnung bei `heißt`: `<Wert>`, wenn der Wert erst zur Laufzeit
         feststeht (Wiederholung von FF-135)
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 12) – übernommen: REQ-SYN-01 (`<Wert>`
+            = 0 bzw. 0,0, eine Warnung für `Paul heißt Emma + 2.`); offen:
+            FF-138 (bereits gespeicherte Eingabe, leerer String, `<Wert>` bei
+            Verkettung)
 Bezug:      FF-134, FF-135; REQ-SYN-01, NFR-03
 Problem:    Die Antwort zu FF-135 legt fest, wie `Paul heißt <Emma + 2>.` und
             `Paul heißt Emma + 2.` gerechnet werden (übernommen). Die Frage
@@ -7032,6 +7058,9 @@ Antwort:
 --------------------------------------------------------------------------------
 FF-137  Addition von Texten und die UTF-8-Byte-Summe
 --------------------------------------------------------------------------------
+Status:     TEILWEISE GEKLÄRT (Iteration 12) – übernommen: REQ-SYN-14 (Rechnen
+            mit Texten), REQ-SYN-01, EBNF `assignment` (nur `+`), Synonyme.md;
+            offen: FF-139 (Mischfälle Text/Zahl, Warnungstext, Typ des Subjekts)
 Bezug:      Antwort FF-135; REQ-SYN-01, REQ-SYN-02, REQ-SYN-14, FF-132,
             EBNF `assignment`
 Problem:    Laut Antwort werden Texte bei einer Addition aneinandergehängt,
@@ -7071,5 +7100,121 @@ Antwort:
 4) Es ist Option (a).
 
 ================================================================================
- Ende der Follow-up-Fragen (Iteration 11) – 2 offene Punkte (FF-136 – FF-137)
+ Ende der Follow-up-Fragen (Iteration 11) – Stand Iteration 12: 0 geklärt,
+ 2 teilweise geklärt (Restpunkte siehe Iteration 12)
+================================================================================
+
+
+################################################################################
+#  FOLLOW-UP-FRAGEN (Iteration 12)
+################################################################################
+
+Diese Fragen ergeben sich aus der Prüfung der Antworten auf FF-136 und
+FF-137. Die eindeutigen Teile der Antworten sind in Spezifikationen.md und
+Synonyme.md übernommen; die betroffenen Stellen sind dort mit
+„(offen: FF-xxx)“ markiert.
+
+Zuordnung:
+  FF-136 → FF-138          FF-137 → FF-139
+
+Aufbau jeder Frage: Bezug, Problem, Frage(n), Optionen (falls hilfreich).
+
+--------------------------------------------------------------------------------
+FF-138  `<Wert>` in der Warnung bei `heißt`: Eingaben und Texte
+--------------------------------------------------------------------------------
+Bezug:      Antwort FF-136; REQ-SYN-01, REQ-SYN-18, NFR-03
+Problem:    Übernommen: Steht der Wert beim Kompilieren nicht fest, steht für
+            `<Wert>` `0` bzw. `0,0`. Bei `Paul heißt Emma + 2.` gibt es eine
+            Warnung für den ganzen Satz. Unklar sind drei Teile:
+            – „außer es wurde schon eine Eingabe in diese Variable
+              gespeichert“: Die Warnung gibt der Kompiler aus, bevor das
+              Programm läuft. Eine Eingabe gibt es aber erst, wenn das
+              Programm läuft; der Kompiler kennt sie nie.
+            – „Wenn der Variablentyp ein Text ist, dann sollte es ein leerer
+              String sein“: Die Warnung gibt es nur, wenn eine Zahl in einen
+              Text umgewandelt wird. Ist `Emma` ein Text, gibt es bei
+              `Paul heißt Emma.` keine Umwandlung und keine Warnung.
+            – Bei `Paul heißt Emma + 2.` (Emma ist 22) gibt es eine Warnung,
+              aber zwei Werte (`22` und `2`).
+Frage(n):   1. Was ist mit der bereits gespeicherten Eingabe gemeint?
+            2. Wo soll der leere String stehen?
+            3. Was steht bei `Paul heißt Emma + 2.` für `<Wert>`?
+Optionen:   Zu 1: (a) Es steht immer `0` bzw. `0,0`, sobald der Wert von einer
+            Eingabe abhängt (der Kompiler kennt sie nicht); (b) die Warnung
+            wird zusätzlich beim Ausführen des Programms mit dem echten Wert
+            ausgegeben; (c) etwas anderes (bitte beschreiben).
+            Zu 2: (a) nirgends, der Teil entfällt, da es bei Texten keine
+            Warnung gibt; (b) in der Warnung bei `Paul heißt Emma + 2.`, wenn
+            `Emma` ein Text mit unbekanntem Wert ist (Text: `Die Zahl  wird …`
+            wäre dann aber falsch, da es keine Zahl ist); (c) etwas anderes.
+            Zu 3: (a) der Wert der Variable (`Die Zahl 22 wird …`); (b) das
+            Ergebnis (`Die Zahl 222 wird …`); (c) alle Zahlen, z. B.
+            `Die Zahlen 22 und 2 werden bei „heißt“ in einen Text
+            umgewandelt.`
+Antwort:
+1) Es sollte die Option (a) sein
+2) Wenn Anna eine Textvariable ist, deklariert wird, und erst nach der ersten Verwendung eine Eingabe oder Zuweisung enthält, dann sollte bis zu diesem Punkt Anna ein leerer String sein.
+3) Es sollte die Option (b) sein.
+
+--------------------------------------------------------------------------------
+FF-139  Rechnen mit Texten: Mischfälle, Warnungstext und Typ des Subjekts
+--------------------------------------------------------------------------------
+Bezug:      Antwort FF-137; REQ-SYN-14, REQ-SYN-01, REQ-SYN-02
+Problem:    Übernommen (REQ-SYN-14): Addition verkettet (eine Zahl wird mit
+            Warnung zum Text), Subtraktion und Division zweier Texte rechnen
+            mit den Byte-Summen und ergeben einen Text, Multiplikation
+            wiederholt den ersten Text so oft, wie der zweite Operand
+            angibt; bei `ist` wird zuerst in eine Zahl umgewandelt. Offen:
+            – Subtraktion und Division mit einem Text und einer Zahl
+              (`X subtrahiert "Anna" und 3.`, `X dividiert 500 durch "Anna".`):
+              Die Antwort beschreibt nur zwei Texte.
+            – Multiplikation mit der Zahl zuerst (`X multipliziert 3 und
+              "Anna".`): Die Antwort sagt, der erste Text wird wiederholt.
+            – Multiplikation mit `0`, einer negativen Zahl oder einer
+              Gleitkommazahl (`"Anna"` mal `2,5`), und mit `""` (Byte-Summe
+              `0`).
+            – Text der Warnung bei Subtraktion, Multiplikation und Division.
+            – Typ des Subjekts: Eine Variable wechselt ihren Typ nie
+              (REQ-SYN-01). Was gilt bei `X ist 5. X addiert "Anna" und 3.`?
+              Das Ergebnis `"Anna3"` ist ein Text, `X` aber eine Zahl.
+            – Division: Das Ergebnis kann eine Gleitkommazahl sein
+              (`"Paul"` durch `"Anna"` → 402 / 382 → `"1,05…"`). Wie viele
+              Nachkommastellen hat der Text?
+Frage(n):   1. Was gilt bei Subtraktion und Division mit einem Text und einer
+               Zahl?
+            2. Was gilt bei `X multipliziert 3 und "Anna".`?
+            3. Was gilt bei Multiplikation mit 0, einer negativen Zahl, einer
+               Gleitkommazahl oder `""`?
+            4. Wie lautet die Warnung bei Subtraktion, Multiplikation und
+               Division mit Texten?
+            5. Was gilt, wenn das Subjekt schon eine Zahl ist?
+            6. Wie wird das Ergebnis einer Division in einen Text umgewandelt?
+Optionen:   Zu 1: (a) Der Text wird ohne Warnung in seine Byte-Summe
+            umgewandelt, gerechnet, und das Ergebnis ist ein Text (wie bei
+            zwei Texten); (b) wie (a), aber das Ergebnis ist eine Zahl;
+            (c) Fehler.
+            Zu 2: (a) auch dann wird der Text wiederholt (`"AnnaAnnaAnna"`);
+            (b) der Text wird in seine Byte-Summe umgewandelt und gerechnet.
+            Zu 3: (a) 0, negative Zahl und `""` ergeben `""`; eine
+            Gleitkommazahl wird zur geraden Zahl gerundet (REQ-SYN-02);
+            (b) Fehler bzw. Laufzeitfehler; (c) etwas anderes.
+            Zu 4: z. B. `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird mit
+            Texten subtrahiert.` (bzw. `multipliziert`, `dividiert`).
+            Zu 5: (a) das Ergebnis wird mit Warnung nach REQ-SYN-02 in die
+            Byte-Summe umgewandelt (`X` erhält die Byte-Summe von
+            `"Anna3"`); (b) wie bei `ist`: zuerst wird der Text in eine Zahl
+            umgewandelt, dann gerechnet (`X` erhält 382 + 3 = 385);
+            (c) Fehler.
+            Zu 6: (a) wie bei der Ausgabe einer Gleitkommazahl
+            (REQ-SYN-02, Dezimalkomma); (b) gerundet auf eine Ganzzahl.
+Antwort:
+1) Es sollte die Option (a) sein.
+2) Es sollte die Option (a) sein.
+3) Es sollte die Option (a) sein, mit dem Unterschied bei negativen Zahlen, wo mit einem Fehler und der Fehlermeldung `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht einen Text weniger als null mal auszugeben.`
+4) Ich nehme deinen Vorschlag.
+5) Es sollte die Option (b) sein.
+6) Es sollte die Option (a) sein.
+
+================================================================================
+ Ende der Follow-up-Fragen (Iteration 12) – 2 offene Punkte (FF-138 – FF-139)
 ================================================================================
