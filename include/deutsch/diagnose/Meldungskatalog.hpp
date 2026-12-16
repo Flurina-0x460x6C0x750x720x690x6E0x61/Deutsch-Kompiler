@@ -78,7 +78,12 @@
 //
 //   E-TYP-001  REQ-SYN-14 (Text mal negative Zahl)
 //              „Es wird versucht einen Text weniger als null mal
-//              auszugeben.“ (FF-139)
+//              auszugeben.“ (FF-139); zur Laufzeit als
+//              „[LAUFZEITFEHLER]: …“, Exit-Code 8 (FF-141)
+//
+//   W-NAM-001  REQ-SYN-01 (Deklaration ohne Wert, gelesen vor der ersten
+//              Zuweisung)
+//              „Die Variable {0} hat hier noch keinen Wert.“ (FF-140)
 //
 //   E-LEX-001  REQ-FILE-05 (Zeichen, die es im Deutschen nicht gibt)
 //              „Das Zeichen '{0}' ist außerhalb eines Strings nicht

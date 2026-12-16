@@ -33,6 +33,10 @@
  * ----------------------------------------------------------------------------
  *  Besucher in Quelltextreihenfolge (wichtig, damit „Verwendung vor
  *  Deklaration“ erkannt wird, F-047):
+ *   - Deklaration ohne Wert („Anna ist ein Text.“, „… eine Zahl.“,
+ *     „… eine Gleitkommazahl.“) deklariert mit Standardwert ("", 0, 0,0);
+ *     Lesen vor der ersten Zuweisung → Warnung „Die Variable <Name> hat
+ *     hier noch keinen Wert.“ (FF-140).
  *   - Bei deklarierenden Anweisungen: zuerst die Wert-Ausdrücke auflösen
  *     (rechte Seite), DANN das Ziel deklarieren. Dadurch ist
  *     „Paul heißt Paul.“ (Bsp. 3) bei unbekanntem Paul ein Fehler bzw. nach

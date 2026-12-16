@@ -81,8 +81,8 @@
  *     Umwandlungswarnung, Ergebnis Text; Multiplikation wiederholt den
  *     Text (auch „3 mal "Anna"“; 0 oder "" → "", Gleitkommazahl zur
  *     geraden Zahl gerundet, negativ → Fehler „Es wird versucht einen
- *     Text weniger als null mal auszugeben.“; zur Laufzeit: offen,
- *     FF-141); bei −, ·, ÷ Warnung „Es wird mit Texten subtrahiert.“
+ *     Text weniger als null mal auszugeben.“; erst zur Laufzeit negativ →
+ *     Laufzeitfehler, Exit-Code 8, FF-141; Betrag: offen, FF-143); bei −, ·, ÷ Warnung „Es wird mit Texten subtrahiert.“
  *     usw. (FF-139). Bei „ist“ oder wenn das Subjekt schon eine Zahl ist:
  *     str → Bytesumme + Warnung, dann rechnen.
  *     Liste/Struktur → Fehler.
