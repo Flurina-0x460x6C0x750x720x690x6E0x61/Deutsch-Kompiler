@@ -14,7 +14,7 @@
 
 - `Fragen.txt` – Klärungsstand aller Fragen zur Spezifikation. Die Abschnitte **Follow-up-Fragen** enthalten die noch offenen Punkte (IDs `FF-xxx`).
 - **Kennzeichnung offener Punkte:** Stellen dieser Spezifikation, die mit **(offen: FF-xxx)** markiert sind, sind noch nicht verbindlich und dürfen erst nach Beantwortung der genannten Follow-up-Frage umgesetzt werden.
-- `Synonyme.md` – verbindliche Liste der zulässigen Alternativen (Synonyme) je Operation und der Wertnomen-Kategorien (REQ-LEX-08, REQ-SYN-10). Alle Phrasen der EBNF (Abschnitt 3.2) sind dort aufgeführt (FF-079). Einzelne Punkte sind noch offen (FF-142, FF-143).
+- `Synonyme.md` – verbindliche Liste der zulässigen Alternativen (Synonyme) je Operation und der Wertnomen-Kategorien (REQ-LEX-08, REQ-SYN-10). Alle Phrasen der EBNF (Abschnitt 3.2) sind dort aufgeführt (FF-079). Einzelne Punkte sind noch offen (FF-144).
 - `Fehlermeldungen.md` – Dokumentation aller Fehler, Warnungen und Hinweise mit ihrer Bedeutung (NFR-03). Wird mit der Implementierung erstellt.
 - `Mastertabelle_Ganzzahl.txt`, `Mastertabelle_Gleitkommazahl.txt` – Master-Tabellen des Zufallsgenerators (REQ-SEM-03). Sie werden bei der Installation als Textdateien mitgeliefert.
 - Header-Datei der Fehlercodes – siehe NFR-04.
@@ -370,11 +370,13 @@ assignment        ::= [ article ] identifier ( "heißt" | "ist" )
                         [ "alt" ]
                     | [ article ] identifier "heißt"
                         ( literal | identifier | placeholder )
-                        "+" ( literal | identifier | placeholder )
-                        { "+" ( literal | identifier | placeholder ) }
+                        concat_op ( literal | identifier | placeholder )
+                        { concat_op ( literal | identifier | placeholder ) }
                         (* Verkettung als Text, ohne Rechnung:
                            "Paul heißt Emma + 2." → "222" (FF-135);
-                           nur "+", nicht "plus" oder "und" (FF-137) *)
+                           "+", "plus" und "und" (FF-142; ersetzt FF-137,
+                           Frage 4); Abgrenzung von "und" zur Verbindung
+                           zweier Anweisungen: offen, FF-144 *)
                     | [ article ] identifier ( "hat" | "besitzt" )
                         "den Wert" [ "von" ]
                         ( literal | identifier | placeholder )
@@ -399,6 +401,9 @@ struct_def        ::= ( "Eine" | "Ein" ) identifier "besteht aus" field_list ;
 field_list        ::= [ article ] identifier
                         { "," [ "hat" ] [ article ] identifier }
                         "und" [ article ] identifier ;
+
+concat_op         ::= "+" | "plus" | "und" ;
+                      (* nur bei der Verkettung mit "heißt", FF-142 *)
 
 type_declaration  ::= identifier "ist" ( "ein" | "eine" )
                         ( "Text" | "Zahl" | "Gleitkommazahl" ) ;
@@ -799,7 +804,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
     * `Paul hat den Wert von <Emma>.` → `Paul` ist die Zahl `22`.
     * `Paul heißt Emma.` → `Paul` ist der String `"22"`, da `Emma` nicht in Anführungszeichen steht und deshalb die Variable gemeint ist (FF-131), mit Warnung (FF-134).
     * `Paul heißt <Emma + 2>.` → Zuerst wird `Emma + 2` gerechnet (`24`), dann wird das Ergebnis in einen Text umgewandelt: `Paul` ist der String `"24"` (FF-135).
-    * `Paul heißt Emma + 2.` → Ohne Klammern wird nicht gerechnet: `Emma` wird in einen Text umgewandelt und `2` als Text angehängt; `Paul` ist der String `"222"`. Ist `Emma` ein String (`Emma heißt "Anna".`), wird ebenso angehängt: `"Anna2"` (FF-135). Ist `Emma` eine Zahl, gibt es für den ganzen Satz eine einzige Warnung, da das Ergebnis eine Umwandlung ist (FF-136); für `<Wert>` steht das Ergebnis: `Die Zahl 222 wird bei „heißt“ in einen Text umgewandelt.` (FF-138). Nur `+` ist zulässig, nicht `plus` oder `und` (FF-137).
+    * `Paul heißt Emma + 2.` → Ohne Klammern wird nicht gerechnet: `Emma` wird in einen Text umgewandelt und `2` als Text angehängt; `Paul` ist der String `"222"`. Ist `Emma` ein String (`Emma heißt "Anna".`), wird ebenso angehängt: `"Anna2"` (FF-135). Ist `Emma` eine Zahl, gibt es für den ganzen Satz eine einzige Warnung, da das Ergebnis eine Umwandlung ist (FF-136); für `<Wert>` steht das Ergebnis: `Die Zahl 222 wird bei „heißt“ in einen Text umgewandelt.` (FF-138). Statt `+` sind auch `plus` und `und` zulässig (`Paul heißt Emma plus 2.`, `Paul heißt Emma und 2.`) (FF-142; ersetzt FF-137, Frage 4). (Wie `und` hier von der Verbindung zweier Anweisungen mit `und` unterschieden wird: offen: FF-144)
   * Rechnen mit Texten: siehe REQ-SYN-14 (FF-135, FF-137).
   * Ein Platzhalter ohne Anführungszeichen (`<Emma>`, `[Emma]`) ist überall zulässig, wo ein Variablenname als Wert stehen darf, und bedeutet dasselbe wie der Name; darin darf auch eine Rechnung stehen (`Paul hat den Wert von <Emma + 2>.`) (FF-131, EBNF `placeholder`).
   * `hat den Wert von` ist gleichbedeutend mit `hat den Wert`, auch bei den Synonymen (`besitzt den Wert von` …) (FF-131).
@@ -811,7 +816,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
     * `Anna ist der Wert, der im ersten Feld in der ersten Zeile vom Spielbrett steht.`: `Anna` erhält den Elementtyp des Arrays, bei einem Array aus `int` also `int`, bei einem Array aus Strings `str` (FF-096, FF-116). Das gilt nur, wenn `Anna` dabei ihren Typ erhält. Hat `Anna` bereits einen anderen Typ, behält sie ihn, und der Wert wird mit Warnung nach REQ-SYN-02 umgewandelt (FF-126).
   * Eine Variable wechselt ihren Typ nie: Bei jeder späteren Zuweisung mit `ist` (und allen anderen Zuweisungsformen) wird der Wert nach REQ-SYN-02 in den bereits festgelegten Typ umgewandelt (FF-126).
   * Typen von Strukturfeldern werden bei der ersten Zuweisung an das Feld festgelegt (per Backtracking über die Quelltextreihenfolge), und zwar innerhalb der Bibliothek, in der die Struktur definiert ist. Ist dort keine Typzuweisung möglich, ist der Feldtyp `str`; spätere Zuweisungen anderer Typen (z. B. aus dem Hauptprogramm) werden nach REQ-SYN-02 konvertiert.
-  * Standardwerte: Buchstabe `''` (NUL-Zeichen), String `""`, Int `0`, Double `0,0`. Eine Variable kann ohne Wert deklariert werden (`Anna ist ein Text.`, `Emma ist eine Zahl.`, `Lena ist eine Gleitkommazahl.`, EBNF `type_declaration`). Bis zu ihrer ersten Eingabe oder Zuweisung hat sie den Standardwert ihres Typs (`""`, `0`, `0,0`) (FF-138, FF-140). Wird sie vorher gelesen, gibt es die Warnung `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Variable <Name> hat hier noch keinen Wert.` (FF-140). Beispiel: `Anna ist ein Text. Max heißt Anna + "3". Anna hat den Wert "52".` → `Max` ist `"3"`, mit dieser Warnung in der zweiten Zeile (FF-140). (In der Antwort steht `Max heißt Anna plus "3".`; nach FF-137 ist bei `heißt` aber nur `+` zulässig: offen: FF-142) `""`, `'\0'` und `0x0` bezeichnen bei Strings dasselbe: einen String aus dem NUL-Zeichen mit der Länge 1 (FF-057, REQ-LEX-03).
+  * Standardwerte: Buchstabe `''` (NUL-Zeichen), String `""`, Int `0`, Double `0,0`. Eine Variable kann ohne Wert deklariert werden (`Anna ist ein Text.`, `Emma ist eine Zahl.`, `Lena ist eine Gleitkommazahl.`, EBNF `type_declaration`). Bis zu ihrer ersten Eingabe oder Zuweisung hat sie den Standardwert ihres Typs (`""`, `0`, `0,0`) (FF-138, FF-140). Wird sie vorher gelesen, gibt es die Warnung `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Variable <Name> hat hier noch keinen Wert.` (FF-140). Beispiel: `Anna ist ein Text. Max heißt Anna + "3". Anna hat den Wert "52".` → `Max` ist `"3"`, mit dieser Warnung in der zweiten Zeile (FF-140). (Statt `+` ist auch `plus` zulässig: `Max heißt Anna plus "3".`, FF-142) `""`, `'\0'` und `0x0` bezeichnen bei Strings dasselbe: einen String aus dem NUL-Zeichen mit der Länge 1 (FF-057, REQ-LEX-03).
 * REQ-SYN-02 (Deterministische Typkonvertierung):
   * Zahl $\rightarrow$ String: Konvertierung in Dezimaldarstellung (`2` $\rightarrow$ `"2"`); Gleitkommazahlen mit Komma (`1,25`).
   * String $\rightarrow$ Zahl: Aufsummierung der vorzeichenlosen UTF-8-Bytes (nicht Codepoints) des Strings. Bei jeder impliziten Konvertierung wird eine Warnung inkl. Zeilennummer ausgegeben: `[WARNUNG]: String wird implizit in eine Zahl konvertiert (UTF-8-Byte-Summe).` (Datei, Zeile und Spalte nach NFR-03, FF-120)
@@ -942,7 +947,9 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
     * Subtraktion und Division mit mindestens einem Text: Jeder Text wird ohne Warnung nach REQ-SYN-02 in seine UTF-8-Byte-Summe umgewandelt, die Zahlen werden in der geschriebenen Reihenfolge verrechnet, und das Ergebnis wird zurück in einen Text umgewandelt (`"Paul"` − `"Anna"` → `402 − 382` → `"20"`; `X subtrahiert "Anna" und 3.` → `"379"`) (FF-137, FF-139). Eine Gleitkommazahl als Ergebnis wird wie bei der Ausgabe mit Dezimalkomma in Text umgewandelt (REQ-SYN-02) (FF-139).
     * Multiplikation: Der Text wird so oft hintereinander geschrieben, wie der andere Operand angibt, auch wenn die Zahl zuerst steht (`X multipliziert "Anna" und 3.` und `X multipliziert 3 und "Anna".` → `"AnnaAnnaAnna"`) (FF-139). Sind beide Operanden Texte, wird der erste wiederholt und der zweite dafür in seine UTF-8-Byte-Summe umgewandelt (`"Anna"` mal `"Paul"` → `"Anna"` 402-mal).
       * Mit `0` oder `""` (Byte-Summe `0`) entsteht `""`; eine Gleitkommazahl wird nach REQ-SYN-02 zur geraden Zahl gerundet (`2,5` → `2`) (FF-139).
-      * Mit einer negativen Zahl ist das ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht einen Text weniger als null mal auszugeben.` (FF-139). Steht die Zahl erst zur Laufzeit fest (z. B. nach einer Eingabe) und ist sie bei der Multiplikation negativ, endet das Programm mit einem Laufzeitfehler (Exit-Code `8`, REQ-SEM-06): `[LAUFZEITFEHLER]: Es wird versucht einen Text weniger als null mal auszugeben.` (FF-141). (Laut Antwort gilt dagegen der Betrag der Zahl, wenn „die Variable nach der Multiplikation negativ wird“; was damit gemeint ist: offen: FF-143)
+      * Mit einer negativen Zahl ist das ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht einen Text weniger als null mal auszugeben.` (FF-139). Steht die Zahl erst zur Laufzeit fest (z. B. nach einer Eingabe) und ist sie bei der Multiplikation negativ, endet das Programm mit einem Laufzeitfehler (Exit-Code `8`, REQ-SEM-06): `[LAUFZEITFEHLER]: Es wird versucht einen Text weniger als null mal auszugeben.` (FF-141). Maßgeblich ist der Wert der Zahl zum Zeitpunkt der Multiplikation; was danach mit der Variable geschieht, spielt keine Rolle (FF-143). Beispiele:
+        * `Anna ist -5. Max rechnet Anna mal "Ich" und merkt sich das Ergebnis. Anna ist 6.` → Fehler (der Wert steht beim Kompilieren fest).
+        * `Anna ist 5. Max rechnet Anna mal "Ich" und merkt sich das Ergebnis. Anna ist -6.` → `Max` ist `"IchIchIchIchIch"`.
     * Bei Subtraktion, Multiplikation und Division mit Texten wird eine Warnung ausgegeben: `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird mit Texten subtrahiert.` bzw. `… multipliziert.` / `… dividiert.` (FF-139)
     * Bei `ist` (Zuweisung einer Zahl) wird ein Text dagegen zuerst mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt und dann gerechnet: `Emma ist "Anna" + 2.` → `382 + 2` → `384` (FF-137).
     * Die Regeln gelten auch für Text-Parameter bei `diese … Zahlen` (FF-132, FF-137).
