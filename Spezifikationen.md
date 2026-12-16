@@ -14,7 +14,7 @@
 
 - `Fragen.txt` – Klärungsstand aller Fragen zur Spezifikation. Die Abschnitte **Follow-up-Fragen** enthalten die noch offenen Punkte (IDs `FF-xxx`).
 - **Kennzeichnung offener Punkte:** Stellen dieser Spezifikation, die mit **(offen: FF-xxx)** markiert sind, sind noch nicht verbindlich und dürfen erst nach Beantwortung der genannten Follow-up-Frage umgesetzt werden.
-- `Synonyme.md` – verbindliche Liste der zulässigen Alternativen (Synonyme) je Operation und der Wertnomen-Kategorien (REQ-LEX-08, REQ-SYN-10). Alle Phrasen der EBNF (Abschnitt 3.2) sind dort aufgeführt (FF-079). Einzelne Punkte sind noch offen (FF-144).
+- `Synonyme.md` – verbindliche Liste der zulässigen Alternativen (Synonyme) je Operation und der Wertnomen-Kategorien (REQ-LEX-08, REQ-SYN-10). Alle Phrasen der EBNF (Abschnitt 3.2) sind dort aufgeführt (FF-079). Alle Fragen sind derzeit geklärt (Stand Iteration 16).
 - `Fehlermeldungen.md` – Dokumentation aller Fehler, Warnungen und Hinweise mit ihrer Bedeutung (NFR-03). Wird mit der Implementierung erstellt.
 - `Mastertabelle_Ganzzahl.txt`, `Mastertabelle_Gleitkommazahl.txt` – Master-Tabellen des Zufallsgenerators (REQ-SEM-03). Sie werden bei der Installation als Textdateien mitgeliefert.
 - Header-Datei der Fehlercodes – siehe NFR-04.
@@ -257,6 +257,9 @@ program           ::= { statement | comment } ;
    werden (Beispiel 35). *)
 statement         ::= ( simple_statement { "und" simple_statement }
                       | control_structure ) "." ;
+                      (* "und" nach einer Verkettung mit "heißt":
+                         folgt eine vollständige Anweisung, gilt diese
+                         Regel, sonst concat_op (FF-144) *)
 
 simple_statement  ::= module_import
                     | entry_point
@@ -375,8 +378,10 @@ assignment        ::= [ article ] identifier ( "heißt" | "ist" )
                         (* Verkettung als Text, ohne Rechnung:
                            "Paul heißt Emma + 2." → "222" (FF-135);
                            "+", "plus" und "und" (FF-142; ersetzt FF-137,
-                           Frage 4); Abgrenzung von "und" zur Verbindung
-                           zweier Anweisungen: offen, FF-144 *)
+                           Frage 4). Folgt auf "und" eine vollständige
+                           Anweisung (Subjekt und Verb), verbindet "und"
+                           zwei Anweisungen (statement), sonst wird
+                           angehängt (FF-144) *)
                     | [ article ] identifier ( "hat" | "besitzt" )
                         "den Wert" [ "von" ]
                         ( literal | identifier | placeholder )
@@ -804,7 +809,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
     * `Paul hat den Wert von <Emma>.` → `Paul` ist die Zahl `22`.
     * `Paul heißt Emma.` → `Paul` ist der String `"22"`, da `Emma` nicht in Anführungszeichen steht und deshalb die Variable gemeint ist (FF-131), mit Warnung (FF-134).
     * `Paul heißt <Emma + 2>.` → Zuerst wird `Emma + 2` gerechnet (`24`), dann wird das Ergebnis in einen Text umgewandelt: `Paul` ist der String `"24"` (FF-135).
-    * `Paul heißt Emma + 2.` → Ohne Klammern wird nicht gerechnet: `Emma` wird in einen Text umgewandelt und `2` als Text angehängt; `Paul` ist der String `"222"`. Ist `Emma` ein String (`Emma heißt "Anna".`), wird ebenso angehängt: `"Anna2"` (FF-135). Ist `Emma` eine Zahl, gibt es für den ganzen Satz eine einzige Warnung, da das Ergebnis eine Umwandlung ist (FF-136); für `<Wert>` steht das Ergebnis: `Die Zahl 222 wird bei „heißt“ in einen Text umgewandelt.` (FF-138). Statt `+` sind auch `plus` und `und` zulässig (`Paul heißt Emma plus 2.`, `Paul heißt Emma und 2.`) (FF-142; ersetzt FF-137, Frage 4). (Wie `und` hier von der Verbindung zweier Anweisungen mit `und` unterschieden wird: offen: FF-144)
+    * `Paul heißt Emma + 2.` → Ohne Klammern wird nicht gerechnet: `Emma` wird in einen Text umgewandelt und `2` als Text angehängt; `Paul` ist der String `"222"`. Ist `Emma` ein String (`Emma heißt "Anna".`), wird ebenso angehängt: `"Anna2"` (FF-135). Ist `Emma` eine Zahl, gibt es für den ganzen Satz eine einzige Warnung, da das Ergebnis eine Umwandlung ist (FF-136); für `<Wert>` steht das Ergebnis: `Die Zahl 222 wird bei „heißt“ in einen Text umgewandelt.` (FF-138). Statt `+` sind auch `plus` und `und` zulässig (`Paul heißt Emma plus 2.`, `Paul heißt Emma und 2.`) (FF-142; ersetzt FF-137, Frage 4). Folgt auf `und` eine vollständige Anweisung (Subjekt und Verb), verbindet `und` zwei Anweisungen; sonst wird angehängt (FF-144): `Paul heißt Emma und Anna.` hängt an, `Paul heißt Emma und Anna sagt ihren Namen.` sind zwei Anweisungen (`Paul heißt Emma.` und `Anna sagt ihren Namen.`).
   * Rechnen mit Texten: siehe REQ-SYN-14 (FF-135, FF-137).
   * Ein Platzhalter ohne Anführungszeichen (`<Emma>`, `[Emma]`) ist überall zulässig, wo ein Variablenname als Wert stehen darf, und bedeutet dasselbe wie der Name; darin darf auch eine Rechnung stehen (`Paul hat den Wert von <Emma + 2>.`) (FF-131, EBNF `placeholder`).
   * `hat den Wert von` ist gleichbedeutend mit `hat den Wert`, auch bei den Synonymen (`besitzt den Wert von` …) (FF-131).

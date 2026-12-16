@@ -54,7 +54,8 @@
  *     gespeichert: ebenfalls 0 bzw. 0,0, FF-138). Bei „Paul heißt
  *     Emma + 2.“ steht das Ergebnis („222“) in der Warnung (FF-138).
  *   - „Paul heißt Emma + 2.“ hängt als Text an („"222"“), auch mit
- *     „plus“ und „und“ (FF-142; Abgrenzung von „und“: offen, FF-144); eine
+ *     „plus“ und „und“ (FF-142); folgt auf „und“ eine vollständige
+ *     Anweisung, sind es zwei Anweisungen (FF-144, Parser); eine
  *     Warnung für den ganzen Satz (FF-135 – FF-137). „Paul heißt
  *     <Emma + 2>.“ rechnet zuerst („"24"“).
  *     „Paul heißt Emma.“ → Wert von Emma als String (Bsp. 2).
