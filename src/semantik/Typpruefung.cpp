@@ -50,7 +50,11 @@
  *     Warnung „Die Zahl <Wert> wird bei „heißt“ in einen Text
  *     umgewandelt.“ umgewandelt; ein Wert in Anführungszeichen ist schon
  *     ein String, ohne Warnung (FF-125, FF-131, FF-134; <Wert> bei erst
- *     zur Laufzeit bekanntem Wert: offen, FF-135).
+ *     zur Laufzeit bekanntem Wert: offen, FF-136).
+ *   - „Paul heißt Emma + 2.“ hängt als Text an („"222"“), „Paul heißt
+ *     <Emma + 2>.“ rechnet zuerst („"24"“). Texte dürfen addiert werden
+ *     (Verkettung), andere Rechenoperationen mit Texten nicht (FF-135;
+ *     Verhältnis zur UTF-8-Byte-Summe offen: FF-137).
  *     „Paul heißt Emma.“ → Wert von Emma als String (Bsp. 2).
  *   - „diese <n> Zahlen“: n muss der Parameteranzahl entsprechen, sonst
  *     Fehler; Text-Parameter mit Warnung umwandeln (FF-132).

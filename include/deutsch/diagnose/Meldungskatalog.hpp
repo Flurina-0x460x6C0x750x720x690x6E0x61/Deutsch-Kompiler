@@ -69,7 +69,7 @@
 //
 //   W-TYP-003  REQ-SYN-01 („heißt“ mit einer Zahl)
 //              „Die Zahl {0} wird bei „heißt“ in einen Text umgewandelt.“
-//              (FF-134; {0} bei Laufzeitwerten offen: FF-135)
+//              (FF-134; {0} bei Laufzeitwerten offen: FF-136)
 //
 //   E-LEX-001  REQ-FILE-05 (Zeichen, die es im Deutschen nicht gibt)
 //              „Das Zeichen '{0}' ist außerhalb eines Strings nicht

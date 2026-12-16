@@ -3,8 +3,8 @@
 **Status:** verbindlich (Spezifikationen.md, REQ-LEX-08). Zeilen mit vier zusätzlichen Alternativen sind in
 dieser Phase vollständig (FF-055). Die Phrasen dieser Datei und der EBNF (Spezifikationen.md, Abschnitt 3.2)
 sind gegenseitig abgeglichen (FF-079); Phrasen der EBNF ohne eigene Zeile in den Abschnitten 1–7 stehen in
-Abschnitt 11. Offene Einzelpunkte stehen in `Fragen.txt`: FF-135 (`<Wert>` in der Warnung bei `heißt`, wenn der Wert erst
-zur Laufzeit feststeht).
+Abschnitt 11. Offene Einzelpunkte stehen in `Fragen.txt`: FF-136 (`<Wert>` in der Warnung bei `heißt`), FF-137
+(Addition von Texten, Schreibweisen der Verkettung bei `heißt`).
 
 Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variablennamen verwendet werden
 (REQ-LEX-01).
@@ -25,7 +25,7 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Semantik- / Typ-Hinweis |
 |---|---|---|---|
 | Zuweisung einer Zahl | `ist` | `lautet`, `entspricht`, `beträgt`, `misst`, `beläuft sich auf` | Zahlzuweisung (`REQ-SYN-01`); ein String (Literal oder Wert einer String-Variable) wird mit Warnung in eine Zahl umgewandelt (FF-054, FF-080); bei Feldern von Strukturen und Arrays entscheidet der Typ des Feldes, solange die Variable noch keinen Typ hat (FF-096, FF-126) |
-| Zuweisung eines Texts | `heißt` | `ist benannt`, `wird genannt`, `trägt den Namen`, `hat den Namen`, `wird bezeichnet als`, `wird betitelt`, `trägt die Bezeichnung`, `nennt sich`, `ist bezeichnet als`, `hat den Text`, `enthält den Text`, `beinhaltet den Text`, `besteht aus dem Text` | Weist immer einen Text zu; eine Zahl wird mit Warnung („Die Zahl <Wert> wird bei „heißt“ in einen Text umgewandelt.“) in einen String umgewandelt (`Paul heißt <Emma>.` und `Paul heißt Emma.` → `"22"`); ein Wert in Anführungszeichen ist schon ein String, ohne Warnung (`REQ-SYN-01`, FF-125, FF-131, FF-134) |
+| Zuweisung eines Texts | `heißt` | `ist benannt`, `wird genannt`, `trägt den Namen`, `hat den Namen`, `wird bezeichnet als`, `wird betitelt`, `trägt die Bezeichnung`, `nennt sich`, `ist bezeichnet als`, `hat den Text`, `enthält den Text`, `beinhaltet den Text`, `besteht aus dem Text` | Weist immer einen Text zu; eine Zahl wird mit Warnung („Die Zahl <Wert> wird bei „heißt“ in einen Text umgewandelt.“) in einen String umgewandelt (`Paul heißt <Emma>.` und `Paul heißt Emma.` → `"22"`); ein Wert in Anführungszeichen ist schon ein String, ohne Warnung (`REQ-SYN-01`, FF-125, FF-131, FF-134); `Paul heißt Emma + 2.` hängt als Text an (`"222"`), `Paul heißt <Emma + 2>.` rechnet zuerst (`"24"`) (FF-135) |
 | Zuweisung (Typ aus dem Wert) | `hat den Wert`, `besitzt den Wert` | `trägt den Wert`, `erhält den Wert`, `bekommt den Wert`, `führt den Wert` | Der Typ ergibt sich aus dem Wert (Siehe `REQ-SYN-01`); die Bezeichnung ist nur eine Gruppierung (FF-054); `von` danach ist optional, auch bei den Alternativen (`hat den Wert von <Emma>`, `besitzt den Wert von …`) (FF-131) |
 | Neuzuweisung | `wird nun der Wert … übergeben` | `wird nun der Wert … gegeben`, `wird nun der Wert … zugewiesen`, `wird nun der Wert … zugeteilt`, `wird nun der Wert … überreicht`, `wird nun der Wert … überlassen` | Überschreibt/weist neuen Wert zu |
 | Feld ändern | `hat … in … geändert` | `hat … in … umgeändert`, `hat … in … abgeändert`, `hat … in … verwandelt`, `hat … in … umgewandelt`, `hat … in … korrigiert` | - |
