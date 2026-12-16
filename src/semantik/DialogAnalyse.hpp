@@ -16,14 +16,19 @@
  *     InterpolierteZeichenkette zerlegt; der Wert wird zur Laufzeit
  *     eingesetzt (FF-089, FF-101). Verdoppelte Klammern („[[“, „]]“,
  *     „<<“, „>>“) stehen für eine wörtliche Klammer. Ein unbekannter Name
- *     in Klammern ist ein Compile-Fehler („… wird eine nicht existierende
- *     Variable aufgerufen.“, in Bibliotheken mit Bibliotheksnamen, FF-116).
- *     Platzhalter gelten auch im Literal einer Eingabeaufforderung (FF-112)
- *     und in allen Argumenten von Funktionsaufrufen (FF-113); in
- *     Zuweisungen: offen (FF-125). Benutzereingaben werden nie
- *     interpretiert; Klammern darin werden escaped (Eingabe „<Paul>“ →
- *     intern „<<Paul>>“, Ausgabe „<Paul>“, FF-112; Wert für Länge,
- *     Vergleich usw.: offen, FF-123).
+ *     in Klammern ist ein Compile-Fehler („Es wird eine nicht existierende
+ *     Variable aufgerufen.“, Datei/Zeile/Spalte nach NFR-03, FF-120).
+ *     Platzhalter gelten in allen String-Literalen: Ausgaben,
+ *     Eingabeaufforderungen (FF-112), Argumente (FF-113) und Zuweisungen
+ *     (FF-125); ein Literal in Anführungszeichen bleibt dabei immer ein
+ *     String („"<Emma>"“ → „"22"“, FF-125). Platzhalter ohne
+ *     Anführungszeichen („Paul hat den Wert von <Emma + 2>.“) sind
+ *     gewöhnliche Ausdrücke und gehören nicht zu diesem Pass; sie
+ *     behandelt der Parser (EBNF placeholder, FF-131).
+ *     Benutzereingaben werden nie interpretiert: Die Eingabe „<Paul>“ hat
+ *     den Wert „<Paul>“ (Länge 6, Byte-Summe, Vergleiche, Dateien);
+ *     Platzhalter werden nur einmal im Quelltext-Literal ausgewertet
+ *     (FF-112, FF-123).
  *   - Ordnet jeder Antwort („B antwortet: "..."“) die vorausgehende Frage
  *     („A fragt B: "..."“) zu.
  *   - Bestimmt die „erfragte Rechenoperation“ für „B rechnet es aus, und
@@ -38,8 +43,10 @@
  *     Zahl, die dem Ergebnis der erfragten Rechnung entspricht (FF-101).
  *     Die automatische Ersetzung eines solchen Zahl-Literals (F-062,
  *     FF-037) bleibt samt Warnung bestehen (FF-112), ändert den Text aber
- *     nicht. Warnungstext und Verhalten bei erst zur Laufzeit bekannten
- *     Werten: offen (FF-124).
+ *     nicht. Stehen die Werte erst zur Laufzeit fest oder enthält die
+ *     Antwort einen Platzhalter, entfällt die Warnung (FF-124). Text:
+ *     „Keine Zahl in der Antwort entspricht dem Ergebnis der erfragten
+ *     Rechnung (<Ergebnis>).“ (FF-130).
  *
  *  Rolle in der Pipeline: nach Konstantenfaltung, vor Referenzanalyse.
  *  Die Werte von A und B müssen zur Compile-Zeit nicht bekannt sein; die
@@ -79,8 +86,7 @@
  * ----------------------------------------------------------------------------
  *  Abhängigkeiten von offenen Fragen
  * ----------------------------------------------------------------------------
- *  FF-123 (Wert escapeter Eingaben), FF-124 (Warnung der automatischen
- *  Ersetzung), FF-125 (Platzhalter in Zuweisungen, Typ).
+ *  Keine.
  */
 
 #endif // DIALOGANALYSE_HPP

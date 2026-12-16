@@ -46,7 +46,7 @@
  *  6. DialogAnalyse (REQ-SEM-01)
  *     Platzhalter in Ausgaben/Dateitexten, Operation für „rechnet es aus“.
  *     Konstantenwerte von A und B aus Pass 5 nur für die automatische
- *     Ersetzung und ihre Warnung (FF-112; Details offen: FF-124).
+ *     Ersetzung und ihre Warnung (FF-112, FF-124, FF-130).
  *
  *  7. Referenzanalyse (REQ-SYN-03)
  *     Markiert Kopier-/Referenzsemantik an Zuweisungen und

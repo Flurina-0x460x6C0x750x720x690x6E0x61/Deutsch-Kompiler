@@ -26,7 +26,7 @@
 // Aufzählung Schwere
 //   - Fehler   – Kompilierung schlägt fehl (Exit-Code ≠ 0), Pipeline bricht
 //                nach der aktuellen Phase ab.
-//   - Warnung  – Ausgabe mit Präfix „[WARN]“ (spezifiziert), Kompilierung
+//   - Warnung  – Ausgabe mit Präfix „[WARNUNG]:“ (NFR-03), Kompilierung
 //                wird fortgesetzt.
 //   - Hinweis  – Zusatzinformation zu einer vorangehenden Fehler-/
 //                Warnungsmeldung (z. B. „Erste Definition steht hier“,

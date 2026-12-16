@@ -19,13 +19,12 @@
  *   - FunktionsDefinition → Funktionssymbol in der Überladungsmenge des
  *     Namens; Arität aus der ParameterDeklaration; Parameternamen
  *     explizit oder automatisch für die unbenannten, der Reihe nach:
- *     „A“…„Z“, „Ä“, „Ö“, „Ü“, „ẞ“, dann „Aa“, „Ab“ … (nur genau „Ss“
- *     ausgelassen), ab drei Buchstaben mit Umlauten direkt nach dem
- *     Grundbuchstaben („Aaa“, „Aaä“, „Aab“ …), unbegrenzt; Namen, die
- *     einem reservierten Wort, Schlüsselwort oder Pronomen gleichen („Es“,
- *     „Im“ …), werden übersprungen (REQ-SYN-07, FF-078, FF-095, FF-108;
- *     Reihenfolge bei einem/zwei Buchstaben und weitere „Ss“-Fälle offen:
- *     FF-119 – Namensfolge als austauschbare Funktion vorsehen). Gleiche Arität doppelt → Fehler (F-050).
+ *     „A“…„Z“, „Ä“, „Ö“, „Ü“, „ẞ“, dann „Aa“, „Ab“ … „Aß“, „Ba“ …, bei
+ *     jeder Länge mit Umlauten und „ß“ nach „z“ („Aaa“ … „Aaz“, „Aaä“ …),
+ *     unbegrenzt; „Ss“ und alle Namen, die mit „Ss“ beginnen, sowie Namen,
+ *     die einem reservierten Wort, Schlüsselwort oder Pronomen gleichen
+ *     („Es“, „Im“ …), werden übersprungen (REQ-SYN-07, FF-078, FF-095,
+ *     FF-108, FF-119). Gleiche Arität doppelt → Fehler (F-050).
  *   - ModulImport → Import-Verweis des importierten Modul-Scopes (das
  *     Modul ist dank topologischer Reihenfolge bereits bearbeitet).
  *
@@ -58,7 +57,9 @@
  *     „<Modul>.<Struktur>“ eines eingebundenen Moduls → Fehler „Der
  *     Dateiname <D> ist gleich wie die Funktion/Struktur <N> des Moduls
  *     <M>.“ (REQ-MOD-05, FF-092); gilt auch für Pfade in Anführungszeichen
- *     (FF-106; was bei einem Pfad verglichen wird: offen, FF-117).
+ *     (FF-106). Absolute Pfade kollidieren nie, relative nur, wenn nur der
+ *     Dateiname dasteht; die Meldung nennt den Pfad wie im Quelltext
+ *     (FF-117); mit ausdrücklichem „./“ keine Kollision (FF-128).
  *   - „X und Y sind …“: Sind alle Elemente vor „sind“ bekannte Variablen,
  *     Zuweisung mit Plural-Subjekt, sonst Listenbildung (FF-099).
  *   - Top-Level-Variablen einer Bibliothek (REQ-SYN-08, FF-088, FF-100):
@@ -67,12 +68,14 @@
  *     Variable ihrer Bibliothek verwendet (Aufrufgraph, transitive
  *     Hülle). Verwendung im Hauptprogramm → Fehler, nur Einbindung bzw.
  *     Aufruf aus einer im Hauptprogramm unbenutzten Funktion einer
- *     anderen Bibliothek → Warnung (Texte: REQ-SYN-08). Nur schreibender
- *     Zugriff: offen (FF-122).
+ *     anderen Bibliothek → Warnung (Texte: REQ-SYN-08). Gilt für jede
+ *     Verwendung, auch nur schreibend (FF-122).
  *   - Parameter, die vor dem Lesen ihres übergebenen Werts geschrieben
- *     werden (auch ohne späteres Lesen) → Warnung „Die Variable … wird in
- *     der Zeile … geschrieben, bevor der übergebene Wert verwendet wird.“
- *     (REQ-SYN-08, FF-111; Geltungsbereich offen: FF-122).
+ *     werden (auch ohne späteres Lesen) → Warnung „Die Variable
+ *     <Parametername>, die der Funktion <Funktionsname> übergeben wird,
+ *     wird geschrieben, bevor der übergebene Wert verwendet wird.“ an der
+ *     Schreibstelle; in jeder Funktion, auch im Hauptprogramm (REQ-SYN-08,
+ *     FF-111, FF-122).
  *
  * ----------------------------------------------------------------------------
  *  Randfälle und Fehlerbedingungen

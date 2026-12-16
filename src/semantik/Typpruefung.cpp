@@ -21,8 +21,9 @@
  *  - Konvertierungen werden als Konvertierungsknoten um den Ausdruck
  *    gelegt; Warnungen tragen die Position des konvertierten Ausdrucks.
  *    Format der Bytesummen-Warnung exakt nach REQ-SYN-02:
- *    „[WARN] Zeile <N>: String wird implizit in eine Zahl konvertiert
- *    (UTF-8-Byte-Summe).“ – die Formatierung übernimmt diagnose (F-010).
+ *    „[WARNUNG]: <Datei>:<Zeile>:<Spalte>: String wird implizit in eine
+ *    Zahl konvertiert (UTF-8-Byte-Summe).“ – die Formatierung übernimmt
+ *    diagnose (NFR-03, FF-120).
  *
  * ============================================================================
  *  2. Regeln im Detail
@@ -43,8 +44,14 @@
  *     Strukturen und Arrays: dort entscheidet der Feldtyp (FF-096).
  *     „sein Wohnort ist "Salzburg"“ bleibt str; „Anna ist der Wert, der im
  *     … vom Spielbrett steht“ gibt Anna bei der Erstzuweisung den
- *     Elementtyp (FF-116; bereits anders typisierte Anna: offen, FF-126).
- *   - Wertnomen passt nicht zum Variablentyp (Bsp. 2: Zahl mit „Namen“
+ *     Elementtyp (FF-116); hat Anna schon einen Typ, wird der Wert mit
+ *     Warnung umgewandelt – Typen wechseln nie (FF-126).
+ *   - „heißt“ und Synonyme weisen immer einen Text zu; eine Zahl wird mit
+ *     Warnung umgewandelt (FF-125, FF-131; Text offen: FF-134).
+ *     „Paul heißt Emma.“ → Wert von Emma als String (Bsp. 2).
+ *   - „diese <n> Zahlen“: n muss der Parameteranzahl entsprechen, sonst
+ *     Fehler; Text-Parameter mit Warnung umwandeln (FF-132).
+ *   - Wertnomen passt nicht zum Variablentyp (Zahl mit „Namen“
  *     ausgegeben): Konvertierung nur für diese Verwendung, mit Warnung
  *     (FF-096).
  *   - Plural-Subjekt (FF-099): Ergebnis erhalten alle Subjekte; jedes wird

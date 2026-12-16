@@ -32,9 +32,11 @@
 //   1. Stabil sortieren nach (DateiId in Kompilierreihenfolge, ByteOffset);
 //      Diagnosen ohne Bereich (Kommandozeile, Dateiprüfung) zuerst.
 //   2. Für jede Diagnose:
-//      a) Präfix je Schwere: „[FEHLER]“, „[WARN]“, „Hinweis:“ (F-010).
-//      b) Falls der Katalog es vorsieht: „<Datei>:<Zeile>:<Spalte>: “.
-//         Dateiname so, wie er auf der Kommandozeile angegeben wurde.
+//      a) Präfix je Schwere: „[FEHLER]: “, „[WARNUNG]: “, „[HINWEIS]: “
+//         (NFR-03, FF-120).
+//      b) „<Datei>:<Zeile>:<Spalte>: “, ohne Stelle im Quelltext nur
+//         „<Datei>: “. Dateiname so, wie er auf der Kommandozeile
+//         angegeben wurde.
 //      c) Text.
 //      d) Optional Quelltextausschnitt: Zeilentext aus der Quelldatei,
 //         darunter eine Markierungszeile. Die Markierung muss Spalten in

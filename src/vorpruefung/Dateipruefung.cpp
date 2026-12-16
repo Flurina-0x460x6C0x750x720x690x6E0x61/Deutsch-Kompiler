@@ -49,10 +49,18 @@
 //       (REQ-LEX-04; „Emma.txt“ zählt nicht); ist dort noch eine Klammer
 //       oder ein Anführungszeichen offen (Funktionskörper, Block, String,
 //       runde Klammer), weiter bis zum schließenden Zeichen der äußersten
-//       Klammer; dort endet die Probe (FF-107). Nie geschlossen → Fehler.
-//       (Klammerarten, Klammern in Strings, unvollständiger letzter Satz
-//       und Meldungstext: offen, FF-118.) Liefert der Parser einen
-//       Fehler → „Falscher Dateityp.“ (mit Dateinamen). Die frühere Regel
+//       Klammer und danach bis zum nächsten Satzende; ist dort wieder eine
+//       Klammer offen, wiederholen (FF-107, FF-129). Es zählen alle
+//       Klammerarten ( ) [ ] < > sowie " und '; in Strings zählen einfache
+//       Klammern, verdoppelte („<<“, „[[“ …) nicht; außerhalb von Strings
+//       zählen auch verdoppelte (FF-118, FF-129). Nie geschlossen →
+//       Syntaxfehler an der öffnenden Klammer (FF-118). Liefert der Parser
+//       einen Fehler → „[FEHLER]: Falscher Dateityp.“ (mit Dateinamen).
+//    d) Zeichen, die es im Deutschen nicht gibt (außerhalb von Strings:
+//       alles außer A–Z, a–z, ÄÖÜäöüßẞ, Ziffern, Satzzeichen, Leerraum,
+//       Währungssymbolen) → Fehler mit Datei und Zeile des Zeichens,
+//       Abbruch (FF-129). (Meldungstext, Anmerkungen, Verhältnis zur
+//       Probe: offen, FF-133.) Die frühere Regel
 //       „Probe endet am letzten Punkt innerhalb der 100 Bytes“ (FF-075)
 //       gilt nicht mehr. Dafür braucht die Vorprüfung Zugriff auf Lexer
 //       und Parser (nur lesend, Diagnosen der Probe werden verworfen).
@@ -112,5 +120,4 @@
 // - F-008: Reihenfolge, fremde Endung + falsche Codierung, Endung
 //   case-sensitiv, leere Datei, BOM.
 // - F-009: Tabelle und Heuristik (oder libmagic/uchardet).
-// - FF-118 (Details der Probe), FF-120 (Präfix [WARNUNG]: für alle
-//   Warnungen?).
+// - FF-133 (fremde Zeichen: Meldung, Anmerkungen, Verhältnis zur Probe).

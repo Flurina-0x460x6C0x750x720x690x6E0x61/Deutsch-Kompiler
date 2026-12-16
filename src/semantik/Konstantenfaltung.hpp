@@ -41,7 +41,7 @@
  *    Konvertierungen exakt wie die Laufzeit auswerten).
  *  - DialogAnalyse: einziger Kunde von konstanterWertVon, und nur für die
  *    automatische Ersetzung, die bestehen bleibt und eine Warnung erzeugt,
- *    wenn keine Zahl passt (FF-112; Details offen: FF-124).
+ *    wenn keine Zahl passt (FF-112, FF-124, FF-130).
  *  - codegen: verwendet gefaltete Konstanten statt Laufzeitaufrufen
  *    (insb. Zufall mit einem einzigen Wert).
  *

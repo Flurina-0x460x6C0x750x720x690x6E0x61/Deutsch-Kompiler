@@ -61,4 +61,4 @@
 // Abhängigkeiten von offenen Fragen
 // ---------------------------------------------------------------------------
 //
-//   FF-121 (fehlende Datei beim Lesen).
+//   Keine.

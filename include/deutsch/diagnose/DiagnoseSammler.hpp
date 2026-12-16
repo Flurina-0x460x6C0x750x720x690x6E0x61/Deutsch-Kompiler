@@ -52,17 +52,17 @@
 // - Tests verwenden einen Sammler ohne Ausgabe und prüfen alle().
 
 // =============================================================================
-// Ausgabeformat (vorläufig, abhängig von F-010)
+// Ausgabeformat (NFR-03, FF-120)
 // =============================================================================
 //
-//   [FEHLER] Hauptprogramm.deu:3:7: <Text>
-//   [WARN] Hauptprogramm.deu:5:1: <Text>
-//       Hinweis: <Text>
+//   [FEHLER]: Hauptprogramm.deu:3:7: <Text>
+//   [WARNUNG]: Hauptprogramm.deu:5:1: <Text>
+//   [HINWEIS]: Hauptprogramm.deu:5:1: <Text>
+//   [FEHLER]: Bibliothek.deu: <Text>      (Meldung ohne Stelle im Quelltext)
 //
-// Die von der Spezifikation wörtlich vorgegebenen Meldungen werden – falls
-// F-010 so entschieden wird – unverändert übernommen, d. h. ohne
-// Positionsangabe. Der Sammler muss daher pro Meldungscode wissen, ob eine
-// Positionsangabe vorangestellt wird (Information im Meldungskatalog).
+// Das Format gilt für alle Meldungen des Kompilers; der Dateiname steht
+// immer dabei, auch bei nur einer übergebenen Datei. Die Texte der
+// Spezifikation enthalten keine Angabe „In der Zeile …“ mehr.
 
 // =============================================================================
 // Abhängigkeiten von offenen Fragen

@@ -47,11 +47,16 @@
 // Randfälle und Fehlerbedingungen (F-067)
 // ---------------------------------------------------------------------------
 //
-//   - Datei existiert nicht: wird angelegt, danach prüfen, ob sie
-//     existiert; sonst „[LAUFZEITFEHLER]: Die Datei <Dateiname> konnte
-//     nicht angelegt werden.“ (FF-109). Ob das auch beim Lesen gilt (und
-//     was dann gelesen wird) und ob fehlende Verzeichnisse angelegt
-//     werden: offen (FF-121).
+//   - Datei existiert beim Schreiben nicht: wird samt fehlender
+//     Verzeichnisse angelegt, danach prüfen, ob sie existiert; sonst
+//     „[LAUFZEITFEHLER]: Die Datei <Dateiname> konnte nicht angelegt
+//     werden.“ (FF-109, FF-121).
+//   - Datei existiert beim Lesen nicht: nicht anlegen, sondern
+//     „[LAUFZEITFEHLER]: Die Datei <Dateiname> ist nicht vorhanden.“,
+//     Exit-Code 3 (FF-121).
+//   - Relative Pfade: vom Ordner aus auflösen, in dem das Programm liegt,
+//     nicht vom Arbeitsverzeichnis (FF-128). Den Ordner einmal beim
+//     Programmstart ermitteln (unter Linux z. B. über /proc/self/exe).
 //   - Keine Schreib-/Leserechte, Verzeichnis statt Datei, Platte voll:
 //     Laufzeitfehler (Fehler.cpp) ohne Zeilenangabe, Exit-Code 3
 //     (REQ-SYN-06, FF-071, FF-087); Texte: REQ-SYN-06 (FF-109).

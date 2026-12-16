@@ -51,24 +51,21 @@
 // =============================================================================
 //
 //   W-DAT-001  REQ-FILE-02
-//              „[WARN] Die Datei besitzt nicht die Endung '.deu'.“
-//              (Das Präfix „[WARN]“ ist Teil der Spezifikation und wird vom
-//              Sammler erzeugt, nicht in der Vorlage doppelt gespeichert.)
+//              „Die Datei besitzt nicht die Endung '.deu'.“
+//              (Das Präfix „[WARNUNG]:“ und die Position erzeugt der
+//              Sammler nach NFR-03; sie stehen nicht in der Vorlage.)
 //
 //   E-DAT-001  REQ-FILE-04
-//              „Falsche Codierung. Es ist in '{0}' codiert und nicht in
-//              UTF-8.“   {0} = erkannte Codierung (F-009)
+//              „Die Datei {0} ist nicht in UTF-8 codiert.“ (FF-098)
 //
 //   E-DAT-002  REQ-FILE-05
-//              „Falscher Dateityp. Es ist eine '{0}'.“
-//              {0} = erkannter Dateityp laut Header (F-009)
+//              „Falscher Dateityp.“ (mit Dateinamen nach NFR-03)
 //
 //   W-TYP-001  REQ-SYN-02
-//              „[WARN] Zeile {0}: String wird implizit in eine Zahl
-//              konvertiert (UTF-8-Byte-Summe).“
-//              Hier steht die Zeilennummer im spezifizierten Text selbst;
-//              mitPosition = false, damit sie nicht doppelt erscheint
-//              (oder: Format vereinheitlichen, F-010).
+//              „String wird implizit in eine Zahl konvertiert
+//              (UTF-8-Byte-Summe).“
+//              Zeile und Spalte stehen nach NFR-03 vor dem Text; „In der
+//              Zeile …“ steht in keiner Vorlage (FF-120).
 //
 //   W-TYP-002  REQ-SYN-02 (Struktur-Fallback) – Text NICHT spezifiziert,
 //              Vorschlag: „Der Wert wird dem Feld '{0}' der Struktur '{1}'

@@ -151,9 +151,14 @@
  *     „addiert“/„subtrahiert“/„multipliziert“ ist überall ein Syntaxfehler
  *     (FF-081, FF-097); „dividiert A und B“ ebenfalls (nur „dividiert A
  *     durch B“). function_arith gibt es nur noch für „zählt … und …
- *     zusammen“ im Funktionskörper (FF-116); ob „zählt diese zwei Zahlen
- *     zusammen“ (parameter_ref, Bsp. 21/22) gültig bleibt: offen
- *     (FF-127). Optional KOMMA „und sagt das Ergebnis“.
+ *     zusammen“ (auch mit mehr als zwei Werten) und „zählt diese zwei
+ *     Zahlen zusammen“ (parameter_ref, Bsp. 21/22) im Funktionskörper
+ *     (FF-116, FF-127); dort ist parameter_ref auch nach „addiert“ und
+ *     „multipliziert“ zulässig, nicht nach „subtrahiert“/„dividiert“
+ *     (FF-127). „diese <zwei … zwölf> Zahlen“ und „diese Zahlen“ (FF-132).
+ *     Platzhalter ohne Anführungszeichen („<Emma + 2>“) sind Ausdrücke
+ *     (EBNF placeholder, FF-131); „hat den Wert von“ = „hat den Wert“.
+ *     Optional KOMMA „und sagt das Ergebnis“.
  *   „sagt“:
  *     1. „sagt eine zufällige Zahl zwischen“ Zahl „und“ Zahl →
  *        ZufallsAnweisung (Flag ausgeben, F-063)
@@ -300,8 +305,8 @@
  *    module_import „eingebunden/aufgerufen“ bis zur Klärung.
  *  - Mehrere Anweisungen pro Zeile (Bsp. 38) sind normal.
  *  - Zeilenumbruch innerhalb eines Satzes außerhalb von Anführungszeichen
- *    → Fehler „In der Zeile <Zeilennummer> wird ein Satz mit einem
- *    Zeilenumbruch unterbrochen. …“ mit der Zeile des Satzanfangs; erlaubt
+ *    → Fehler „Ein Satz wird mit einem Zeilenumbruch unterbrochen. …“
+ *    mit der Position des Satzanfangs (NFR-03, FF-120); erlaubt
  *    ist er nur direkt vor einem öffnenden Anführungszeichen (Bsp. 21–25:
  *    „merkt sich folgende Schritte:“ + Zeilenumbruch + „'“) und bei
  *    „Anmerkung:“ (REQ-LEX-02a, FF-094). Der Lexer muss dafür an jedem
