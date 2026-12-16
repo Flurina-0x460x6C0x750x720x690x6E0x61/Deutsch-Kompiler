@@ -52,7 +52,10 @@
  *     (Verkettung, Zahl → Text mit Warnung); Differenz/Quotient zweier
  *     Texte → Bytesummen ohne Warnung verrechnen, Ergebnis str; Produkt →
  *     str (erster Text wiederholt). Bei „ist“ dagegen vorher Bytesumme
- *     mit Warnung, Ergebnis numerisch. Mischfälle: offen, FF-139.
+ *     mit Warnung, Ergebnis numerisch; ebenso, wenn das Subjekt schon
+ *     eine Zahl ist (FF-139). Text mit Zahl bei −/÷: Bytesumme ohne
+ *     Warnung, Ergebnis str; Produkt mit Zahl zuerst wiederholt ebenfalls
+ *     den Text (FF-139).
  *
  *  Deutsche Typnamen
  *   - „Ganzzahl“, „Kommazahl“, „Zeichenkette“, „Zeichen“, „Liste von

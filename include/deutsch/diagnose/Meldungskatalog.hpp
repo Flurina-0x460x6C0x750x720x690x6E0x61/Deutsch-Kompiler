@@ -69,8 +69,16 @@
 //
 //   W-TYP-003  REQ-SYN-01 („heißt“ mit einer Zahl)
 //              „Die Zahl {0} wird bei „heißt“ in einen Text umgewandelt.“
-//              (FF-134; {0} bei Laufzeitwerten 0 bzw. 0,0, FF-136;
-//              Rest offen: FF-138)
+//              (FF-134; {0} bei Laufzeitwerten 0 bzw. 0,0, FF-136,
+//              FF-138; bei „Paul heißt Emma + 2.“ das Ergebnis, FF-138)
+//
+//   W-TYP-004  REQ-SYN-14 (Rechnen mit Texten)
+//              „Es wird mit Texten subtrahiert.“ bzw. „… multipliziert.“,
+//              „… dividiert.“ (FF-139)
+//
+//   E-TYP-001  REQ-SYN-14 (Text mal negative Zahl)
+//              „Es wird versucht einen Text weniger als null mal
+//              auszugeben.“ (FF-139)
 //
 //   E-LEX-001  REQ-FILE-05 (Zeichen, die es im Deutschen nicht gibt)
 //              „Das Zeichen '{0}' ist außerhalb eines Strings nicht

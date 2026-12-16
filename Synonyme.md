@@ -3,8 +3,8 @@
 **Status:** verbindlich (Spezifikationen.md, REQ-LEX-08). Zeilen mit vier zusätzlichen Alternativen sind in
 dieser Phase vollständig (FF-055). Die Phrasen dieser Datei und der EBNF (Spezifikationen.md, Abschnitt 3.2)
 sind gegenseitig abgeglichen (FF-079); Phrasen der EBNF ohne eigene Zeile in den Abschnitten 1–7 stehen in
-Abschnitt 11. Offene Einzelpunkte stehen in `Fragen.txt`: FF-138 (`<Wert>` in der Warnung bei `heißt`), FF-139
-(Rechnen mit Text und Zahl, Warnungstext).
+Abschnitt 11. Offene Einzelpunkte stehen in `Fragen.txt`: FF-140 (Text-Variable ohne Wert), FF-141 (negative Zahl
+beim Multiplizieren eines Texts zur Laufzeit).
 
 Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variablennamen verwendet werden
 (REQ-LEX-01).
