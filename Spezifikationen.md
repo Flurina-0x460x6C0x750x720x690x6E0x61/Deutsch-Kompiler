@@ -14,7 +14,7 @@
 
 - `Fragen.txt` – Klärungsstand aller Fragen zur Spezifikation. Die Abschnitte **Follow-up-Fragen** enthalten die noch offenen Punkte (IDs `FF-xxx`).
 - **Kennzeichnung offener Punkte:** Stellen dieser Spezifikation, die mit **(offen: FF-xxx)** markiert sind, sind noch nicht verbindlich und dürfen erst nach Beantwortung der genannten Follow-up-Frage umgesetzt werden.
-- `Synonyme.md` – verbindliche Liste der zulässigen Alternativen (Synonyme) je Operation und der Wertnomen-Kategorien (REQ-LEX-08, REQ-SYN-10). Alle Phrasen der EBNF (Abschnitt 3.2) sind dort aufgeführt (FF-079). Einzelne Punkte sind noch offen (FF-134).
+- `Synonyme.md` – verbindliche Liste der zulässigen Alternativen (Synonyme) je Operation und der Wertnomen-Kategorien (REQ-LEX-08, REQ-SYN-10). Alle Phrasen der EBNF (Abschnitt 3.2) sind dort aufgeführt (FF-079). Einzelne Punkte sind noch offen (FF-135).
 - `Fehlermeldungen.md` – Dokumentation aller Fehler, Warnungen und Hinweise mit ihrer Bedeutung (NFR-03). Wird mit der Implementierung erstellt.
 - `Mastertabelle_Ganzzahl.txt`, `Mastertabelle_Gleitkommazahl.txt` – Master-Tabellen des Zufallsgenerators (REQ-SEM-03). Sie werden bei der Installation als Textdateien mitgeliefert.
 - Header-Datei der Fehlercodes – siehe NFR-04.
@@ -91,19 +91,19 @@ deutsch -v
 * REQ-FILE-05 (Mime-Type / Binärschutz): Die Binärprüfung erfolgt **vor** der UTF-8-Prüfung.
   * Geprüft werden die ersten 100 Bytes der Datei. Sie werden mit den gängigen Magic Bytes (Dateisignaturen) verglichen; jede Prüfung verwendet nur die dafür nötigen Bytes aus diesen 100 Bytes.
   * Passt eine Signatur, wird die Datei als falscher Dateityp abgewiesen und der Kompiler bricht sauber ab. Fehlerausgabe: `[FEHLER]: Falscher Dateityp.` (mit Dateinamen, NFR-03); die Angabe des erkannten Dateityps ist nicht vorgeschrieben.
-  * Passt keine Signatur, wird ein Anfangsstück der Datei dem Parser übergeben (Probe). Liefert er höchstens Warnungen und keinen Fehler, gilt die Datei als gültig.
+  * Passt keine Signatur, wird ein Anfangsstück der Datei dem Parser übergeben (Probe). Liefert er höchstens Warnungen und keinen Fehler, gilt die Datei als gültig. `[FEHLER]: Falscher Dateityp.` gibt es nur noch, wenn die Magic Bytes passen (FF-133).
   * Umfang der Probe (FF-093; ersetzt die Regel aus FF-075, nach der die Probe am letzten Punkt innerhalb der 100 Bytes endete und nur ohne Punkt verlängert wurde):
     1. Ausgangspunkt sind die ersten 100 Bytes.
     2. Die Probe wird bis zum ersten Punkt nach diesen 100 Bytes verlängert, der nach REQ-LEX-04 ein Satzende ist (ein Punkt in `Emma.txt` zählt nicht). Ein angeschnittener Satz oder ein angeschnittenes UTF-8-Zeichen am Ende der 100 Bytes wird dadurch vervollständigt.
     3. Ist an diesem Punkt noch eine Klammer oder ein Anführungszeichen offen (z. B. ein Funktionskörper `'…'`, ein Block oder ein String, in dem der Punkt steht, oder eine runde Klammer in einer Bedingung), wird die Probe bis zum schließenden Zeichen verlängert. Bei Verschachtelung ist das schließende Zeichen der äußersten Klammer maßgeblich (FF-107).
     4. Danach wird die Probe bis zum nächsten Satzende nach diesem schließenden Zeichen verlängert, damit sie nur vollständige Sätze enthält (FF-129; die Regel aus FF-107, nach der die Probe direkt am schließenden Zeichen endete, entfällt). Ist an diesem Satzende wieder eine Klammer offen, gelten die Schritte 3 und 4 erneut.
-    5. Wird die Klammer bzw. das Anführungszeichen bis zum Dateiende nicht geschlossen, ist das ein Fehler (FF-107): ein Syntaxfehler an der Position der öffnenden Klammer bzw. des öffnenden Anführungszeichens (wie REQ-LEX-03) (FF-118). (Ob dabei – wie in der Antwort zu FF-118 – „Falscher Dateityp“ gilt, wenn die Datei Zeichen enthält, die es im Deutschen nicht gibt: offen: FF-133)
+    5. Wird die Klammer bzw. das Anführungszeichen bis zum Dateiende nicht geschlossen, ist das ein Fehler (FF-107): ein Syntaxfehler an der Position der öffnenden Klammer bzw. des öffnenden Anführungszeichens (wie REQ-LEX-03) (FF-118). Enthält die Datei außerdem Zeichen, die es im Deutschen nicht gibt, werden beide Fehler gemeldet: der Fehler für jedes fremde Zeichen und der Syntaxfehler an der öffnenden Klammer (FF-133; die Regel aus FF-118, nach der dann „Falscher Dateityp“ galt, entfällt).
     * Es zählen alle Klammerarten – `( )`, `[ ]`, `< >` – sowie `"` und `'` (FF-118). Innerhalb von Strings zählen einfache Klammern ebenfalls (ein `<` in `"3 < 5"` öffnet eine Klammer), verdoppelte Klammern (`<<`, `>>`, `[[`, `]]`, wörtliche Klammern nach REQ-SEM-01) dagegen nicht. Außerhalb von Strings zählen auch verdoppelte Klammern als Klammern (FF-129).
     * Die Probe muss gültige Syntax enthalten (FF-118, FF-129).
-  * Liefert die Probe einen Fehler, lautet die Meldung `[FEHLER]: Falscher Dateityp.` (mit Dateinamen), nicht die Fehlermeldung des Parsers. (Ob das weiterhin für jeden Syntaxfehler der Probe gilt: offen: FF-133)
-  * Zeichen, die es im Deutschen nicht gibt (FF-118, FF-129): Außerhalb von Strings sind in der ganzen Datei nur die Buchstaben `A`–`Z`, `a`–`z`, `Ä`, `Ö`, `Ü`, `ä`, `ö`, `ü`, `ß`, `ẞ`, Ziffern, Satzzeichen, Leerraum und Währungssymbole erlaubt; innerhalb von Strings ist jedes Zeichen erlaubt.
-    * Erkennen die Magic Bytes einen anderen Dateityp, gilt `[FEHLER]: Falscher Dateityp.`; zeigen die Metadaten der Datei vor der Prüfung, dass die Codierung falsch ist, gilt der Fehler aus REQ-FILE-04 (FF-129).
-    * Bricht der Kompiler dadurch nicht ab und ist die übrige Syntax der Probe in Ordnung, wird jedes andere Zeichen außerhalb von Strings als Fehler gemeldet, mit Datei und Zeile, in der es steht (NFR-03), und die Kompilierung wird abgebrochen (FF-129). (Meldungstext, ob Anmerkungen (`Anmerkung:`) wie Strings behandelt werden und was mit „Metadaten“ gemeint ist: offen: FF-133)
+  * Liefert die Probe einen Fehler, wird er als gewöhnlicher Syntaxfehler gemeldet (mit Datei, Zeile und Spalte nach NFR-03), nicht als `Falscher Dateityp` (FF-133; ersetzt die frühere Regel, nach der jeder Fehler der Probe `Falscher Dateityp.` ergab).
+  * Zeichen, die es im Deutschen nicht gibt (FF-118, FF-129): Außerhalb von Strings sind in der ganzen Datei nur die Buchstaben `A`–`Z`, `a`–`z`, `Ä`, `Ö`, `Ü`, `ä`, `ö`, `ü`, `ß`, `ẞ`, Ziffern, Satzzeichen, Leerraum und Währungssymbole erlaubt; innerhalb von Strings und in Anmerkungen (REQ-LEX-07) ist jedes Zeichen erlaubt (FF-133).
+    * Erkennen die Magic Bytes einen anderen Dateityp, gilt `[FEHLER]: Falscher Dateityp.`; zeigt eine Byte Order Mark (BOM) für UTF-16 oder UTF-32 am Dateianfang schon vor der Prüfung, dass die Codierung falsch ist, gilt der Fehler aus REQ-FILE-04 (FF-129, FF-133; mit „Metadaten“ sind nur diese Byte Order Marks gemeint).
+    * Bricht der Kompiler dadurch nicht ab und ist die übrige Syntax der Probe in Ordnung, wird jedes andere Zeichen außerhalb von Strings und Anmerkungen als Fehler gemeldet, und die Kompilierung wird abgebrochen (FF-129). Text: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Das Zeichen '<Zeichen>' ist außerhalb eines Strings nicht erlaubt.` (NFR-03, FF-133)
   * Unabhängig von der Probe wird die vollständige Datei auf gültiges UTF-8 geprüft (REQ-FILE-04).
 * REQ-FILE-06 (Byte Order Mark): Ein UTF-8-BOM wird akzeptiert und vor der weiteren Verarbeitung übersprungen, auch bei der Probe nach REQ-FILE-05.
 * REQ-FILE-07 (Nicht vorhandene und unlesbare Dateien):
@@ -779,12 +779,12 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * Ein Name darf innerhalb eines Moduls nicht gleichzeitig Funktion und Variable sein (Fehler). Funktionen und Strukturen anderer Module werden qualifiziert angesprochen (REQ-MOD-05) und kollidieren daher nicht.
   * Funktionsüberladung ist nur über die Arität erlaubt: Mehrere Funktionen dürfen denselben Namen tragen, sofern sie sich in der Anzahl der Parameter unterscheiden. Funktionen mit gleichem Namen und gleicher Parameteranzahl, die sich nur in den Parametertypen unterscheiden, sind nicht erlaubt.
   * Der Typ ergibt sich aus dem zugewiesenen Wert (String → `str`, Gleitkommazahl → `double`, Ganzzahl → `int`). Die Gruppe „Zuweisung (Typ aus dem Wert)“ in `Synonyme.md` (`hat den Wert`, `besitzt den Wert` …) ist nur eine Gruppierung.
-  * Ausnahme `heißt` und seine Synonyme („Zuweisung eines Texts“, `Synonyme.md`, Abschnitt 1): Sie weisen immer einen Text zu; eine Zahl wird nach REQ-SYN-02 in einen String umgewandelt, und dabei wird eine Warnung ausgegeben (FF-125, FF-131). (Text der Warnung: offen: FF-134) Beispiele mit `Emma ist 22.`:
+  * Ausnahme `heißt` und seine Synonyme („Zuweisung eines Texts“, `Synonyme.md`, Abschnitt 1): Sie weisen immer einen Text zu; eine Zahl wird nach REQ-SYN-02 in einen String umgewandelt, und dabei wird die Warnung `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl <Wert> wird bei „heißt“ in einen Text umgewandelt.` ausgegeben (FF-125, FF-131, FF-134). Steht der Wert in Anführungszeichen (`Paul heißt "22".`, `Paul heißt "<Emma>".`), ist er bereits ein String; dann gibt es keine Warnung (FF-134). (Was für `<Wert>` steht, wenn der Wert der Variable erst zur Laufzeit feststeht, z. B. nach einer Eingabe: offen: FF-135) Beispiele mit `Emma ist 22.`:
     * `Paul heißt "<Emma>".` → `Paul` ist der String `"22"` (wegen `heißt` und weil der Platzhalter in Anführungszeichen steht).
-    * `Paul heißt <Emma>.` → `Paul` ist der String `"22"` (wegen `heißt`).
+    * `Paul heißt <Emma>.` → `Paul` ist der String `"22"` (wegen `heißt`), mit Warnung (FF-134).
     * `Paul hat den Wert von "<Emma>".` → `Paul` ist der String `"22"` (wegen der Anführungszeichen).
     * `Paul hat den Wert von <Emma>.` → `Paul` ist die Zahl `22`.
-    * `Paul heißt Emma.` → `Paul` ist der String `"22"`, da `Emma` nicht in Anführungszeichen steht und deshalb die Variable gemeint ist (FF-131).
+    * `Paul heißt Emma.` → `Paul` ist der String `"22"`, da `Emma` nicht in Anführungszeichen steht und deshalb die Variable gemeint ist (FF-131), mit Warnung (FF-134).
   * Ein Platzhalter ohne Anführungszeichen (`<Emma>`, `[Emma]`) ist überall zulässig, wo ein Variablenname als Wert stehen darf, und bedeutet dasselbe wie der Name; darin darf auch eine Rechnung stehen (`Paul hat den Wert von <Emma + 2>.`) (FF-131, EBNF `placeholder`).
   * `hat den Wert von` ist gleichbedeutend mit `hat den Wert`, auch bei den Synonymen (`besitzt den Wert von` …) (FF-131).
   * Ausnahme `ist` und seine Synonyme („Zuweisung einer Zahl“, `Synonyme.md`, Abschnitt 1): Ein String-Wert wird mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt (`X ist "Apfel".`, FF-054). Das gilt auch für den Wert einer String-Variable (`Paul heißt "Paul". X ist Paul.` → `X` erhält die UTF-8-Byte-Summe von `"Paul"`) (FF-080).
@@ -1147,7 +1147,7 @@ int main() {
 ```
 
 ### Beispiel 2
-> `heißt` weist immer einen Text zu (REQ-SYN-01, FF-125). Da `Flurina` nicht in Anführungszeichen steht, ist die Variable gemeint: `Paul` erhält ihren Wert als String `"55"` (FF-131). Bei der Umwandlung der Zahl in einen Text gibt der Kompiler eine Warnung aus (FF-131). Das Wertnomen `Namen` passt zum Typ `str`, die Ausgabe braucht daher keine weitere Umwandlung (REQ-SYN-10).
+> `heißt` weist immer einen Text zu (REQ-SYN-01, FF-125). Da `Flurina` nicht in Anführungszeichen steht, ist die Variable gemeint: `Paul` erhält ihren Wert als String `"55"` (FF-131). Bei der Umwandlung der Zahl in einen Text gibt der Kompiler die Warnung `[WARNUNG]: <Datei>:2:<Spalte>: Die Zahl 55 wird bei „heißt“ in einen Text umgewandelt.` aus (FF-131, FF-134). Das Wertnomen `Namen` passt zum Typ `str`, die Ausgabe braucht daher keine weitere Umwandlung (REQ-SYN-10).
 
 ```text
 Flurina ist 55.

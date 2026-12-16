@@ -47,7 +47,10 @@
  *     Elementtyp (FF-116); hat Anna schon einen Typ, wird der Wert mit
  *     Warnung umgewandelt – Typen wechseln nie (FF-126).
  *   - „heißt“ und Synonyme weisen immer einen Text zu; eine Zahl wird mit
- *     Warnung umgewandelt (FF-125, FF-131; Text offen: FF-134).
+ *     Warnung „Die Zahl <Wert> wird bei „heißt“ in einen Text
+ *     umgewandelt.“ umgewandelt; ein Wert in Anführungszeichen ist schon
+ *     ein String, ohne Warnung (FF-125, FF-131, FF-134; <Wert> bei erst
+ *     zur Laufzeit bekanntem Wert: offen, FF-135).
  *     „Paul heißt Emma.“ → Wert von Emma als String (Bsp. 2).
  *   - „diese <n> Zahlen“: n muss der Parameteranzahl entsprechen, sonst
  *     Fehler; Text-Parameter mit Warnung umwandeln (FF-132).

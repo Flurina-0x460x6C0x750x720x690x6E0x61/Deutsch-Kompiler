@@ -54,16 +54,21 @@
 //       Klammerarten ( ) [ ] < > sowie " und '; in Strings zählen einfache
 //       Klammern, verdoppelte („<<“, „[[“ …) nicht; außerhalb von Strings
 //       zählen auch verdoppelte (FF-118, FF-129). Nie geschlossen →
-//       Syntaxfehler an der öffnenden Klammer (FF-118). Liefert der Parser
-//       einen Fehler → „[FEHLER]: Falscher Dateityp.“ (mit Dateinamen).
-//    d) Zeichen, die es im Deutschen nicht gibt (außerhalb von Strings:
-//       alles außer A–Z, a–z, ÄÖÜäöüßẞ, Ziffern, Satzzeichen, Leerraum,
-//       Währungssymbolen) → Fehler mit Datei und Zeile des Zeichens,
-//       Abbruch (FF-129). (Meldungstext, Anmerkungen, Verhältnis zur
-//       Probe: offen, FF-133.) Die frühere Regel
+//       Syntaxfehler an der öffnenden Klammer (FF-118). Fehler der Probe
+//       werden als gewöhnliche Syntaxfehler gemeldet (Datei, Zeile,
+//       Spalte), nicht als „Falscher Dateityp“; den gibt es nur bei
+//       passenden Magic Bytes (FF-133).
+//    d) Zeichen, die es im Deutschen nicht gibt (außerhalb von Strings und
+//       Anmerkungen: alles außer A–Z, a–z, ÄÖÜäöüßẞ, Ziffern, Satzzeichen,
+//       Leerraum, Währungssymbolen) → je Zeichen „[FEHLER]: <Datei>:
+//       <Zeile>:<Spalte>: Das Zeichen '<Zeichen>' ist außerhalb eines
+//       Strings nicht erlaubt.“, dann Abbruch (FF-129, FF-133). Ist
+//       zusätzlich eine Klammer nie geschlossen, werden beide Fehler
+//       gemeldet (FF-133). Eine UTF-16/UTF-32-BOM führt vorher zum
+//       Codierungsfehler (REQ-FILE-04, FF-133). Die frühere Regel
 //       „Probe endet am letzten Punkt innerhalb der 100 Bytes“ (FF-075)
 //       gilt nicht mehr. Dafür braucht die Vorprüfung Zugriff auf Lexer
-//       und Parser (nur lesend, Diagnosen der Probe werden verworfen).
+//       und Parser (nur lesend; Fehler der Probe werden gemeldet).
 //
 // 2. UTF-8-Prüfung (REQ-FILE-04 / REQ-FILE-02)
 //    - utf8::validiere über den gesamten Inhalt (UTF-8-BOM zulässig, F-008).
@@ -120,4 +125,3 @@
 // - F-008: Reihenfolge, fremde Endung + falsche Codierung, Endung
 //   case-sensitiv, leere Datei, BOM.
 // - F-009: Tabelle und Heuristik (oder libmagic/uchardet).
-// - FF-133 (fremde Zeichen: Meldung, Anmerkungen, Verhältnis zur Probe).

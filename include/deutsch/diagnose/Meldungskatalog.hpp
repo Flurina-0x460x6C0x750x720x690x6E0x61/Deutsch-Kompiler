@@ -67,6 +67,18 @@
 //              Zeile und Spalte stehen nach NFR-03 vor dem Text; „In der
 //              Zeile …“ steht in keiner Vorlage (FF-120).
 //
+//   W-TYP-003  REQ-SYN-01 („heißt“ mit einer Zahl)
+//              „Die Zahl {0} wird bei „heißt“ in einen Text umgewandelt.“
+//              (FF-134; {0} bei Laufzeitwerten offen: FF-135)
+//
+//   E-LEX-001  REQ-FILE-05 (Zeichen, die es im Deutschen nicht gibt)
+//              „Das Zeichen '{0}' ist außerhalb eines Strings nicht
+//              erlaubt.“ (FF-133)
+//
+//   W-SEM-001  REQ-SEM-01 (automatische Ersetzung)
+//              „Keine Zahl in der Antwort entspricht dem Ergebnis der
+//              erfragten Rechnung ({0}).“ (FF-130)
+//
 //   W-TYP-002  REQ-SYN-02 (Struktur-Fallback) – Text NICHT spezifiziert,
 //              Vorschlag: „Der Wert wird dem Feld '{0}' der Struktur '{1}'
 //              zugewiesen.“ (F-054)
@@ -80,7 +92,6 @@
 //   E-DAT-003  Die Datei '{0}' existiert nicht.                   (F-008)
 //   E-DAT-004  Die Datei '{0}' kann nicht gelesen werden: {1}     (F-008)
 //   W-DAT-002  Die Datei '{0}' ist leer.                          (F-008)
-//   E-LEX-001  Unerwartetes Zeichen '{0}'.
 //   E-LEX-002  Nicht geschlossenes Anführungszeichen.             (F-020)
 //   E-LEX-003  Typografische Anführungszeichen sind nicht erlaubt (F-020)
 //   E-LEX-004  Ungültige Zahl '{0}' (Dezimaltrenner ist das Komma)(F-018)
@@ -96,7 +107,6 @@
 //   E-NAM-002  '{0}' ist bereits eine Funktion.                   (F-049)
 //   E-TYP-xxx  Typkonflikte, Division durch 0, Feld unbekannt ... (F-041 ff.)
 //   E-SEM-001  Leeres Zufallsintervall (B − A < 2).               (REQ-SEM-03)
-//   W-SEM-001  Antwortzahl passt zu keiner erfragten Rechnung.    (F-062)
 //   W-SEM-002  Bedingungsschleife ohne Änderung von '{0}' –
 //              Endlosschleife.                                    (F-060)
 //   E-WZK-001  Der Linker ld wurde nicht gefunden.                (NFR-01)
