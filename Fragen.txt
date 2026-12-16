@@ -6874,6 +6874,11 @@ Optionen:   Zu 1: z. B. `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Das Zeichen
             Quelltext.
             Zu 5: (a) ja; (b) nein (bitte die weiteren nennen).
 Antwort:
+1) Ich nehme deinen Vorschlag.
+2) Es sollte Option (b) sein.
+3) Es ist Option (b).
+4) Es ist Option (a).
+5) Es ist Option (a).
 
 --------------------------------------------------------------------------------
 FF-134  Warnung, wenn `heißt` eine Zahl erhält
@@ -6891,6 +6896,8 @@ Optionen:   Zu 1: z. B. `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl <Wert>
             Zu 2: (a) nein, ein Literal in Anführungszeichen ist schon ein
             String; (b) ja.
 Antwort:
+1) Ich nehme deinen Vorschlag.
+2) Es sollte Option (a) sein.
 
 ================================================================================
  Ende der Follow-up-Fragen (Iteration 9) – 2 offene Punkte (FF-133 – FF-134)
