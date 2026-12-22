@@ -84,7 +84,10 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
 | Referenz | `zeigt` | `verweist auf`, `teilt mit`, `zeigt auf`, `führt vor`, `präsentiert` | Erzeugt Referenz |
 | Element anhängen | `fügt der Liste … hinzu` | `ergänzt die Liste um …`, `hängt an die Liste … an`, `schreibt … auf die Liste`, `setzt … auf die Liste`, `nimmt … in die Liste auf` | Hängt Element an |
 | Letztes Element löschen | `löscht die letzte Zahl der Liste` | `entfernt die letzte Zahl der Liste`, `streicht die letzte Zahl der Liste`, `tilgt die letzte Zahl der Liste`, `verwirft die letzte Zahl der Liste` | Entfernt letztes Element |
-| Element herausnehmen | `nimmt aus … die Zahl … heraus` | `entfernt aus … die Zahl …`, `streicht aus … die Zahl …`, `holt aus … die Zahl … heraus`, `zieht aus … die Zahl … heraus` | Entfernt erstes Vorkommen |
+| Element herausnehmen | `nimmt aus … die Zahl … heraus` | `entfernt aus … die Zahl …`, `streicht aus … die Zahl …`, `holt aus … die Zahl … heraus`, `zieht aus … die Zahl … heraus` | Entfernt erstes Vorkommen dieses Werts |
+| Element an Position herausnehmen | `nimmt aus … an Position … heraus` | `entfernt aus … an Position …`, `streicht aus … an Position …`, `holt aus … an Position … heraus`, `zieht aus … an Position … heraus` | Entfernt das Element an der angegebenen Position |
+| Element lesen | `liest aus … die Zahl …` | `liest die Zahl … aus …`, `findet in … die Zahl …`, `ermittelt aus … die Zahl …`, `liest die Zahl … aus …` | Liest erstes Vorkommen dieses Werts |
+| Element an einer Stelle lesen | `liest aus … die Stelle …` | `liest an Stelle … aus …`, `liest den Wert an Position … aus …`, `liest aus … Position …`, `ermittelt an Stelle … aus …` | Liest an der Stelle x |
 | Zufällige Auswahl | `wählt … aus` | `sucht … aus`, `greift … heraus`, `lost … aus`, `pickt … heraus`, `erwählt` | Zufallselement |
 
 ---
@@ -116,7 +119,7 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
 | Kategorie | Basiswörter | Ergänzungen | Hinweis |
 |---|---|---|---|
 | Nur Zahlen | `Alter`, `Größe`, `Gewicht`, `Reichweite`, `Zahl` | `Länge`, `Höhe`, `Menge`, `Anzahl`, `Betrag` | Konvertierung bei Nicht-Zahlen |
-| Nur Text | `Name`, `Namen`, `Eingabe` | `Titel`, `Spruch`, `Satz`, `Bezeichnung`, `Wortlaut` | Konvertierung bei Nicht-Text |
+| Nur Text | `Name`, `Namen`, `Eingabe` | `Titel`, `Spruch`, `Satz`, `Bezeichnung`, `Wortlaut`, `Text` | Konvertierung bei Nicht-Text |
 | Jeder Typ | `Wert`, `Ergebnis` | `Inhalt`, `Angabe`, `Information`, `Stand` | Bei allen Typen ohne Konvertierung |
 
 ---
@@ -187,7 +190,7 @@ gelten als bekannte Verben (REQ-LEX-01a). Zusätzliche Alternativen sind bisher 
 | Array-Feld lesen | `ist der Wert, der im … Feld in der … Zeile vom … steht` | `array_read` | `REQ-SYN-12` |
 | Array-Feld ausgeben | `gibt das … Feld … aus` | `io_statement` | `REQ-SYN-12` |
 | Ergebnis ausgeben | `…, und sagt das Ergebnis` | `calculation_stmt` | `REQ-SYN-14` |
-| Ergebnis merken | `… aus und merkt sich das Ergebnis` | `calculation_stmt` | Beispiel 41 |
+| Ergebnis merken | `… und merkt sich das Ergebnis` | `calculation_stmt` | Beispiel 41 |
 | Durch Ergebnis teilen | `…, und dividiert … durch diese Summe` (`dieses Produkt`, `diese Differenz`, `diesen Quotienten`) | `calculation_stmt` | Beispiel 42 |
 | Zufallszahl | `sagt eine zufällige Zahl zwischen … und …` | `calculation_stmt` | `REQ-SEM-03` |
 | Funktionsaufruf mit Ergebnis | `übergibt … die Zahlen … und merkt sich …, welches … zurückgibt` | `function_call` | Beispiele 24, 25 |

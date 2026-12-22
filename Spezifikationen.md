@@ -730,13 +730,37 @@ list_operation    ::= identifier ( "übergibt" | "kopiert" | "schenkt" )
                         "diese Liste"
                     | identifier "löscht die letzte Zahl der Liste"
                     | identifier "fügt der Liste" literal "hinzu"
-                    | identifier "nimmt aus" pronoun "die Zahl"
+                    | identifier "nimmt aus" pronoun list_noun
                         literal "heraus"
+                        (* erstes Vorkommen dieses Werts *)
+                    | identifier "nimmt aus" pronoun "an Position"
+                        list_position "heraus"
+                        (* Element an dieser Position *)
+                    | identifier "liest aus" identifier list_noun
+                        literal
+                        (* Element lesen: erstes Vorkommen dieses Werts;
+                           das Subjekt erhält den Wert, der zweite
+                           identifier ist die Liste *)
+                    | identifier "liest aus" identifier "die Stelle"
+                        list_position
+                        (* Element an dieser Stelle lesen; das Subjekt
+                           erhält den Wert *)
                     | [ article ] identifier "wählt" article identifier
                         "aus"
                     | [ article ] identifier "ist eine Liste"
                         (* leere Liste, REQ-SYN-13 (FF-064, FF-091) *)
                     ;
+                      (* Synonyme der vier Zugriffe: Synonyme.md,
+                         Abschnitt 5; REQ-SYN-13 *)
+
+list_noun         ::= article value_noun ;
+                      (* "die Zahl", "den Namen", "den Wert" …: jedes
+                         Wertnomen aus Synonyme.md, Abschnitt 8, auch bei
+                         Listen mit Texten (SF-127) *)
+list_position     ::= number_literal | identifier ;
+                      (* Zählung ab 1; außerhalb der Liste: Fehler des
+                         Kompilers, wenn es beim Kompilieren feststeht,
+                         sonst Laufzeitfehler (SF-123) *)
 
 (* --- 8. Bewegung / Modifikation (Beispiele 9, 45) --- *)
 movement_stmt     ::= [ article ] identifier "befördert" identifier
@@ -911,7 +935,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
     * Die Warnung gilt in jeder Funktion, auch im Hauptprogramm und in Bibliotheken ohne Top-Level-Variablen (FF-122).
     * `<Parametername>` ist der Name des Parameters (z. B. `A` oder `Anna`), nicht der Name der übergebenen Variable (FF-122).
     * Die Funktion wird so genannt, wie sie an dieser Stelle aufgerufen würde: in der eigenen Datei nur mit `<Funktionsname>` (FF-122, REQ-MOD-05). Dort, wo der Name einer anderen Bibliothek nötig ist, qualifiziert (`Mathe_einfach.Multiplizieren` aus `Mathe_schwer.deu`).
-* REQ-SYN-09 (Implizite Deklaration): Anweisungen, in denen das Subjekt ein Ergebnis erhält (Zuweisung, Rechnung, Eingabe, Lesen einer Datei, Auswahl, Funktionsaufruf mit „merkt sich“, Zufallszahl), deklarieren das Subjekt bei der ersten Verwendung. Bei `Lisa übergibt Flurina eine Liste …` werden sowohl `Lisa` als auch `Flurina` erzeugt (Beispiel 27). Lesender Zugriff auf eine nicht deklarierte Variable (z. B. `X sagt seinen Wert.` mit unbekanntem `X`) ist ein Fehler. Eine Deklaration ohne Wert (`Anna ist ein Text.`, REQ-SYN-01) deklariert die Variable ebenfalls; lesender Zugriff danach ist kein Fehler (FF-140).
+* REQ-SYN-09 (Implizite Deklaration): Anweisungen, in denen das Subjekt ein Ergebnis erhält (Zuweisung, Rechnung, Eingabe, Lesen einer Datei, Lesen aus einer Liste, Auswahl, Funktionsaufruf mit „merkt sich“, Zufallszahl), deklarieren das Subjekt bei der ersten Verwendung. Bei `Lisa übergibt Flurina eine Liste …` werden sowohl `Lisa` als auch `Flurina` erzeugt (Beispiel 27). Lesender Zugriff auf eine nicht deklarierte Variable (z. B. `X sagt seinen Wert.` mit unbekanntem `X`) ist ein Fehler. Eine Deklaration ohne Wert (`Anna ist ein Text.`, REQ-SYN-01) deklariert die Variable ebenfalls; lesender Zugriff danach ist kein Fehler (FF-140).
 * REQ-SYN-10 (Wertnomen): Wertnomen wählen aus, was angesprochen wird. Ihre Kategorien legt `Synonyme.md`, Abschnitt 8 fest:
   * Nur Zahlen (z. B. `Alter`, `Größe`, `Gewicht`, `Reichweite`, `Zahl`): beziehen sich auf den Wert einer Zahlvariable (`int` oder `double`).
   * Nur Text (z. B. `Name`, `Namen`, `Eingabe`): beziehen sich auf den Wert einer Textvariable.
@@ -938,7 +962,17 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * Bei `Lisa übergibt Flurina eine Liste …` werden beide Variablen erzeugt; `Flurina` erhält eine tiefe Kopie.
   * Eine leere Liste ist erlaubt (wie in Python) und wird mit `Lisa ist eine Liste.` angelegt. Ihr Typ ergibt sich per Backtracking aus dem ersten zugeordneten Wert (FF-064). Nur wenn sich der Typ nicht deterministisch ermitteln lässt, ist er `list<str>` (F-057, FF-091).
   * Ausgabe: Die Elemente werden durch `, ` getrennt, die letzten beiden durch ` und ` (Liste mit 1, 2 und 3 → `1, 2 und 3`). Eine leere Liste wird als `Die Liste <Listenname> ist leer.` ausgegeben.
-  * `nimmt … heraus` entfernt das erste Vorkommen. Ist der Wert nicht in der Liste, gibt das Programm zur Laufzeit eine Warnung aus.
+  * Zugriff auf einzelne Elemente (Phrasen und Synonyme: `Synonyme.md`, Abschnitt 5; EBNF `list_operation`):
+    * Element herausnehmen: `Flurina nimmt aus sich die Zahl 55 heraus.` entfernt das erste Vorkommen dieses Werts.
+    * Element an einer Position herausnehmen: `Flurina nimmt aus sich an Position 2 heraus.` entfernt das Element an der angegebenen Position.
+    * Element lesen: `Anna liest aus Flurina die Zahl 55.` liest das erste Vorkommen dieses Werts; `Anna` erhält den Wert, die Liste bleibt unverändert.
+    * Element an einer Stelle lesen: `Anna liest aus Flurina die Stelle 2.` liest das Element an der angegebenen Stelle; `Anna` erhält den Wert, die Liste bleibt unverändert.
+    * Positionen und Stellen werden wie bei Arrays ab 1 gezählt (REQ-SYN-12) und als Zahl oder Bezeichner angegeben.
+    * Beim Lesen wird das Subjekt bei der ersten Verwendung deklariert (REQ-SYN-09) und erhält den Elementtyp der Liste. Hat es bereits einen anderen Typ, behält es ihn, und der Wert wird mit Warnung nach REQ-SYN-02 umgewandelt (wie beim Lesen aus einem Array, REQ-SYN-01).
+    * Wertnomen (SF-127): Statt `die Zahl` darf bei `nimmt … heraus` und `liest aus …` jedes Wertnomen aus `Synonyme.md`, Abschnitt 8 mit Artikel stehen, also auch die Wertnomen für Texte und für jeden Typ (`Flurina nimmt aus sich den Namen "Anna" heraus.`, `Anna liest aus Flurina den Wert 55.`). Das gilt auch für die Synonyme dieser Phrasen. Passt das Wertnomen nicht zum Elementtyp der Liste, gilt REQ-SYN-10.
+    * Bereichsprüfung (SF-123, wie bei Arrays in REQ-SYN-12): Steht beim Kompilieren deterministisch fest, dass ein Zugriff nicht möglich ist – die Position bzw. Stelle liegt außerhalb der Liste oder der Wert ist nicht in der Liste –, ist das ein Fehler des Kompilers. Ergibt es sich erst zur Laufzeit (z. B. aus einer Eingabe), gilt:
+      * Position bzw. Stelle außerhalb der Liste (auch bei einer leeren Liste) und Lesen eines Werts, der nicht in der Liste ist: Laufzeitfehler (REQ-SEM-06).
+      * Herausnehmen eines Werts, der nicht in der Liste ist: Das Programm gibt zur Laufzeit eine Warnung aus.
   * `löscht die letzte Zahl der Liste` auf einer leeren Liste führt zu einem Laufzeitfehler.
 * REQ-SYN-14 (Rechnungen):
   * Operanden sind Zahlen oder Bezeichner (`argument`). Die Reihenfolge ist wie geschrieben: `X subtrahiert A und B` → `A - B`, Quotient analog `A / B`.

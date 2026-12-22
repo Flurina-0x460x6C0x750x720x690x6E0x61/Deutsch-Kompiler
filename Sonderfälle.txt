@@ -1806,10 +1806,10 @@ Sonderfall:   Er geht an das erste Feld gleichen Typs, sonst an das erste, in
               Feld ist es ein Fehler.
 Siehe auch:   SF-117
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Dieses Verhalten würde bei einigen Personen bei einigen Situationen zu einer Verwirrung kommen.
 
 --------------------------------------------------------------------------------
 SF-117  `heißt` bei einer Struktur
@@ -1820,10 +1820,10 @@ Sonderfall:   Bei `heißt` und `umbenannt` geht er an das Feld `Name` bzw.
               `Namen`; erst wenn es fehlt, an das erste String-Feld.
 Siehe auch:   SF-116, SF-118
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Gleiche Begründung wie bei SF-116.
 
 --------------------------------------------------------------------------------
 SF-118  Das Feld `Name` füllt sich selbst
@@ -1835,10 +1835,11 @@ Sonderfall:   `Name` bzw. `Namen` erhält den Namen der Variable.
 Beispiel:     `Paul ist eine Person, …` setzt `Namen` auf `"Paul"`.
 Siehe auch:   SF-117
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Nur wenn das Feld `Name` in der Struktur vorhanden ist und kein anderer Name festgelegt wird.
 Begründung:
-
+Wenn ich einer Variable benenne, erwarte ich, dass ich diese im restlichen Programmcode mit diesem Namen ansprechen kann. Da ist für mich die logische Konsequenz, dass das Feld Name so heißt wie die Variable, wenn nichts anderes festgelegt ist.
 
 --------------------------------------------------------------------------------
 SF-119  Feldtyp ohne Zuweisung in der eigenen Bibliothek
@@ -1849,10 +1850,10 @@ Sonderfall:   Es zählen nur Zuweisungen in der Bibliothek, die die Struktur
               definiert. Gibt es dort keine, ist das Feld ein Text, und Zahlen
               aus dem Hauptprogramm werden umgewandelt.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Eine Struktur von einer Bibliothek sollte sich überall gleich verhalten, egal wo man diese Bibliothek einbindet und dann die Struktur verwendet. Darum sollte die Festlegung der Variablentypen innerhalb der Bibliothek stattfinden und nicht in den Programmen, die diese Bibliothek aufrufen.
 
 --------------------------------------------------------------------------------
 SF-120  Array-Elementtyp ohne Angabe
@@ -1862,10 +1863,10 @@ Normalfall:   Der Elementtyp steht in der Definition (`wo Zahlen
               hineingeschrieben werden können`).
 Sonderfall:   Fehlt der Zusatz, gilt der Typ der ersten Zuweisung.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Dadurch liegt das Verhalten bei den anderen Variablen.
 
 --------------------------------------------------------------------------------
 SF-121  Gleitkommazahl in einem Array aus `Zahlen`
@@ -1874,10 +1875,11 @@ Bezug:        REQ-SYN-12 (FF-067)
 Normalfall:   `Zahlen` umfasst auch Gleitkommazahlen (wie bei der Eingabe).
 Sonderfall:   Das Array bleibt `int`; der Wert wird mit Warnung gerundet.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Wenn ein Array aus `Zahlen` besteht, dann sollte es per Default `double` sein. Wenn man ein Array aus `int` haben will, muss man das Array spezifisch als `Array aus Ganzzahlen` definieren.
 Begründung:
-
+Da im Deutschen auch `5,5` eine Zahl ist und für Programme ein `double` ist, macht es für mich Sinn, dass `Zahl` für den Programmcode `double` heißen sollte.
 
 --------------------------------------------------------------------------------
 SF-122  Zählung ab 1 bei Arrays
@@ -1888,10 +1890,10 @@ Sonderfall:   Zeilen und Felder zählen ab 1, und im Satz steht das Feld vor der
               Zeile.
 Beispiel:     `Im dritten Feld in der zweiten Zeile` ist `[1][2]`.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Im Deutschen fängt man bei einer Liste nicht beim nullten Element zu zählen an, sondern beim ersten Element, und das gleiche bei Arrays. Das sollte sich auch bei dieser Programmiersprache übertragen.
 
 --------------------------------------------------------------------------------
 SF-123  Zugriff außerhalb des Arrays
@@ -1902,10 +1904,10 @@ Sonderfall:   Steht der Index fest im Quelltext, ist es schon beim Kompilieren
               ein Fehler.
 Siehe auch:   SF-158
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Wenn ein Zugriff außerhalb vom Array schon fest im Quellcode steht, dann ist es ein Fehler, der schon beim Compilieren abgefangen werden kann, wodurch es auch beim Compilieren abgefangen werden kann.
 
 --------------------------------------------------------------------------------
 SF-124  Leere Liste ohne bestimmbaren Typ
@@ -1914,10 +1916,10 @@ Bezug:        REQ-SYN-13 (FF-064, FF-091)
 Normalfall:   Der Typ ergibt sich aus dem ersten zugeordneten Wert.
 Sonderfall:   Lässt er sich nicht bestimmen, ist es eine Liste aus Texten.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Der Typ `string` sollte der Default sein, wenn nichts deterministisch zugeordnet werden kann.
 
 --------------------------------------------------------------------------------
 SF-125  Ausgabe einer leeren Liste
@@ -1926,10 +1928,10 @@ Bezug:        REQ-SYN-13
 Normalfall:   Ausgegeben werden die Elemente, hier also nichts.
 Sonderfall:   Es erscheint `Die Liste <Listenname> ist leer.`
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Es würde dem Sprachgefühl widersprechen, wenn man `Die Liste <Listenname> ist leer.` anstatt nichts ausgibt, wenn man eine Liste ausgeben will.
 
 --------------------------------------------------------------------------------
 SF-126  Wert zum Herausnehmen fehlt
@@ -1941,10 +1943,10 @@ Anmerkung:    `löscht die letzte Zahl` auf einer leeren Liste ist dagegen ein
               Laufzeitfehler. Der Text der Warnung ist laut Beispiel 27 nicht
               festgelegt.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Es würde der Logik der Programmierung widersprechen, wenn es nur zu einer Warnung kommen sollte. Bei der Operation `löscht die letzte Zahl` auf eine leere Liste, sollte der Fehler `[LAUFZEITFEHLER]: Es wird versucht aus der leeren Liste <Listenname> einen Wert herauszunehmen.` kommen. Bei `nimmt … heraus` sollte es zu dem Fehler `[LAUFZEITFEHLER]: Es wird versucht einen, in der Liste nicht existenten Wert '<Wert>'. aus der Liste <Listenname> herauszunehmen.` kommen, wenn die Liste nicht leer ist, wenn die Liste jedoch leer ist, dann sollte der Fehlertext wie folgt aussehen: `[LAUFZEITFEHLER]: Es wird versucht einen, in der Liste nicht existenten Wert '<Wert>'. aus der leeren Liste <Listenname> herauszunehmen.`.
 
 --------------------------------------------------------------------------------
 SF-127  `die Zahl` bei Listen mit Texten
@@ -1956,10 +1958,11 @@ Sonderfall:   Die Phrasen zum Löschen und Herausnehmen sprechen immer von `die
 Anmerkung:    Die Spezifikation sagt nicht ausdrücklich, dass sie für Textlisten
               gelten; das ist aus dem Fehlen einer anderen Phrase geschlossen.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Die Spezifikation sollte so angepasst werden, dass die Wertenomen auch die Phrasen für Texte und einfach nur Werte akzeptiert werden, um auch die Texte abzubilden.
 Begründung:
-
+So macht der Zugriff auf Texte mehr Sinn.
 
 
 ################################################################################
@@ -1974,10 +1977,10 @@ Normalfall:   Der Typ steht in der Phrase oder ergibt sich aus der ersten
               Zuweisung.
 Sonderfall:   Gibt es beides nicht, ist der Parameter ein Text.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Der Text sollte der Defaulttyp einer Variable sein.
 
 --------------------------------------------------------------------------------
 SF-129  Automatische Namen für unbenannte Parameter
@@ -1988,10 +1991,10 @@ Sonderfall:   Unbenannte heißen `A` bis `Z`, dann `Ä`, `Ö`, `Ü`, `ẞ`. Auch
               gemischter Benennung zählen nur die unbenannten.
 Siehe auch:   SF-130, SF-131, SF-132, SF-133
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+So weiß das Programm wie es unbenannte Variablen im Speicher ablegen sollte.
 
 --------------------------------------------------------------------------------
 SF-130  Automatische Namen ab dem 31. Parameter
@@ -2002,10 +2005,10 @@ Sonderfall:   Danach folgen `Aa`, `Ab` … `Aß`, `Ba` … und bei Bedarf immer
               längere Namen, theoretisch unbegrenzt.
 Siehe auch:   SF-129
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Dadurch ist die Person, die diese Programmiersprache verwendet, nicht auf 30 unbenannte Variablen beschränkt.
 
 --------------------------------------------------------------------------------
 SF-131  Namen mit `Ss` werden übersprungen
@@ -2016,10 +2019,11 @@ Sonderfall:   `Ss` und alle Namen, die so beginnen, entfallen aus historischen
               Gründen.
 Siehe auch:   SF-130
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Es sollten die bekanntesten Namen für Variablen nicht automatisch generiert werden, die man mit der `SS` oder ähnlichen Organisationen wie den `Kukuks Clan` u.ä. verbunden wird.
 Begründung:
-
+Es sollte ein Zeichen gegen Hass gesetzt werden.
 
 --------------------------------------------------------------------------------
 SF-132  Reservierte Wörter werden übersprungen
@@ -2029,10 +2033,11 @@ Normalfall:   Alle Buchstabenkombinationen werden der Reihe nach vergeben.
 Sonderfall:   Namen wie `Ab`, `Er`, `Im` oder `Zu` entfallen.
 Siehe auch:   SF-130
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Es sollten reservierte Nomen und die oben genannten Einschränkungen verhindert werden automatisch generiert zu werden.
 Begründung:
-
+Da ein Variablenname immer mit einem Großbuchstaben beginnt, kann der automatisch erzeuge Variablenwert `Ab` nicht mit dem reservierten Wort `ab` kollidieren.
 
 --------------------------------------------------------------------------------
 SF-133  Währungskürzel werden übersprungen
@@ -2045,10 +2050,10 @@ Anmerkung:    Automatische Namen haben nur am Anfang einen Großbuchstaben
               wenn auch `Chf` gemeint ist.
 Siehe auch:   SF-129
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Da der ISO-4217 Standard die Währungsabkürzungen nur in Großbuchstaben erwartet, kommt es hier zu keiner Kollision bei der automatischen Erzeugung der Variablennamen zu keiner Kollision.
 
 --------------------------------------------------------------------------------
 SF-134  Argumente werden nach Typ zugeordnet
@@ -2061,10 +2066,10 @@ Beispiel:     Bei den Parametern `int, string` ergeben `"a"` und `5` dasselbe
               wie `5` und `"a"`.
 Siehe auch:   SF-135, SF-136
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+So kann man nachvollziehen welcher Wert wo hineingeschrieben wird, da Text in eine Text Variable geschrieben wird und eine Zahl in eine Zahl gespeichert wird.
 
 --------------------------------------------------------------------------------
 SF-135  Übrige Argumente werden umgewandelt
@@ -2075,10 +2080,11 @@ Sonderfall:   Was nach der Zuordnung übrig bleibt, geht der Reihe nach an die
               freien Parameter und wird umgewandelt.
 Siehe auch:   SF-134
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+In dieser Situation sollte bei der Umwandlung eine Warnung gegeben werden. Wenn mehr Parameter übergeben werden, dann sollte ein Fehler mit dem Text `Der Funktion <Funktionsname> sollten mehr Parameter übergeben als diese Funktion annimmt.` geschmissen werden.
 Begründung:
-
+So fügt es sich besser in die restliche Sprache ein, da in dieser bei der Umwandlung auch eine Warnung ausgegeben wird.
 
 --------------------------------------------------------------------------------
 SF-136  Benannte Argumente
@@ -2092,10 +2098,11 @@ Anmerkung:    `Zug.Hallo` sieht aus wie ein qualifizierter Name eines Moduls
               `Zug`.
 Siehe auch:   SF-134
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Wenn das Modul `Zug` die Funktion `Hallo` besitzen sollte, und die Bibliothek, bzw. das Hauptprogramm, welches dieses Modul einbindet eine Funktion namens `Zug` mit dem Parameter `Hallo` besitzt, dann sollte es zu einem Fehler mit dem Text `Die Funktion <Funktionsname> in der Bibliothek <Bibliothekenname> in der Zeile <Zeile der Funktion> kann nicht vom Parameter <Parametername> von der Funktion <Funktionsname> in der Zeile <Zeile des Parameters> unterschieden werden.` kommen
 Begründung:
-
+So kann man steuern, in welchen Prameter welcher Wert hineingeschrieben wird, ohne dass man die anderen Parameter befüllen muss.
 
 --------------------------------------------------------------------------------
 SF-137  Übergebende Variable erhält kein Ergebnis
@@ -2106,10 +2113,10 @@ Sonderfall:   Bei `Emma übergibt Flurina "…".` ist `Emma` nur Übergebende; d
               Ergebnis wird verworfen.
 Siehe auch:   SF-138
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+So bleibt meiner Meinung nach das Deutsche Sprachgefühl bestehen.
 
 --------------------------------------------------------------------------------
 SF-138  Ziel des Aufrufs ist eine Variable
@@ -2120,10 +2127,10 @@ Sonderfall:   Ist `X` eine Variable, wird ihr der Wert zugewiesen, umgewandelt
               in ihren Typ.
 Siehe auch:   SF-088
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Gleiche Begründung wie zuvor.
 
 --------------------------------------------------------------------------------
 SF-139  Subjekt im Funktionskörper
@@ -2135,10 +2142,10 @@ Sonderfall:   Im Funktionskörper muss der Funktionsname das Subjekt sein, auße
 Anmerkung:    Im Beispiel in REQ-SEM-01 ist `Anna` (ein Parameter) Subjekt von
               `sagt`. Das widerspricht der Regel.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+So kann man auch Variablen im Funktionskörper so verwenden, wie man Variablen im Funktionskörper in anderen Programmiersprachen verwendet.
 
 --------------------------------------------------------------------------------
 SF-140  Keine wechselseitige Rekursion
@@ -2149,10 +2156,10 @@ Sonderfall:   Nur vorher definierte Funktionen sind erlaubt; `A` ruft `B` und
               `B` ruft `A` ist damit unmöglich.
 Siehe auch:   SF-141
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Es ist wie bei einem Kochrezept, wo man die Schritte am Anfang abarbeiten muss um die weiteren Schritte erledigen kann, das gleiche Prinzip sollte auch bei den Funktionen angewendet werden.
 
 --------------------------------------------------------------------------------
 SF-141  Direkte Rekursion nur mit Abbruchbedingung
@@ -2163,10 +2170,10 @@ Sonderfall:   Erlaubt ist das nur, wenn vorher eine veränderte und als Paramete
               übergebene Variable in einer Wenn-Bedingung steht. Sonst ist es
               ein Fehler.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+So sollte verhindert werden, dass der Stack nur befüllt wird, ohne dass dieser Stack jemals wieder entleert wird.
 
 --------------------------------------------------------------------------------
 SF-142  Parameter wird überschrieben, bevor er gelesen wurde
@@ -2178,10 +2185,10 @@ Sonderfall:   Geschieht das vor dem ersten Lesen, gibt es eine Warnung, in der
               eigenen Datei mit einfachem, sonst mit qualifiziertem
               Funktionsnamen.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Es sollte der Person, die das Programm schreibt, informiert werden, dass mit dem übergebenen Wert nichts gemacht wird.
 
 --------------------------------------------------------------------------------
 SF-143  Parameter heißt wie eine Top-Level-Variable
@@ -2190,10 +2197,11 @@ Bezug:        REQ-SYN-08 (FF-065)
 Normalfall:   Ein Name innen bezieht sich auf die äußere Variable.
 Sonderfall:   Bei Parametern ist die Namensgleichheit ein Fehler.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Es sollte auch auf die im Block definierten Variablennamen gelten.
 Begründung:
-
+Es sollte bei der Person, die die das Programm schreibt, nicht zur Verwirrung kommen 'Ich habe gerade die Variable mit dem Namen der Top-Level Variable geändert, warum ist diese Top-Level Variable nicht verändert?', wenn diese Person eine Variable mit dem gleichen Namen in einem Block geändert hat.
 
 --------------------------------------------------------------------------------
 SF-144  Keine Verdeckung
@@ -2204,10 +2212,10 @@ Normalfall:   Variablen gelten nur in dem Block, in dem sie definiert werden (in
 Sonderfall:   Gibt es den Namen schon außen, ändert die Zuweisung im Block die
               äußere Variable.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Da es man in einem Block keine Variable erzeugen kann, die so heißt wie eine Varable von außerhalb von diesem Block, kann nur die Variable außerhalb dieses Blocks verändern.
 
 --------------------------------------------------------------------------------
 SF-145  Bedingung einer do-while-Schleife
@@ -2218,10 +2226,10 @@ Sonderfall:   Die Bedingung einer do-while-Schleife darf Variablen aus dem
               Schleifenkörper verwenden, die einer while-Schleife nicht.
 Siehe auch:   SF-168
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Da im Programmcode bei der do-while-Schleife die while-Bedingung nach der Deklaration und Definition steht, kann diese Bedingung auf die Variable zugreifen. Bei einer normalen while-Schleife ist die while-Bedingung vor der Deklaration und Definition der Variable, wodurch diese die Variable nicht sieht.
 
 --------------------------------------------------------------------------------
 SF-146  `das Ergebnis` ohne Rechnung
@@ -2232,10 +2240,11 @@ Sonderfall:   Wurde nichts berechnet, ist es die Summe aller Parameter, ohne
               Meldung.
 Siehe auch:   SF-147
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Wenn davor nichts berechnet wurde, sollte der Compiler mit einem Fehler mit dem Text `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht auf das Ergebnis einer Rechnung zuzugreifen, wo noch keine Rechnung ausgeführt wurde.` abbrechen, da diese Situation im Programmcode fest gelegt wird.
 Begründung:
-
+Mann kann auf kein Ergebnis von einer Rechnung zurückgreifen, wenn noch keine Rechnung ausgeführt wurde.
 
 --------------------------------------------------------------------------------
 SF-147  `das Produkt`, `die Summe` usw. ohne Rechnung
@@ -2246,10 +2255,11 @@ Sonderfall:   Gab es keine, wird sie jetzt mit allen Parametern von links nach
               rechts ausgeführt.
 Siehe auch:   SF-146
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Das gleiche wie vorhin.
 Begründung:
-
+Gleicher Grund wie zuvor.
 
 --------------------------------------------------------------------------------
 SF-148  `diese zwei Zahlen` nur bei Summe und Produkt
@@ -2262,10 +2272,10 @@ Anmerkung:    `gibt die Differenz zurück` rechnet dagegen ohne Weiteres mit
               allen Parametern von links nach rechts.
 Siehe auch:   SF-147, SF-149
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Bei `subtrahiert/dividiert diese zwei Zahlen` kann man sich nicht sicher sein, ob diese Person `Erste Zahl minus/dividiert zweite Zahl` oder `Zweiter Zahl minus/dividiert zweite Zahl` meint. Bei `Erste Zahl plus/mal zweite Zahl` ist das gleiche wie `Zweite Zahl plus/mal erste Zahl`, wodurch man da die Reihenfolge ignorieren kann.
 
 --------------------------------------------------------------------------------
 SF-149  Das Zahlwort muss zur Parameteranzahl passen
@@ -2276,10 +2286,11 @@ Sonderfall:   Es muss genau der Anzahl aller Parameter entsprechen, sonst ist es
               ein Fehler. `diese Zahlen` meint immer alle.
 Siehe auch:   SF-148
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Es sollte auf alle Variablen ausgeweitert werden sollen.
 Begründung:
-
+Es besteht sonst die Gefahr, dass sich eine Person sich fragt, warum genau dieses Teilset von Variablen/Parameter gewählt wurden und nicht andere. Da alle gewählt werden sollten, wird  das verhindert.
 
 
 ################################################################################
