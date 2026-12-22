@@ -18,7 +18,7 @@ und werden dort mit IDs (`F-xxx`) referenziert.
 ```
 
 1. **Treiber** (`treiber/`): wertet die Kommandozeile aus (`deutsch <Hauptprogramm> <Bibliotheken…>`,
-   `-h/--hilfe`, `-v/--Version`) und ruft die Phasen nacheinander auf. Nach jeder Phase wird
+   `-h/--Hilfe`, `-v/--Version`) und ruft die Phasen nacheinander auf. Nach jeder Phase wird
    abgebrochen, wenn Fehler vorliegen.
 2. **Vorprüfung** (`vorpruefung/`): REQ-FILE-01/02/04/05 – Endung, Binärerkennung über Magic Bytes,
    UTF-8-Prüfung.

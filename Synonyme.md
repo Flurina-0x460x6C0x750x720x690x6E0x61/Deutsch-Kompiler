@@ -1,4 +1,4 @@
-# Synonyme und Alternativen
+ # Synonyme und Alternativen
 
 **Status:** verbindlich (Spezifikationen.md, REQ-LEX-08). Zeilen mit vier zusätzlichen Alternativen sind in
 dieser Phase vollständig (FF-055). Die Phrasen dieser Datei und der EBNF (Spezifikationen.md, Abschnitt 3.2)
@@ -53,7 +53,7 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
 |---|---|---|---|
 | Summe | `berechnet die Summe von … und …`, `berechnet die Summe zwischen … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, auch in Funktionskörpern (FF-081, FF-097); `zählt … und … zusammen` ist zulässig, auch mit mehr als zwei Werten (`zählt A, B und C zusammen`); in Funktionskörpern sind `zählt diese zwei Zahlen zusammen` und `addiert diese zwei Zahlen` zulässig, statt `zwei` jedes Zahlwort bis `zwölf` passend zur Anzahl der Parameter, oder `diese Zahlen` für alle Parameter (FF-116, FF-127, FF-132); `rechnet … und … zusammen` ist eine Addition (FF-081) |
 | Differenz | `berechnet die Differenz von … und …`, `berechnet die Differenz zwischen … und … aus`, `subtrahiert … und …` | `ermittelt die Differenz von … und …`, `bildet die Differenz von … und …`, `rechnet … minus …`, `zieht … ab` | `A - B` (bzw. eigener Wert bei `zieht … ab`); `zusammen` nach `subtrahiert` ist verboten, auch in Funktionskörpern (FF-081, FF-097); `subtrahiert diese zwei Zahlen` ist ungültig, da die Reihenfolge eine Rolle spielt (FF-127) |
-| Produkt | `berechnet das Produkt von … und …`, `berechnet das Produkt zwischen … und … aus`, `multipliziert … und …` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …`, `nimmt … mal …` | `A * B`; `zusammen` nach `multipliziert` ist verboten, auch in Funktionskörpern (FF-097); in Funktionskörpern ist `multipliziert diese zwei Zahlen` zulässig (FF-127); `berechnet das Produkt … und …` ohne `von` ist ungültig (FF-081) |
+| Produkt | `berechnet das Produkt von … und …`, `berechnet das Produkt zwischen … und … aus`, `multipliziert … und …` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …` | `A * B`; `zusammen` nach `multipliziert` ist verboten, auch in Funktionskörpern (FF-097); in Funktionskörpern ist `multipliziert diese zwei Zahlen` zulässig (FF-127); `berechnet das Produkt … und …` ohne `von` ist ungültig (FF-081) |
 | Quotient | `berechnet den Quotienten von … und …`, `berechnet den Quotienten zwischen … und … aus`, `dividiert … durch …` | `ermittelt den Quotienten von … und …`, `bildet den Quotienten von … und …`, `rechnet … geteilt durch …`, `teilt … durch …` | `A / B` als `double`, Nullprüfung von `B` vor der eigentlichen Berechnung; `dividiert … und …` ist ungültig (FF-097); `dividiert diese zwei Zahlen` ist ungültig (FF-127) |
 | Ausrechnen vor Antwort | `rechnet es aus` | `berechnet es`, `ermittelt es`, `errechnet es`, `rechnet es nach` | Vor `und antwortet:` |
 | Erhöhen | `befördert … um …`, `wird um … erhöht` | `bringt … um …`, `transportiert … um …`, `fährt … um …`, `trägt … um …` | Erhöht Zielwert/Variablenwert |
@@ -81,7 +81,7 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Hinweis |
 |---|---|---|---|
 | Tiefe Kopie | `übergibt`, `kopiert`, `schenkt` | `überreicht`, `vermacht`, `überlässt`, `reicht weiter`, `vererbt` | Erzeugt tiefe Kopie |
-| Referenz | `zeigt`, `teilt` | `verweist auf`, `teilt mit`, `zeigt auf`, `führt vor`, `präsentiert` | Erzeugt Referenz |
+| Referenz | `zeigt` | `verweist auf`, `teilt mit`, `zeigt auf`, `führt vor`, `präsentiert` | Erzeugt Referenz |
 | Element anhängen | `fügt der Liste … hinzu` | `ergänzt die Liste um …`, `hängt an die Liste … an`, `schreibt … auf die Liste`, `setzt … auf die Liste`, `nimmt … in die Liste auf` | Hängt Element an |
 | Letztes Element löschen | `löscht die letzte Zahl der Liste` | `entfernt die letzte Zahl der Liste`, `streicht die letzte Zahl der Liste`, `tilgt die letzte Zahl der Liste`, `verwirft die letzte Zahl der Liste` | Entfernt letztes Element |
 | Element herausnehmen | `nimmt aus … die Zahl … heraus` | `entfernt aus … die Zahl …`, `streicht aus … die Zahl …`, `holt aus … die Zahl … heraus`, `zieht aus … die Zahl … heraus` | Entfernt erstes Vorkommen |
@@ -117,7 +117,7 @@ Alle Wörter dieser Datei sind reservierte Wörter und dürfen nicht als Variabl
 |---|---|---|---|
 | Nur Zahlen | `Alter`, `Größe`, `Gewicht`, `Reichweite`, `Zahl` | `Länge`, `Höhe`, `Menge`, `Anzahl`, `Betrag` | Konvertierung bei Nicht-Zahlen |
 | Nur Text | `Name`, `Namen`, `Eingabe` | `Titel`, `Spruch`, `Satz`, `Bezeichnung`, `Wortlaut` | Konvertierung bei Nicht-Text |
-| Jeder Typ | `Wert`, `Ergebnis` | `Inhalt`, `Antwort`, `Angabe`, `Information`, `Stand` | Bei allen Typen ohne Konvertierung |
+| Jeder Typ | `Wert`, `Ergebnis` | `Inhalt`, `Angabe`, `Information`, `Stand` | Bei allen Typen ohne Konvertierung |
 
 ---
 

@@ -72,7 +72,7 @@ deutsch -v
 ```
   * Bei falschen oder fehlenden Argumenten endet der Kompiler mit dem Exit-Code `2` (CLI- und Aufruffehler, NFR-04).
   * Bei ausdrücklichem `--Hilfe`/`-h` liegt kein Fehler vor; der Kompiler endet mit dem Exit-Code `0`.
-* REQ-CLI-04 (Versionsausgabe): `--Version` und `-v` geben ausschließlich die Versionsnummer in der Form `x.x.x` aus.
+* REQ-CLI-04 (Versionsausgabe): `--Version` und `-v` geben ausschließlich die Versionsnummer in der Form `<Major Update>.<Minor Update>.<Bugfix>` aus.
 * REQ-CLI-05 (Ausgabe): Der Kompiler erzeugt genau ein ausführbares Programm (in Version 1.0.0 keine Bibliotheken).
   * Name: standardmäßig der Dateiname des Hauptprogramms ohne Endung (`deutsch Hauptprogramm.deu Multiplikation.deu` → `Hauptprogramm`); änderbar mit `--Name`/`-n`.
   * Ort: standardmäßig das Verzeichnis, in dem der Kompiler aufgerufen wird; änderbar mit `--Ziel`/`-z`.
@@ -153,7 +153,7 @@ deutsch -v
   * Werden zwei verschiedene Dateien mit gleichem Modulnamen (unterschiedliche Pfade) übergeben:
     * Wird das Modul eingebunden, ist das ein Fehler in der Art von `In der Datei <Dateiname> konnte das Modul <Modulname> an Position <Position> nicht aufgelöst werden, da das Modul mit zwei unterschiedlichen Pfaden dem Kompiler übergeben wurde.`
     * Wird das Modul nicht eingebunden, wird nur eine Warnung ausgegeben.
-* REQ-MOD-08 (Ausführung): Ausgeführt wird ausschließlich der Top-Level-Code des Hauptprogramms (der ersten übergebenen Datei), vor und nach dem optionalen Marker `Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.`. Top-Level-Code von Bibliotheken wird nie ausgeführt; Bibliotheken liefern nur Funktionen und Strukturen. Beispiel 24: Bei `deutsch Hauptprogramm.deu Multiplikation.deu` wird nur `Emma übergibt …` ausgeführt, bei `deutsch Multiplikation.deu Hauptprogramm.deu` nur `Paul übergibt …`. Nach dem Marker dürfen auch Funktions- und Strukturdefinitionen stehen.
+* REQ-MOD-08 (Ausführung): Ausgeführt wird ausschließlich der Top-Level-Code des Hauptprogramms (der ersten übergebenen Datei), vor und nach dem optionalen Marker `Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.`. Top-Level-Code von Bibliotheken wird nie ausgeführt; Bibliotheken liefern nur Funktionen und Strukturen. Beispiel 24: Bei `deutsch Hauptprogramm.deu Multiplikation.deu` wird nur `Emma übergibt …` ausgeführt, bei `deutsch Multiplikation.deu Hauptprogramm.deu` nur `Paul übergibt …`. Nach dem Marker dürfen auch Funktions- und Strukturdefinitionen stehen. Diese werden jedoch nicht dem Hauptprogramm übergeben.
 * REQ-MOD-09 (Gesamtprogramm): Der Kompiler analysiert zuerst das Hauptprogramm (eingebundene Bibliotheken, verwendete Funktionen), danach jede Bibliothek, und erzeugt aus allen Teilen eine einzige ausführbare Binärdatei. Funktionsaufrufe werden zu Sprüngen bzw. Aufrufen innerhalb dieser Binärdatei. Einzelne Bibliotheken dürfen intern als Objektdateien vorgehalten werden (NFR-01).
 * REQ-MOD-10 (Zyklische Einbindungen): Ein Zyklus (z. B. `A` bindet `B` ein und `B` bindet `A` ein) erzeugt eine Warnung. In einem qualifizierten Namen darf kein Modul vorkommen, das in der Einbindungskette bereits vorkommt (einschließlich des Hauptprogramms):
   * `deutsch A.deu B.deu`: `B.Funktion` ist gültig; `B.A.Funktion` und alle längeren Ketten sind Fehler.
@@ -210,7 +210,7 @@ deutsch -v
 * REQ-LEX-05 (Dateinamen-Token): Sequenzen der Form `<Name>.<Endung>` werden als einzelnes `FILE_TOKEN` erkannt, um Kollisionen mit dem Statement-Terminator auszuschließen.
   * Eine durch einen Punkt abgetrennte Dateiendung ist Pflicht; welche Endung, ist egal.
   * Der Dateiname darf beliebig beginnen (auch klein oder mit einer Ziffer); er muss nur dem tatsächlichen Dateinamen entsprechen.
-  * Ist der Teil vor dem Punkt der Name eines eingebundenen Moduls und der Teil danach eine Funktion oder Struktur dieses Moduls, handelt es sich um einen qualifizierten Namen (REQ-MOD-05). `Multiplikation.txt` bleibt ein Dateiname (FF-047). Gleicht ein fest angegebener Dateiname `<Modul>.<Funktion>` oder `<Modul>.<Struktur>` eines eingebundenen Moduls, ist das ein Fehler (REQ-MOD-05, FF-074, FF-092).
+  * Ist der Teil vor dem Punkt der Name eines eingebundenen Moduls und der Teil danach eine Funktion oder Struktur dieses Moduls, handelt es sich um einen qualifizierten Namen (REQ-MOD-05). `Multiplikation.txt` bleibt ein Dateiname (FF-047). Gleicht ein fest angegebener Dateiname `<Modul>.<Funktion>`, `<Modul>.<Struktur>` oder `<Modul>.<Variablenname>` eines eingebundenen Moduls, ist das ein Fehler (REQ-MOD-05, FF-074, FF-092).
   * Pfade: Der Pfadtrenner richtet sich nach dem Betriebssystem (unter Linux `/`). Absolute und relative Pfade sind erlaubt. Pfade müssen in Anführungszeichen geschrieben werden; reine Dateinamen ohne Pfad stehen ohne Anführungszeichen (`Emma.txt`, Beispiel 26).
   * Ein Anführungszeichenpaar am Satzanfang ist ein Pfad und kein Block (Abschnitt 3.3), wenn es Schrägstriche ohne Leerzeichen davor oder danach enthält und ein Dateiverb folgt (`notiert sich:`, `schreibt sich auf:`, `wird mit:` und ihre Synonyme), z. B. `"/home/anna/Emma.txt" notiert sich: "Eier".` (FF-047)
   * Zu escapende Zeichen: REQ-LEX-03.
@@ -236,7 +236,7 @@ deutsch -v
   * Wertausgabe: Eine Wertausgabe mit Plural-Subjekt gibt die Werte aller Subjekte in einer Zeile aus, getrennt wie bei Listen (REQ-SYN-13): `Anna und Paula sagen ihren Wert.` gibt bei den Werten 55 und 26 `55 und 26` aus; bei mehr Subjekten (spätere Erweiterung) z. B. `1, 2 und 3` (FF-099).
   * Geltungsbereich: Plural-Subjekte sind bei allen Anweisungen zulässig, nicht nur bei Ausgaben (FF-099). Die Anweisung wird einmal ausgeführt; erhält das Subjekt ein Ergebnis (REQ-SYN-09, z. B. eine Zuweisung), erhalten es alle Subjekte (`Anna und Paula sind 5.` → beide erhalten 5).
   * Vorrang vor der Listenbildung: `<Bezeichner 1> und <Bezeichner 2> sind …` ist eine Zuweisung mit Plural-Subjekt, wenn alle Elemente vor `sind` bekannte Variablen sind; sonst gilt die Listenbildung (REQ-SYN-13, `"Äpfel", … und "Trauben" sind Obst.`) (FF-099). Folge: Sind `Anna` und `Paula` bekannt, weist `Anna und Paula sind Obst.` beiden den Wert der Variable `Obst` zu; ist `Obst` nicht deklariert, ist das ein Fehler (REQ-SYN-09).
-* REQ-LEX-10 (Mehrwortphrasen): Mehrwortphrasen werden im Parser als Folge von Wort-Token abgeglichen (Phrasenabgleich). `:` und `,` sind eigene Token. Für Listen sind beide Formulierungen gültig: `… eine Liste. Auf der Liste stehen die Zahlen …` (der Punkt in dieser Phrase ist kein Statement-Terminator) und `… eine Liste, auf der die Zahlen … stehen`.
+* REQ-LEX-10 (Mehrwortphrasen): Mehrwortphrasen werden im Parser als Folge von Wort-Token abgeglichen (Phrasenabgleich). `:` und `,` sind eigene Token. Für Listen sind beide Formulierungen gültig: `… eine Liste, auf dieser stehen die Zahlen ….` und `… eine Liste, auf der die Zahlen … stehen`.
 
 ### 3.2 Formale Syntax (EBNF)
 
@@ -461,7 +461,7 @@ array_read        ::= identifier "ist der Wert, der im" ordinal
 
 (* --- 3. Berechnungen & Zufall --- *)
 (* Rechenphrasen und Synonyme: Synonyme.md, Abschnitt 3 (FF-081):
-   - "zusammen" ist bei "addiert", "subtrahiert" und "multipliziert"
+   - "zusammen" ist bei "addiert", "subtrahiert", "multipliziert" und "dividiert"
      verboten; "zählt … und … zusammen" und "rechnet … und … zusammen"
      sind Additionen.
    - "berechnet <Nomen>" verlangt "von" ("berechnet das Produkt von A und
@@ -722,7 +722,7 @@ entry_point       ::= "Dieses Programm wird nur dann ausgeführt, "
 (* --- 7. Listenoperationen --- *)
 list_operation    ::= identifier ( "übergibt" | "kopiert" | "schenkt" )
                         identifier
-                        ( "eine Liste. Auf der Liste stehen die Zahlen"
+                        ( "eine Liste, auf dieser stehen die Zahlen"
                           list_literal
                         | "eine Liste, auf der die Zahlen" list_literal
                           "stehen" )
@@ -942,7 +942,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * `löscht die letzte Zahl der Liste` auf einer leeren Liste führt zu einem Laufzeitfehler.
 * REQ-SYN-14 (Rechnungen):
   * Operanden sind Zahlen oder Bezeichner (`argument`). Die Reihenfolge ist wie geschrieben: `X subtrahiert A und B` → `A - B`, Quotient analog `A / B`.
-  * `zusammen` ist bei `addiert`, `subtrahiert` und `multipliziert` verboten. `X rechnet A und B zusammen` (wie `X zählt A und B zusammen`) addiert A und B. `berechnet <Nomen>` verlangt `von` (`X berechnet das Produkt von A und B`); `X berechnet das Produkt A und B` ist ungültig. `X berechnet den Quotienten zwischen A und B aus` ist gültig (Beispiel 41) (FF-081).
+  * `zusammen` ist bei `addiert`, `subtrahiert`, `multipliziert` und `dividiert` verboten. `X rechnet A und B zusammen` (wie `X zählt A und B zusammen`) addiert A und B. `berechnet <Nomen>` verlangt `von` (`X berechnet das Produkt von A und B`); `X berechnet das Produkt A und B` ist ungültig. `X berechnet den Quotienten von A und B aus` ist gültig (Beispiel 41) (FF-081).
   * Das Subjekt erhält das Ergebnis. `, und sagt das Ergebnis` gibt anschließend den Wert des Subjekts aus. `… aus und merkt sich das Ergebnis` (Beispiel 41) speichert das Ergebnis ebenfalls im Subjekt.
   * `X zählt A dazu` erhöht den eigenen Wert von X um A; `X zieht A ab` und `X ist minus A` vermindern ihn um A (`Synonyme.md`, Abschnitt 3; FF-059).
   * Negation: `X ist das Negative von Y` weist X den negierten Wert von Y zu (FF-059).
@@ -1092,7 +1092,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
 ---
 
 ## 5. Nicht-funktionale Anforderungen & Zielarchitektur
-* NFR-01 (Zielarchitektur): Erzeugung nativer Binärdateien für x86-64 unter Linux über `AST $\rightarrow$ LLVM IR $\rightarrow$ LLVM-Backend/Linker`. Windows wird vorerst nicht unterstützt; für eine spätere Windows-Version ist der MSVC-Linker als einzige externe Abhängigkeit vorgesehen.
+* NFR-01 (Zielarchitektur): Erzeugung nativer Binärdateien für x86-64 unter Linux über `AST $\rightarrow$ LLVM IR $\rightarrow$ LLVM-Backend/Linker`. Windows oder MacOS werden vorerst nicht unterstützt.
   * Der Kompiler ist ein eigenständiges Produkt: Nach seiner Installation muss auf dem Gerät nichts weiter installiert werden. Unter Linux ist der Linker `ld` das einzige externe Werkzeug.
   * Der Kompiler übersetzt die Sprache ohne Zwischenschritt über eine andere Programmiersprache in ein ausführbares Programm.
   * Die LLVM-Bibliotheken werden statisch in den Kompiler eingebunden, damit Benutzer nichts nachinstallieren müssen.
@@ -2064,7 +2064,7 @@ int main() {
 > Typ der Liste: `list<double>` (REQ-SYN-01). `8` wird beim Hinzufügen mit Warnung (beim Kompilieren) zu `8,0` konvertiert (FF-064). Ist `55` nicht in der Liste, gibt das Programm zur Laufzeit eine Warnung aus (REQ-SYN-13); ihr Text ist nicht festgelegt.
 
 ```text
-Lisa übergibt Flurina eine Liste. Auf der Liste stehen die Zahlen 1, 2, 3, 55, 55,8 und 4.
+Lisa übergibt Flurina eine Liste, auf dieser stehen die Zahlen 1, 2, 3, 55, 55,8 und 4.
 Flurina zeigt Emma diese Liste.
 Emma löscht die letzte Zahl der Liste.
 Flurina fügt der Liste 8 hinzu.
@@ -2508,7 +2508,7 @@ Flurina ist 20.
 Gelgia ist 25.
 Gelgia fragt Flurina: "Um welchen Faktor bin ich äter/schwerer/etc als du?".
 
-Flurina berechnet den Quotienten zwischen Gelgia und Flurina aus und merkt sich das Ergebnis.
+Flurina berechnet den Quotienten von Gelgia und Flurina aus und merkt sich das Ergebnis.
 
 Flurina antwortet: "Du bist um den Faktor <Flurina> älter/schwerer/etc als ich.".
 ```
@@ -2559,7 +2559,7 @@ Flurina ist 20.
 Gelgia ist 25.
 Emma besitzt den Wert 5.
 
-Flurina addiert Emma und Flurina zusammen, und dividiert Gelgia durch diese Summe.
+Flurina addiert Emma und Flurina, und dividiert Gelgia durch diese Summe.
 ```
 
 ```python
@@ -2701,3 +2701,19 @@ int main() {
 }
 ```
 Python wurde hier nicht als Äquivalent angegeben, da einde do-while Schleife in Python etwas unübersichtlich ist.
+
+### Beispiel 46
+> Ein leerer Block, z. B. eine leerere Funktionsdefinition wie hier, sollten zu einer Warnung führen, da es vorkommen kann, dass man diesen Block erst später ausarbeitet.
+
+```text
+Anna merkt sich: ''.
+```
+
+```cpp
+void Anna() {}
+```
+
+```python
+def Anna():
+    pass
+```

@@ -12,13 +12,14 @@
 // Geplante Testfälle
 // ---------------------------------------------------------------------------
 //
-//   1. „deutsch --hilfe“ und „deutsch -h“ → Aktion „Hilfe“.
+//   1. „deutsch --Hilfe“ und „deutsch -h“ → Aktion „Hilfe“.
 //   2. „deutsch --Version“ und „deutsch -v“ → Aktion „Version“.
 //   3. „deutsch --version“ → Fehler oder Alias [V:F-002].
+//   3. „deutsch --hilfe → Fehler oder Alias [V:F-002].
 //   4. „deutsch Haupt.deu“ → Hauptprogramm Haupt.deu, keine Bibliotheken.
 //   5. „deutsch Haupt.deu Multiplikation.deu A.deu“ → Hauptprogramm +
 //      zwei Bibliotheken, Reihenfolge erhalten.
-//   6. „deutsch“ ohne Argumente → Fehler mit Hinweis auf --hilfe, Exit-
+//   6. „deutsch“ ohne Argumente → Fehler mit Hinweis auf --Hilfe, Exit-
 //      Code 2 [V:F-002, F-010].
 //   7. „deutsch --unbekannt“ → Fehler [V:F-002].
 //   8. „deutsch -v Haupt.deu“ → Version hat Vorrang oder Fehler

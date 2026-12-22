@@ -1,0 +1,3066 @@
+================================================================================
+ SONDERFÄLLE DER SPRACHE – DEUTSCH-KOMPILER
+================================================================================
+
+Grundlage:    Spezifikationen.md und Synonyme.md (Stand des Commits 392b9d6,
+              Iteration 16)
+
+Zweck:        Für jeden Sonderfall festhalten, ob er drinnen bleibt, rausfliegt
+              oder angepasst wird, und warum.
+
+Auswahl:      Ein Sonderfall ist hier eine Regel, die von einer allgemeineren
+              Regel der Sprache oder vom üblichen Verhalten abweicht, oder eine
+              Phrase, deren Bedeutung vom Zusammenhang abhängt. Gewöhnliche
+              Regeln ohne Abweichung stehen nicht in der Liste.
+
+Aufbau jedes Sonderfalls:
+  Bezug         – Stelle in der Spezifikation, in Klammern die Fragen aus
+                  Fragen.txt, aus denen die Regel stammt
+  Normalfall    – was sonst gilt bzw. zu erwarten wäre; meist das, was ohne
+                  den Sonderfall übrig bliebe
+  Sonderfall    – die abweichende Regel
+  Beispiel      – konkreter Fall (falls hilfreich)
+  Anmerkung     – Auffälligkeit, z. B. ein Widerspruch in der Spezifikation
+  Siehe auch    – verwandte Sonderfälle, die eine Änderung mitbetreffen kann
+
+„Normalfall“ und „Anmerkung“ sind eine Einschätzung und stehen nicht immer
+wörtlich in der Spezifikation.
+
+Zum Ausfüllen:
+  Entscheidung  – ein x in die passende Klammer setzen
+  Anpassung     – nur bei „anpassen“: wie die neue Regel lauten soll
+  Begründung    – warum du dich so entschieden hast
+
+Kategorien:
+  A  Kommandozeile und Dateiprüfung .................... SF-001 – SF-017
+  B  Module und Bibliotheken ........................... SF-018 – SF-032
+  C  Wörter, Satzanfang und Pronomen ................... SF-033 – SF-046
+  D  Leerraum, Punkt und Anmerkungen ................... SF-047 – SF-058
+  E  Zeichenketten, Buchstaben und Zahlen .............. SF-059 – SF-070
+  F  Plural-Subjekte ................................... SF-071 – SF-075
+  G  Satzbau und Formulierungen ........................ SF-076 – SF-086
+  H  Mehrdeutige Verben in Synonyme.md ................. SF-087 – SF-095
+  I  Typen und Umwandlungen ............................ SF-096 – SF-115
+  J  Strukturen, Arrays und Listen ..................... SF-116 – SF-127
+  K  Funktionen und Gültigkeitsbereiche ................ SF-128 – SF-149
+  L  Rechnen ........................................... SF-150 – SF-161
+  M  Vergleiche und Verzweigungen ...................... SF-162 – SF-167
+  N  Schleifen ......................................... SF-168 – SF-173
+  O  Eingabe, Ausgabe und Dialog ....................... SF-174 – SF-187
+  P  Dateien zur Laufzeit .............................. SF-188 – SF-190
+  Q  Zufallszahlen ..................................... SF-191 – SF-197
+  R  Meldungen und Exit-Codes .......................... SF-198 – SF-201
+
+
+################################################################################
+#  A  KOMMANDOZEILE UND DATEIPRÜFUNG
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-001  Exit-Code 0 oder 2 beim selben Hilfetext
+--------------------------------------------------------------------------------
+Bezug:        REQ-CLI-03
+Normalfall:   Derselbe Text wird immer mit demselben Exit-Code ausgegeben.
+Sonderfall:   Der Hilfetext endet mit 0, wenn er verlangt wurde (`--Hilfe`,
+              `-h`), und mit 2, wenn er wegen falscher oder fehlender Argumente
+              erscheint.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Das Programm konnte den erwarteten Ablauf durch einen Fehler nicht abarbeiten. Da ein Fehler vorlag, wird der Exitcode 2 zurückgegeben.
+
+--------------------------------------------------------------------------------
+SF-002  Groß-/Kleinschreibung der Dateiendung ist egal
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-01, REQ-CLI-02
+Normalfall:   Kommandozeilenangaben sind case-sensitiv (gilt für die Optionen).
+Sonderfall:   Bei der Endung zählt die Schreibweise nicht.
+Beispiel:     `.deu`, `.DEU` und `.Deu` sind gültig, `--hilfe` aber nicht.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es kann gut vorkommen, dass eine Person von Windows auf Linux wechselt um diesen Compiler zu testen. Wenn diese Person noch von DOS gewohnt ist, dass man die Dateiendung dort groß ist und es weiter hin macht, dann sollte diese Person nicht dazu gezwungen werden, diese Gewohnheit zu ändern.
+
+--------------------------------------------------------------------------------
+SF-003  Fremde oder fehlende Dateiendung
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-02
+Normalfall:   Quelldateien haben die Endung `.deu`.
+Sonderfall:   Eine UTF-8-Textdatei mit anderer oder ohne Endung wird trotzdem
+              kompiliert, mit Warnung.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es kann vorkommen, dass eine Person ausversehen übersieht, dass diese Person eine falsche Endung (z. B. .txt, weil der Text Editor diesen per default einstellt), oder diese vergessen hat hinzuzufügen, dann sollte diese Person nur hingewiesen werden, und nicht dafür bestraft werden, da diese Programmiersprache nicht ernst genug gemeint ist um Produktiv zu verwenden, und für ein Projekt in dieser Programmiersprache sollte man Spaß haben.
+
+--------------------------------------------------------------------------------
+SF-004  Falsche Codierung bei einer nicht eingebundenen Datei
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-04
+Normalfall:   Eine Datei, die nicht in UTF-8 codiert ist, ist ein Fehler.
+Sonderfall:   Wird die Datei von keiner anderen Datei eingebunden, gibt es nur
+              eine Warnung. Für das Hauptprogramm gilt immer der Fehler.
+Siehe auch:   SF-014, SF-015
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Auch wenn es für den Compilevorgang irrelevant ist, wenn eine nicht verwendete Datei nicht in UTF-8 codiert ist, kann es bei einer späteren Einbindung zu Verwirrung kommen, da man davon ausgeht, dass es vorher gegangen ist, und sich dann fragt warum es jetzt nicht geht, auch wenn es eine Fehlermeldung gibt, die es sagen würde.
+
+--------------------------------------------------------------------------------
+SF-005  Binärschutz über Magic Bytes
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-05
+Normalfall:   Ob eine Datei gültig ist, entscheiden UTF-8-Prüfung und Parser.
+Sonderfall:   Vor der UTF-8-Prüfung werden die ersten 100 Bytes mit bekannten
+              Dateisignaturen verglichen. Passt eine, gilt `Falscher Dateityp.`
+Siehe auch:   SF-006, SF-011
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Ich will, dass die UTF-8-Prüfung erst nach dem Abgleich mit den Magic Bytes von den gängigsten Binärdateien startet, einfach nur um der Person, die den Compiler verwendet, zu sagen, dass dieses Dateiformat nicht unterstützt wird, und es leicht lesbar ist.
+
+--------------------------------------------------------------------------------
+SF-006  Probe: Ein Anfangsstück wird vorab geparst
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-05, Schritte 1 und 2
+Normalfall:   Die Datei wird einmal als Ganzes geparst.
+Sonderfall:   Passt keine Signatur, wird zuerst eine Probe geparst: die ersten
+              100 Bytes, verlängert bis zum nächsten echten Satzende.
+Anmerkung:    Seit FF-133 liefert die Probe nur noch gewöhnliche Syntaxfehler.
+              Diese würde das vollständige Parsen ebenfalls finden.
+Siehe auch:   SF-005, SF-007, SF-008
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Da ein Parsen der kompletten Datei sowieso einen Fehler wirft, dann kann gleich die ganze Datei geparst werden. Die Probe sollte dann nur noch dafür da sein um die Magic Bytes der gängigsten Dateiformate zu finden und abzugleichen.
+
+--------------------------------------------------------------------------------
+SF-007  Probe: Verlängerung bei offener Klammer
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-05, Schritte 3 und 4
+Normalfall:   Die Probe endet am ersten Satzende nach 100 Bytes.
+Sonderfall:   Ist dort eine Klammer oder ein Anführungszeichen offen, reicht die
+              Probe bis zum schließenden Zeichen der äußersten Klammer und
+              danach bis zum nächsten Satzende. Ist dort wieder etwas offen,
+              beginnt das von vorne.
+Siehe auch:   SF-006
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Da die Probe nur noch dafür verwendet wird um die Magic Bytes abzugleichen, und dann die ganze Datei geparst wird, wird die Verlängerung überfällig.
+
+--------------------------------------------------------------------------------
+SF-008  Probe: Welche Klammern mitgezählt werden
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-05, Schritt 5
+Normalfall:   Klammern innerhalb von Strings sind gewöhnlicher Text.
+Sonderfall:   Einfache Klammern zählen auch innerhalb von Strings, verdoppelte
+              dort nicht. Außerhalb von Strings zählen auch verdoppelte.
+Beispiel:     Das `<` in `"3 < 5"` öffnet eine Klammer, das `<<` in `"3 << 5"`
+              nicht.
+Siehe auch:   SF-006, SF-065
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Diese Regel war nur für die Probe gedacht, die ja jetzt raus fällt. Dadurch fällt auch diese Sonderregel weg.
+
+--------------------------------------------------------------------------------
+SF-009  Nie geschlossene Klammer zusammen mit fremden Zeichen
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-05, Schritt 5
+Normalfall:   Eine bis zum Dateiende offene Klammer ergibt einen Syntaxfehler an
+              der öffnenden Klammer.
+Sonderfall:   Enthält die Datei auch Zeichen, die es im Deutschen nicht gibt,
+              wird zusätzlich jedes fremde Zeichen gemeldet.
+Siehe auch:   SF-006, SF-010
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Das sollte unabhängig von der Probe drinnen bleiben, da es ein Compiler für die Deutsche Sprache ist, und dadurch sollten auch nur Zeichen aus der Deutschen Sprache erlaubt sein, sofern es nicht in einem String steht. Währungssymbole sind von dieser Regel ausgeschlossen, da Währungssymbole im Deutschen nützlich sind.
+
+--------------------------------------------------------------------------------
+SF-010  Zeichen, die es im Deutschen nicht gibt
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-05 (FF-118, FF-129, FF-133)
+Normalfall:   Jedes gültige UTF-8-Zeichen darf in der Datei stehen.
+Sonderfall:   Außerhalb von Strings und Anmerkungen sind nur deutsche
+              Buchstaben, Ziffern, Satzzeichen, Leerraum und Währungssymbole
+              erlaubt. Jedes andere Zeichen ist ein Fehler.
+Beispiel:     `é` ist in `"Café"` erlaubt, als Teil eines Variablennamens nicht.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Ist oben begründet.
+
+--------------------------------------------------------------------------------
+SF-011  Byte Order Mark von UTF-16 oder UTF-32
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-05, REQ-FILE-04
+Normalfall:   Erkennen die ersten Bytes ein anderes Format, gilt `Falscher
+              Dateityp.`
+Sonderfall:   Bei einer UTF-16- oder UTF-32-BOM gilt stattdessen der Fehler der
+              falschen Codierung.
+Siehe auch:   SF-005
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+`Falscher Dateityp.` gilt bei den Magic Bytes, `Falsche Codierung` gilt bei den BOM.
+
+--------------------------------------------------------------------------------
+SF-012  UTF-8-BOM wird übersprungen
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-06
+Normalfall:   Alle Bytes der Datei gehören zum Quelltext.
+Sonderfall:   Eine UTF-8-BOM am Anfang wird akzeptiert und ignoriert.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Die UTF-8-BOM sagt nur, dass es in der richtigen Codierung vorliegt, und das sollte keinen Einfluss auf den restlichen Code haben.
+
+--------------------------------------------------------------------------------
+SF-013  Fehlendes Hauptprogramm bricht sofort ab
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-07, NFR-03
+Normalfall:   Alle Fehler werden gesammelt und erst am Ende ausgegeben.
+Sonderfall:   Fehlt das Hauptprogramm, bricht der Kompiler beim ersten Fehler
+              ab.
+Anmerkung:    Die Spezifikation nennt das den einzigen solchen Fall. REQ-FILE-04
+              und REQ-FILE-05 lassen den Kompiler aber ebenfalls schon vor der
+              Kompilierung abbrechen.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+In der ersten übergebenen Datei ist der Quellcode für das Hauptprogramm.
+
+--------------------------------------------------------------------------------
+SF-014  Fehlende Bibliothek: Fehler oder Warnung
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-07
+Normalfall:   Eine übergebene Datei, die es nicht gibt, ist ein Fehler.
+Sonderfall:   Fehler ist sie nur, wenn sie eingebunden wird; sonst gibt es eine
+              Warnung. Dasselbe gilt für ein Verzeichnis.
+Siehe auch:   SF-004, SF-015, SF-018
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Eine nicht existierende Datei die übergeben wird, sollte ja in der Regel ja verwendet werden, und man hat es vergessen irgendwo einzubinden, darum sollte ein fehlendes verwenden kein Indiz dafür sein, dass diese Datei gewollt fehlt.
+
+--------------------------------------------------------------------------------
+SF-015  Unlesbare Bibliothek: Fehler oder Warnung
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-07
+Normalfall:   Eine Datei ohne Leserechte ist ein Fehler.
+Sonderfall:   Fehler ist sie nur, wenn sie eingebunden wird; sonst gibt es eine
+              Warnung. Die Meldung steht deshalb erst nach dem Lesen der anderen
+              Dateien fest.
+Siehe auch:   SF-004, SF-014
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es ist die gleiche Begründung wie vorher, nur auf das Lesen bezogen.
+
+--------------------------------------------------------------------------------
+SF-016  Leere Bibliothek
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-08
+Normalfall:   Eine Datei ohne Inhalt ist verdächtig und wird gemeldet (wie beim
+              Hauptprogramm).
+Sonderfall:   Eine leere Bibliothek ist für sich kein Fehler. Ein Fehler
+              entsteht erst beim Verweis auf eine Funktion oder Struktur daraus.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Eine leere Datei, die nicht von anderen Dateien verwendet wird, sollte eine Warnung ausgeben.
+Begründung:
+Es kann sein, dass diese Person die leere Datei hinzugefügt hatte, weil diese Person in zukünftigen Schritten diese noch ausarbeiten will, jedoch später nur noch mit der Pfeiltaste nach oben es erneut kompileiren will und dann nicht noch darüber nachdenken müssen, welche Dateien noch hinzugefügt werden müssen.
+
+--------------------------------------------------------------------------------
+SF-017  Leeres Hauptprogramm
+--------------------------------------------------------------------------------
+Bezug:        REQ-FILE-08
+Normalfall:   Ein Programm enthält mindestens eine Anweisung.
+Sonderfall:   Ein leeres Hauptprogramm ergibt nur eine Warnung und ein Programm,
+              das nichts tut und mit 0 endet.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Diese Programmiersprache sollte sich dadurch auszeichnen, dass sich der Code wie eine Geschichte liest, und eine Geschichte (Das Hauptprogramm sollte mit der Geschichte) besteht aus mehr als nur einem leeren Buch/einer leeren Datei.
+
+
+################################################################################
+#  B  MODULE UND BIBLIOTHEKEN
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-018  Eingebundene, aber nicht übergebene Bibliothek
+--------------------------------------------------------------------------------
+Bezug:        REQ-MOD-02
+Normalfall:   Eine eingebundene Bibliothek muss übergeben werden; sonst ist das
+              ein Fehler.
+Sonderfall:   Zuerst gibt es nur eine Warnung. Ein Fehler wird es erst, wenn
+              eine Funktion daraus verwendet wird.
+Anmerkung:    Wird die Datei übergeben, existiert aber nicht, ist schon die
+              Einbindung ein Fehler (REQ-FILE-07). Die beiden Fälle sind also
+              unterschiedlich streng.
+Siehe auch:   SF-014
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Wenn eine Bibliothek eingebunden werden sollte, dann muss der Compiler wissen von wo diese liegt. Das verhindert den Gedanken "Vorher hatte das funktioniert, jetzt funktioniert es nicht mehr. Warum?", da ein nicht übergeben das einbinden gar nicht funktionieren lassen sollte.
+
+--------------------------------------------------------------------------------
+SF-019  Übergebene, aber nicht eingebundene Bibliothek
+--------------------------------------------------------------------------------
+Bezug:        REQ-MOD-03
+Normalfall:   Jede übergebene Datei gehört zum Programm.
+Sonderfall:   Die Datei wird behandelt, als wäre sie nicht übergeben worden, mit
+              Hinweis.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es ist der gleiche Gedankengang wie mit der leeren Bibliothek.
+
+--------------------------------------------------------------------------------
+SF-020  Modul mehrfach in derselben Datei eingebunden
+--------------------------------------------------------------------------------
+Bezug:        REQ-MOD-04
+Normalfall:   Jede Anweisung hat eine Wirkung.
+Sonderfall:   Nur die erste Einbindung gilt. Jede weitere ergibt einen Hinweis.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es sollte zwar dazu ermutigt werden, Einbindungen nur einmal durchzuführen, aber es sollte durch die Safe-Guards keinen Schaden anrichten, wenn es doppelt, dreifach oder noch öfter eingebunden wird.
+
+--------------------------------------------------------------------------------
+SF-021  Dieselbe Datei doppelt übergeben
+--------------------------------------------------------------------------------
+Bezug:        REQ-MOD-07
+Normalfall:   Jede übergebene Datei ist ein eigenes Modul.
+Sonderfall:   Dieselbe Datei zählt nur einmal, auch bei einmal relativem und
+              einmal absolutem Pfad, mit Warnung.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es kann sein, dass eine Person zwei Dateien doppelt benannt hatte, diese jedoch an zwei verschiedenen Orten gespeichert hatte. Darum sollte bei zwei Modulen, die gleich heißen, ein Fehler geworfen werden, damit es zu keiner Kollision von Namen kommt.
+
+--------------------------------------------------------------------------------
+SF-022  Zwei verschiedene Dateien mit gleichem Modulnamen
+--------------------------------------------------------------------------------
+Bezug:        REQ-MOD-07
+Normalfall:   Ein Modulname bezeichnet genau eine Datei.
+Sonderfall:   Fehler nur, wenn das Modul eingebunden wird; sonst Warnung.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Es sollte immer einen Fehler geben.
+Begründung:
+Es sollte verhindert werden, dass dann bei der Verwendung nicht weiß warum es plötzlich nicht mehr compiliert.
+
+--------------------------------------------------------------------------------
+SF-023  Zugriff über mehrere Module hinweg
+--------------------------------------------------------------------------------
+Bezug:        REQ-MOD-05
+Normalfall:   Eine Funktion wird mit `<Modul>.<Funktion>` angesprochen.
+Sonderfall:   Bindet `A` das Modul `B` ein, ist eine Funktion aus `B` im
+              Hauptprogramm als `A.B.<Funktion>` erreichbar; bei direkter
+              Einbindung als `B.<Funktion>`.
+Siehe auch:   SF-024
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Mit dieser Sonderregelung kann das Aufrufen von Funktionen/Struktur ziemlich unübersichtlich werden, da man dann zurückgehen muss, was wo eingebunden ist/war, wenn man es aus der ursprünglichen Bibliothek herauslöscht.
+
+--------------------------------------------------------------------------------
+SF-024  Zyklische Einbindung
+--------------------------------------------------------------------------------
+Bezug:        REQ-MOD-10
+Normalfall:   Abhängigkeiten werden topologisch sortiert; das geht bei einem
+              Zyklus nicht.
+Sonderfall:   Ein Zyklus ergibt nur eine Warnung. Dafür darf ein Modul in einem
+              qualifizierten Namen nicht vorkommen, wenn es in der
+              Einbindungskette schon vorkam.
+Beispiel:     Bei `deutsch A.deu B.deu` ist `B.Funktion` gültig, `B.A.Funktion`
+              ein Fehler.
+Siehe auch:   SF-023
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Gleicher Grund wie oben.
+
+--------------------------------------------------------------------------------
+SF-025  Dateiname, der mit einem Modulnamen beginnt
+--------------------------------------------------------------------------------
+Bezug:        REQ-MOD-05, REQ-LEX-05
+Normalfall:   `<Modul>.<Name>` ist ein qualifizierter Name.
+Sonderfall:   Ist der Teil nach dem Punkt keine Funktion oder Struktur des
+              Moduls, ist es ein Dateiname, ohne Meldung.
+Beispiel:     `Multiplikation.txt` bei eingebundenem Modul `Multiplikation`.
+Siehe auch:   SF-026
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Man benötigt einen Weg um zu unterscheiden von welchem Modul man welche Funktion verwenden will, wenn in zwei Modulen zwei Funktionen (bewusst oder unbewusst) gleich heißen, aber gewollt was anderes machen. Dateien bestehen, bis auf ein paar Ausnahmen, die jedoch nicht relevant für diese Programmiersprache sind, aus `<Dateiname>.<Dateiendung>`.
+
+--------------------------------------------------------------------------------
+SF-026  Dateiname gleicht einer Funktion oder Struktur
+--------------------------------------------------------------------------------
+Bezug:        REQ-MOD-05 (FF-074, FF-092, FF-106)
+Normalfall:   Dateinamen sind frei wählbar.
+Sonderfall:   Gleicht ein Dateiname `<Modul>.<Funktion>` oder
+              `<Modul>.<Struktur>`, ist das ein Fehler mit eigener Meldung, auch
+              in Anführungszeichen.
+Beispiel:     Datei `Multiplikation.Flurina` bei einer Funktion `Flurina` im
+              Modul.
+Siehe auch:   SF-025, SF-027
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Der Ansatz der Erkennung ist der gleiche wie oben. Es sollte bei dieser Regel darum gehen, dass nicht dazu führt, dass der Compiler raten muss, ob das jetzt ein Funktionsaufruf ist, oder eine Datei gemeint ist, bzw. die Logik hinter der Implementierung von dieser Erkennung.
+
+--------------------------------------------------------------------------------
+SF-027  Ausnahmen vom Namenskonflikt bei Pfaden
+--------------------------------------------------------------------------------
+Bezug:        REQ-MOD-05 (FF-117, FF-128)
+Normalfall:   Auch Pfade in Anführungszeichen können mit einer Funktion
+              kollidieren.
+Sonderfall:   Absolute Pfade und Pfade mit `./` davor kollidieren nie.
+Beispiel:     `"./Multiplikation.Flurina"` ist erlaubt,
+              `"Multiplikation.Flurina"` nicht.
+Siehe auch:   SF-026
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Da `./` `im selben Ordner` bedeutet, sollte `./` vor jedem Pfad gelöscht werden, aber nur, wenn es am Anfang von einem Pfad steht.
+
+--------------------------------------------------------------------------------
+SF-028  Definitionen nach dem Einstiegspunkt-Marker
+--------------------------------------------------------------------------------
+Bezug:        REQ-MOD-06
+Normalfall:   Bibliotheken geben alle Funktionen und Strukturen weiter.
+Sonderfall:   Was nach `Dieses Programm wird nur dann ausgeführt, wenn es
+              aufgerufen wird.` steht, wird nicht weitergegeben und in einer
+              Bibliothek nicht einmal kompiliert.
+Siehe auch:   SF-029
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es ist an Python orientiert.
+
+--------------------------------------------------------------------------------
+SF-029  Top-Level-Code in Bibliotheken
+--------------------------------------------------------------------------------
+Bezug:        REQ-MOD-08
+Normalfall:   Anweisungen auf oberster Ebene werden ausgeführt (auch beim Import
+              in Python).
+Sonderfall:   In Bibliotheken werden sie nie ausgeführt, auch nicht vor dem
+              Marker.
+Anmerkung:    Damit verhindert der Marker in einer Bibliothek keine Ausführung
+              mehr; er begrenzt nur noch, was weitergegeben wird.
+Siehe auch:   SF-028, SF-030
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Der Marker sollte nur dafür existieren, um zu begrenzen was weiter gegeben wird.
+
+--------------------------------------------------------------------------------
+SF-030  Bibliotheksfunktion verwendet eine Top-Level-Variable
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-08 (FF-088, FF-105, FF-122)
+Normalfall:   Funktionen dürfen Top-Level-Variablen lesen und ändern.
+Sonderfall:   In einer eingebundenen Bibliothek ist die Verwendung einer solchen
+              Funktion im Hauptprogramm ein Fehler. Wird sie nicht verwendet,
+              gibt es eine Warnung. Das gilt auch, wenn sie die Variable nur
+              schreibt.
+Siehe auch:   SF-029, SF-031, SF-032
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Es sollten nicht nur Funktionen und Strukturen von der Bibliothek übergeben werden, sondern auch die Top-Level-Variablen. Deren Aufrufe sollte analog zu den Strukturen und Funktionen sein, jedoch sollten da die Zuweisungen und Verwendung die gleiche sein, wie bei regulären Variablen. Somit sollte es egal sein von wo die Funktion aufgerufen wird, diese sollte durch die mitimportion von den Variablen sich überall gleich verhalten, und die Top-Level-Variablen sollten sich dann überall gleich verhalten.
+Begründung:
+Durch diese Anpassung muss nicht mehr darüber nachgedacht werden, welche Funktion funktioniert wenn sie einer anderen Bibliothek oder dem Hauptprogramm übergeben wird und welche nicht.
+
+--------------------------------------------------------------------------------
+SF-031  Top-Level-Variable: indirekt in derselben Bibliothek
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-08 (FF-100)
+Normalfall:   Geprüft wird die Funktion, die die Variable selbst verwendet.
+Sonderfall:   Ruft `F` die Funktion `G` derselben Bibliothek auf und verwendet
+              `G` die Variable, gilt auch `F` als betroffen.
+Siehe auch:   SF-030
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Da die Top-Level-Variablen mit importiert werden fällt diese Prüfung automatisch weg.
+
+--------------------------------------------------------------------------------
+SF-032  Top-Level-Variable: Aufruf aus einer anderen Bibliothek
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-08 (FF-100, FF-116)
+Normalfall:   Es gelten die Texte für den Aufruf aus dem Hauptprogramm.
+Sonderfall:   Ruft Bibliothek `Zwei` eine betroffene Funktion aus `Eins` auf,
+              gibt es eigene, längere Texte: eine Warnung, wenn das
+              Hauptprogramm den Aufrufer nicht verwendet, sonst einen Fehler.
+Siehe auch:   SF-030
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Top-Level-Variablen sollten auch von einer Bibliothek in eine andere Bibliothek importiert werden, wodurch das auch weg fällt.
+
+
+################################################################################
+#  C  WÖRTER, SATZANFANG UND PRONOMEN
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-033  Großgeschriebenes Wort am Satzanfang
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-01, REQ-LEX-01a
+Normalfall:   Ein großgeschriebenes Wort ist ein Bezeichner.
+Sonderfall:   Steht vor dem Zuweisungsverb mehr als ein Wort, gilt das erste als
+              Satzanfang, und sein erster Buchstabe wird für die Analyse
+              kleingeschrieben.
+Beispiel:     `Das Auto ist 5.`: `Das` ist ein Artikel, `Auto` der Bezeichner.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Begründung:
+Diese Regel sollte nur dann gelten, wenn vor dem Zuweisungsverb mehr als ein groß geschriebenes Wort steht, da in dieser Programmiersprache davon ausgegangen werden sollte, dass bei mehreren großgeschriebenen Worten vor dem Zuweisungsverb nicht alle Variablen sind.
+
+--------------------------------------------------------------------------------
+SF-034  Satz ohne bekanntes Verb
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-01a
+Normalfall:   Ein Satz, der zu keiner Regel passt, ist ein Syntaxfehler.
+Sonderfall:   Enthält er gar kein bekanntes Verb, wird er nur mit einer Warnung
+              ignoriert.
+Anmerkung:    Ein Tippfehler im Verb selbst lässt damit die ganze Anweisung
+              wegfallen, ein Tippfehler daneben ist ein Fehler.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Begründung:
+Es sollte ein Fehler sein, da jeder Satz etwas machen sollte, sofern es weder in einem Kommentar, noch in einem String steht. Wenn man sich vertippt, dann sollte es kein Teil der Sprache sein, und somit falsch sein.
+
+--------------------------------------------------------------------------------
+SF-035  Kleingeschriebener Satzanfang
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-01a
+Normalfall:   Was für den Kompiler unerheblich ist, wird nicht gemeldet.
+Sonderfall:   Ein kleingeschriebener Satzanfang ergibt eine Warnung, weil er im
+              Deutschen falsch ist.
+Siehe auch:   SF-036
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Begründung:
+Wenn das Verb an zweiter Stelle steht, und eine Variable am Satzanfang erwartet, dann sollte es einen Fehler geben, sonst sollte es bei einer Warnung bleiben, damit man bei der Deutschen Syntax treu bleibt.
+
+--------------------------------------------------------------------------------
+SF-036  Block nach einem Komma setzt den Satz fort
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-01a
+Normalfall:   Das erste Wort in einem Block ist ein Satzanfang.
+Sonderfall:   Nach `, ` ist es keiner: Das Wort darf kleingeschrieben sein, und
+              das Verb darf vor dem Subjekt stehen.
+Beispiel:     `Solange Anna größer als 2 ist, "verliert Anna den Wert 2."`
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Jeder Block muss mit einem Satzbeginn beginnen. Dein Beispiel müsste man wie folgt umbauen:
+`Solange Anna größer als 2 ist, "Anna verliert den Wert 2.".`
+Der Punkt nach den doppelten Anführungsstrichen muss hingeschrieben werden, da dem Compiler gesagt werden muss, wo die Schleife aufhört.
+
+--------------------------------------------------------------------------------
+SF-037  Verb vor dem Subjekt (Inversion)
+--------------------------------------------------------------------------------
+Bezug:        EBNF, Abschnitt 3.2 (Hinweis nach `io_statement`)
+Normalfall:   Das Subjekt steht vor dem Verb.
+Sonderfall:   Nach der Bedingung einer Wenn-Anweisung, nach `dann` und am Anfang
+              eines Blocks nach `, ` darf das Verb vorne stehen.
+Beispiel:     `dann sagt Anna ihren Wert`
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Hier ist das `io_statement` mit der `control_structure` vermixt worden.
+
+--------------------------------------------------------------------------------
+SF-038  Strukturfelder dürfen reservierte Wertnomen heißen
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-01
+Normalfall:   Reservierte Wörter sind als Namen verboten.
+Sonderfall:   Felder einer Struktur dürfen Wertnomen als Namen tragen, Variablen
+              nicht.
+Beispiel:     Feld `Alter` in `Person`.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es würde die Logik von der deutschen Syntax und Logik zu sehr einschränken, wenn eine Person kein Alter haben kann. Eine Variable Alter ohne Kontext, was in dieser Programmiersprache die Struktur drum herum ist, macht im deutschen nicht viel Sinn.
+
+--------------------------------------------------------------------------------
+SF-039  Alle Wörter aus Synonyme.md sind reserviert
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-01, Synonyme.md (Einleitung)
+Normalfall:   Jedes großgeschriebene Wort ist als Name erlaubt.
+Sonderfall:   Wörter aus `Synonyme.md` sind es nicht, auch alltägliche wie
+              `Titel`, `Satz`, `Menge`, `Stand` oder `Antwort`.
+Anmerkung:    Wörtlich genommen („Alle Wörter dieser Datei“) wären auch Namen
+              aus den Beispielen dort verboten, z. B. `Emma`, `Auto` und `Obst`.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Es sollten nur die Wertenomen von `Synonyme.md` und `Spezifikationen.md` als Variablen-, Struktur- und Funktionsnamen verboten sein. Die Namen in den Beispielen von `Spezifikationen.md`, wie zum Beispiel `Emma`, `Auto`, `Obst`, etc., sollten nicht verboten sein, da diese nur anhand von Beispielen zeigen, in welchem Kontext die Syntaxt verwendet werden.
+Begründung:
+Es wäre verwirrend, wenn man eine Variable, eine Struktur oder eine Funktion nach einem Wertenomen benennt, da man dann nicht sofort sieht, ob jetzt das Wertenomen, oder eine Variable/Struktur/Funktion gemeint ist.
+
+--------------------------------------------------------------------------------
+SF-040  Überzählige Pronomen werden übersprungen
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-02
+Normalfall:   Ein Wort, das die Grammatik nicht vorsieht, ist ein Syntaxfehler.
+Sonderfall:   Pronomen werden an solchen Stellen wie Leerraum behandelt. Feste
+              Phrasen mit Pronomen (`merkt sich`) haben Vorrang.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-041  Falsches Genus und falscher Kasus
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-02, REQ-LEX-09
+Normalfall:   Im Deutschen müssen Pronomen und Artikel passen.
+Sonderfall:   Das Genus von Pronomen sowie Genus und Kasus von Artikeln werden
+              nicht geprüft.
+Beispiel:     `Emma sagt seinen Wert.`
+Anmerkung:    Bei Pronomen gilt das laut Spezifikation für die erste vollwertige
+              Version.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es wäre für die erste Version ein zu großer Aufwand umzusetzen die Pronomen zu prüfen, ob diese richtig verwendet werden.
+
+--------------------------------------------------------------------------------
+SF-042  Pronomen als Subjekt der Aktion
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-02
+Normalfall:   Ein Pronomen bezieht sich auf das Subjekt seines Satzes.
+Sonderfall:   Ist es selbst das Subjekt der Aktion einer Wenn-Anweisung, meint
+              es das Subjekt der Bedingung.
+Beispiel:     `Wenn Flurina größer als 25 ist, gibt er ihren Wert aus.`
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es fühlt sich dadurch näher an der Deutschen Sprache an.
+
+--------------------------------------------------------------------------------
+SF-043  Pronomen mit Feldname
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-02
+Normalfall:   Ein Pronomen meint die ganze Variable.
+Sonderfall:   In `ihr Tank` meint es das Feld `Tank`, falls es existiert; sonst
+              doch die ganze Variable.
+Anmerkung:    Ein Tippfehler im Feldnamen führt dadurch ohne Meldung zur ganzen
+              Variable.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Wenn durch den Tippfehler kein Feld gefunden wird, und die Variable auch nicht mit dem Tippfehler übereinstimmt, sollte ein Fehler mit dem Hinweis kommen, dass es kein Feld/keine Variable mit diesem Namen existiert.
+Begründung:
+Es sollte das Ansprechen von Variablen und Feldern von Strukturen intuitiver machen.
+
+--------------------------------------------------------------------------------
+SF-044  Genitiv immer mit s
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-09
+Normalfall:   Im Deutschen erhalten Namen auf s, ß, x oder z einen Apostroph.
+Sonderfall:   Es wird immer ein `s` angehängt. Gibt es sowohl `Paul` als auch
+              `Pauls`, ist das ein Fehler.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+`Paul` und `Pauls` beziehen sich auf die gleiche Variable, und die Variablennamen, die mit `s`, `ß`, `x` oder `z` enden, werden für den Genitiv ein Apostroph angehängt, was sich dann auch auf die gleiche Variable bezieht.
+Begründung:
+Es Verhält sich somit gleich wie im Deutschen, wo der Genitiv sich auf die gleiche Person/das gleiche Objekt bezieht.
+
+--------------------------------------------------------------------------------
+SF-045  Ordinalzahlen ab 13
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-09
+Normalfall:   Ordinalzahlen werden ausgeschrieben (`erste` bis `zwölfte`).
+Sonderfall:   Ab 13 werden sie aus Ziffern und Endung gebildet.
+Beispiel:     `13te`, `13ten`, `13ter`, `13tes`
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es ist in deutschen Texten Konvension, dass man Zahlen bis 12 ausschreibt, und erst danach die Zahl nicht mehr ausschreibt. Diese Konvension sollte auch hier gewahrt bleiben.
+
+--------------------------------------------------------------------------------
+SF-046  Zahlwörter nur bis zwölf
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-03
+Normalfall:   Zahlen werden mit Ziffern geschrieben.
+Sonderfall:   `eins` bis `zwölf` gelten auch als Zahlen, aber nur außerhalb von
+              Anführungszeichen.
+Siehe auch:   SF-045
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Gleiche Begründung wie zuvor.
+
+
+################################################################################
+#  D  LEERRAUM, PUNKT UND ANMERKUNGEN
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-047  Zeilenumbruch innerhalb eines Satzes
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-02a (FF-050, FF-077, FF-094)
+Normalfall:   Ein Satz steht in einer Zeile; ein Umbruch darin ist ein Fehler.
+Sonderfall:   Erlaubt ist er innerhalb von Anführungszeichen, direkt vor einem
+              öffnenden Anführungszeichen und nach `Anmerkung:`.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Sätze sollten nicht durch Zeilenumbrüche getrennt sein, auch nicht in Anführungszeichen, da es unnatürlich zum Lesen ist. Innerhalb von Anführungszeichen können Sätze getrennt sein, selbst wenn diese zum selben Block gehören, da diese durch die Anführungszeichen gekennzeichnet werden, dass diese zusammen gehören.
+
+--------------------------------------------------------------------------------
+SF-048  Mehr als ein Leerzeichen
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-02a
+Normalfall:   Leerraum trennt nur Wörter; die Menge ist egal.
+Sonderfall:   Mehr als ein Leerzeichen hintereinander ist ein Fehler, auch
+              zwischen zwei Sätzen. Im Inhalt von Strings bleibt es erlaubt.
+Siehe auch:   SF-049, SF-051
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Die Regel mit mehr als ein Leerzeichen bezieht sich auf die Einrückung am Zeilenanfang, nicht auf den Abstand zwischen Worten/Sätzen.
+
+--------------------------------------------------------------------------------
+SF-049  Einrückung: Rest 0 oder 1 bei Teilung durch 4
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-02a (FF-050, FF-077)
+Normalfall:   Mehr als ein Leerzeichen ist ein Fehler.
+Sonderfall:   Am Zeilenanfang innerhalb von Anführungszeichen sind Leerzeichen
+              erlaubt, wenn ihre Anzahl modulo 4 den Rest 0 oder 1 ergibt. Rest
+              2 oder 3 ist ein Fehler mit eigener Meldung.
+Beispiel:     4, 5, 8 und 9 Leerzeichen sind gültig, 2, 3, 6 und 7 nicht.
+Siehe auch:   SF-048, SF-050
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Das Modolu für die Leerzeichen am Zeilenanfang sollte bei Einrückungen weg fallen.
+Begründung:
+Es lässt den Programmcode somit übersichtlicher schreiben, womit es durch Einrückungen übersichtlicher ist, welche Anweisung zu welchem Block gehört.
+
+--------------------------------------------------------------------------------
+SF-050  Tabulator in der Einrückung
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-02a
+Normalfall:   Ein Tabulator im Satz ist ein Fehler.
+Sonderfall:   In der Einrückung ist er erlaubt und zählt wie ein einzelnes
+              Leerzeichen, auch gemischt.
+Beispiel:     Zwei Leerzeichen und zwei Tabulatoren ergeben 4 und sind gültig.
+Anmerkung:    Zwei oder drei Tabulatoren allein sind damit ein Fehler, ein oder
+              vier gültig.
+Siehe auch:   SF-049
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Das Modolu für die Tabulatoren am Zeilenanfang sollte bei Einrückungen weg fallen.
+Begründung:
+Es lässt den Programmcode somit übersichtlicher schreiben, womit es durch Einrückungen übersichtlicher ist, welche Anweisung zu welchem Block gehört.
+
+
+--------------------------------------------------------------------------------
+SF-051  Leerraum am Zeilenende
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-02a
+Normalfall:   Mehrere Leerzeichen und Tabulatoren sind Fehler.
+Sonderfall:   Am Zeilenende werden sie ignoriert.
+Siehe auch:   SF-048
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Da Leerzeichen und Tabulatoren am Zeilen-/Textende praktisch unsichtbare Zeichen sind, machen die keinen Unterschied ob die dort stehen oder nicht.
+
+--------------------------------------------------------------------------------
+SF-052  Punkt ohne folgenden Leerraum
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-04
+Normalfall:   Ein Punkt beendet den Satz.
+Sonderfall:   Das gilt nur, wenn Leerraum oder das Dateiende folgt. Sonst gehört
+              er zum Wort.
+Beispiel:     `Emma.txt`, `Multiplikation.Flurina`
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Im Deutschen beendet der Punkt Sätze, aber in der Informatik kann ein Punkt auch die Dateiendung oder einen Funktionsaufruf von einem Modul einläuten kann, wodurch in dieser Programmiersprache `. + Leerzeichen` als ein Beenden eines Befehls gilt, und `. ohne Leerzeichen` als Dateiname/Funktionsaufruf eines Moduls gilt.
+
+--------------------------------------------------------------------------------
+SF-053  Der Punkt in „eine Liste. Auf der Liste stehen …“
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-10
+Normalfall:   Ein Punkt mit folgendem Leerzeichen beendet den Satz.
+Sonderfall:   In dieser einen Phrase tut er es nicht.
+Anmerkung:    Mit `… eine Liste, auf der die Zahlen … stehen` gibt es eine
+              gleichwertige Form ohne diese Ausnahme.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es lässt sich durch ein Umschreiben des Satzes, was ich schon gemacht hab, gut mit der Regel vereinbaren.
+
+--------------------------------------------------------------------------------
+SF-054  Fehlender Punkt am Blockende
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-06
+Normalfall:   Jede Anweisung endet mit einem Punkt.
+Sonderfall:   Die letzte Anweisung eines Blocks darf ihn weglassen, ohne
+              Meldung.
+Siehe auch:   SF-055
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+In Deutschen Texten ist es auch falsch das Satzzeichen im letzten Satz einer Aussage weg zu lassen, wodurch es hier nicht anders sein sollte.
+
+--------------------------------------------------------------------------------
+SF-055  Fehlender Punkt am Dateiende
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-06a
+Normalfall:   Ein fehlender Punkt ist ein Syntaxfehler.
+Sonderfall:   Nach der letzten Anweisung der Datei gibt es nur eine Warnung, und
+              die Anweisung gilt.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Gleicher Denkansatz wie zuvor, nur auf das Ende eines Textes bezogen.
+
+--------------------------------------------------------------------------------
+SF-056  Leerer Block
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-06a
+Normalfall:   Ein Block enthält Anweisungen.
+Sonderfall:   Ein leerer Block ist erlaubt, aber mit Warnung.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es kann sein, dass eine Person einen Block später ausarbeiten wollte, und nur mal die Stuktur dafür angelegt hatte, oder es einfach übersehen hatte, dass dort ein Block ist, da diese Person an etwas anderes gedacht hatte. Es sollte mit `pass` in Python vergleichbar sein.
+
+--------------------------------------------------------------------------------
+SF-057  Anmerkung in der nächsten Zeile
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-07
+Normalfall:   Eine Anmerkung steht in derselben Zeile wie `Anmerkung:`.
+Sonderfall:   Steht dort kein Text, ist die nächste Zeile die Anmerkung.
+Anmerkung:    Ein vergessener Anmerkungstext lässt dadurch die nächste Anweisung
+              ohne Meldung verschwinden.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es wäre zu gefährlich die Option mit der nächsten Zeile drinnen zu lassen, da dadurch potentiell für das Programm relevante Anweisungen verloren gehen können, nur weil nach `Anmerkung: ` nichts hingeschrieben wurde.
+
+--------------------------------------------------------------------------------
+SF-058  Punkt nach einer mehrzeiligen Anmerkung
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-07
+Normalfall:   Ein einzelner Punkt ohne Satz ist ungültig.
+Sonderfall:   Nach dem schließenden Anführungszeichen einer Anmerkung wird er
+              ignoriert.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Der Punkt macht es meiner Meinung nach mental einfacher zu sehen, wo die mehrzeilige Anmerkung aufhört.
+
+
+################################################################################
+#  E  ZEICHENKETTEN, BUCHSTABEN UND ZAHLEN
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-059  Anführungszeichen: Block oder String
+--------------------------------------------------------------------------------
+Bezug:        Abschnitt 3.3, REQ-LEX-03
+Normalfall:   Anführungszeichen begrenzen einen String.
+Sonderfall:   Am Anfang einer Anweisung, als Aktion und als Schleifenkörper
+              begrenzen sie einen Block, nach `merkt sich:` einen
+              Funktionskörper und in Parameter-Phrasen einen Namen.
+Siehe auch:   SF-060
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Man benötigt einen Weg um diese Blöcke zu deklarieren, und das fühlt sich mit Anführungszeichen am natürlichsten an.
+
+--------------------------------------------------------------------------------
+SF-060  Pfad in Anführungszeichen am Satzanfang
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-05 (FF-047), Abschnitt 3.3
+Normalfall:   Anführungszeichen am Satzanfang beginnen einen Block.
+Sonderfall:   Enthalten sie Schrägstriche ohne Leerzeichen daneben und folgt ein
+              Dateiverb, sind sie ein Pfad.
+Beispiel:     `"/home/anna/Emma.txt" notiert sich: "Eier".`
+Siehe auch:   SF-059
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es vereinheitlicht den Dateizugriff über einen absoluten/relativen Pfad und über einfach nur dem Dateinamen.
+
+--------------------------------------------------------------------------------
+SF-061  Höchstens sechs Verschachtelungsebenen
+--------------------------------------------------------------------------------
+Bezug:        Abschnitt 3.3
+Normalfall:   Blöcke dürfen beliebig tief verschachtelt sein.
+Sonderfall:   Jede Ebene braucht eine andere der sechs Anführungszeichenarten;
+              damit ist nach sechs Ebenen Schluss. Strings im innersten Block
+              brauchen ebenfalls eine eigene Art.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es vereinfacht den Überblick über welcher Block wo geöffnet und dann wieder geschlossen wird.
+
+--------------------------------------------------------------------------------
+SF-062  String im Buchstaben-Kontext
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-03 (FF-058)
+Normalfall:   Text in Anführungszeichen ist immer ein String, auch `'a'`.
+Sonderfall:   In einem Array aus Buchstaben wird daraus ein Buchstabe. Bei
+              mehreren Zeichen zählt das erste, mit Warnung.
+Siehe auch:   SF-063
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es wird verhindert, dass sich ein Beginner fragt "Warum werden Strings und Buchstaben in Anführungsstriche geschrieben, wenn beides aus Buchstaben sind, aber warumd sind die dann nicht das gleiche?".
+
+--------------------------------------------------------------------------------
+SF-063  Warnung auch bei genau einem Zeichen
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-03 (FF-083)
+Normalfall:   Eine Warnung zeigt, dass etwas verloren geht oder verdächtig ist.
+Sonderfall:   Auch `'a'` in einem Buchstaben-Array ergibt eine Warnung, obwohl
+              nichts verloren geht.
+Anmerkung:    Da es kein eigenes Buchstaben-Literal gibt, lässt sich ein
+              Buchstaben-Array nicht mit Literalen ohne Warnung füllen.
+Siehe auch:   SF-062
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Da Buchstaben jetzt sowieso als Strings gespeichert werden sollten, entfällt diese Sonderregel.
+
+--------------------------------------------------------------------------------
+SF-064  Unbekannte Escape-Sequenz
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-03
+Normalfall:   Eine ungültige Schreibweise ist ein Fehler.
+Sonderfall:   Es gibt nur eine Warnung, und der Backslash bleibt als Zeichen
+              stehen.
+Beispiel:     `\x` wird zu `\` gefolgt von `x`.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Es sollte zu einem Fehler kommen.
+Begründung:
+Es verhindert dadurch Fragen wie "Warum wird jetzt das Escaped, aber das nicht?". Wenn der Fehler sagt, dass es kein gültiges Escape Zeichen ist, dann versteht man warum das nicht funktioniert.
+
+--------------------------------------------------------------------------------
+SF-065  Wörtliche Klammern durch Verdoppeln
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-03, REQ-SEM-01 (FF-101)
+Normalfall:   Sonderzeichen in Strings werden mit `\` geschrieben.
+Sonderfall:   Spitze und eckige Klammern werden verdoppelt.
+Beispiel:     `"[[HINWEIS]] 3 << 5"` gibt `[HINWEIS] 3 < 5` aus.
+Siehe auch:   SF-008
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es ist die gleiche Begründung wie bei SF-008.
+
+--------------------------------------------------------------------------------
+SF-066  Der leere String hat die Länge 1
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-03, REQ-SYN-01 (FF-057, FF-105)
+Normalfall:   Ein leerer String hat die Länge 0.
+Sonderfall:   `""` und `''` sind ein String aus dem NUL-Zeichen mit der Länge 1.
+Beispiel:     `""` und `"a"` sind beim Vergleich mit `länger`/`kürzer` gleich
+              lang.
+Siehe auch:   SF-067, SF-068
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es wäre unintuitiv, wenn ein leerer String die Länge 1 hat, wenn man nicht in der Informatik tätig ist.
+
+--------------------------------------------------------------------------------
+SF-067  NUL-Zeichen bei der Ausgabe
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-03 (FF-082)
+Normalfall:   Alle Zeichen eines Strings werden ausgegeben.
+Sonderfall:   Das NUL-Zeichen wird nicht ausgegeben.
+Siehe auch:   SF-066
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Da ein leerer String kein NUL Zeichen mehr enthält, muss man sich darum keine Gedanken mehr machen.
+
+--------------------------------------------------------------------------------
+SF-068  NUL-Zeichen bei der Verkettung
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-03 (FF-082, FF-105)
+Normalfall:   Beim Verketten addieren sich die Längen.
+Sonderfall:   Das NUL-Zeichen entfällt. Nur bei `""` + `""` bleibt genau eines
+              übrig.
+Beispiel:     `""` + `"5"` ergibt `"5"` mit der Länge 1.
+Siehe auch:   SF-066
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Das NUL-Zeichen wird nicht mehr gespeichert, wodurch dieser Sonderfall raus fällt.
+
+--------------------------------------------------------------------------------
+SF-069  Komma als Dezimaltrenner oder Listentrenner
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-03
+Normalfall:   Ein Komma trennt Listenelemente oder Satzteile.
+Sonderfall:   Zwischen zwei Ziffern ohne Leerzeichen ist es ein Dezimalkomma.
+Beispiel:     `55, 55,8 und 4` sind drei Zahlen.
+Siehe auch:   SF-070
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Im Deutschen verwendet man in der Regel einen Beistrich um eine Dezimalzahl anzuschreiben, also sollte es auch in dieser Programmiersprache so sein.
+
+--------------------------------------------------------------------------------
+SF-070  Weitere Kommas in einer Zahl werden verschluckt
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-03
+Normalfall:   Eine Zahl mit zwei Dezimalkommas ist ungültig.
+Sonderfall:   Das zweite und jedes weitere Komma wird verschluckt.
+Beispiel:     `1,2,4` wird zu `1,24`.
+Anmerkung:    Die Spezifikation sieht dafür keine Meldung vor. Ein vergessenes
+              Leerzeichen in einer Liste verändert also unbemerkt die Werte.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es sollte ein Fehler geworfen werden, da es in der Mathematik auch keine Zahlen mit zwei Kommas existieren.
+
+
+################################################################################
+#  F  PLURAL-SUBJEKTE
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-071  `die zwei` und `beide`
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-09 (FF-061)
+Normalfall:   Ein Subjekt wird mit seinem Namen genannt.
+Sonderfall:   `die zwei` und `beide` meinen die Variablen der Bedingung
+              desselben Satzes, vorerst nur genau zwei.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Wenn in einem Satz keine zwei Variablen gefunden werden, dann sollte so viele Sätze zurück gegangen werden, bis zwei unterschiedliche Variablen gefunden werden. Es sollte erweiterbar sein, so dass in Zukunft auch mehrer Variablen gemeint werden können.
+Begründung:
+Die Programmiersprache sollte nahe an der Deutschen Sprache liegen, was dadurch erleichtert wird.
+
+--------------------------------------------------------------------------------
+SF-072  Anweisung mit Plural-Subjekt läuft nur einmal
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-09 (FF-085)
+Normalfall:   Eine Anweisung gilt für jedes genannte Subjekt.
+Sonderfall:   Sie wird einmal ausgeführt, nicht je Subjekt.
+Beispiel:     `Wir sind gleich groß.` erscheint einmal.
+Siehe auch:   SF-073, SF-074
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es würde sich falsch anfühlen, wenn dann `Wir sind gleich groß.` plötzlich zweimal erscheinen würde.
+
+--------------------------------------------------------------------------------
+SF-073  Wertausgabe mehrerer Subjekte in einer Zeile
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-09 (FF-099)
+Normalfall:   Jede ausgegebene Variable erhält eine eigene Zeile.
+Sonderfall:   Die Werte stehen wie bei einer Liste in einer Zeile.
+Beispiel:     `Anna und Paula sagen ihren Wert.` gibt `55 und 26` aus.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es verhindert das Problem, dass jemand sich fragt "Warum sind die zwei Werte jetzt in zwei unterschiedlichen Zeilen, wenn ich es deren Ausgabe in die gleiche geschrieben hab?"
+
+--------------------------------------------------------------------------------
+SF-074  Ergebnis geht an alle Subjekte
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-09 (FF-099)
+Normalfall:   Ein Ergebnis wird einer Variable zugewiesen.
+Sonderfall:   Bei einem Plural-Subjekt erhalten es alle.
+Beispiel:     `Anna und Paula sind 5.`
+Siehe auch:   SF-075
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Im Deutschen ist es auch so, dass sich bei einem solchen Satz der Wert auf eine Gruppe bezieht, und dann alle aus dieser Gruppe alle zum Beispiel gleich alt sind.
+
+--------------------------------------------------------------------------------
+SF-075  `… und … sind …`: Zuweisung oder Liste
+--------------------------------------------------------------------------------
+Bezug:        REQ-LEX-09, EBNF `assignment` (FF-099)
+Normalfall:   `A und B sind C` bildet die Liste `C`.
+Sonderfall:   Sind alle Namen vor `sind` bekannte Variablen, ist es eine
+              Zuweisung an alle.
+Beispiel:     `Anna und Paula sind Obst.` bedeutet je nach Vorgeschichte etwas
+              anderes.
+Siehe auch:   SF-074
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Wenn nach `sind` eine Zahl oder ein String sind, dann bekommen die Variablen vor dem `sind` diesen Wert zugewiesen, sonst wird die Variable nach `sind` zu einer Liste.
+Begründung:
+Es fühlt sich einfach richtig an drinnen zu lassen.
+
+
+################################################################################
+#  G  SATZBAU UND FORMULIERUNGEN
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-076  `und` zwischen zwei Anweisungen
+--------------------------------------------------------------------------------
+Bezug:        EBNF `statement`, Beispiel 35
+Normalfall:   Jede Anweisung ist ein eigener Satz.
+Sonderfall:   Einfache Anweisungen dürfen mit `und` zu einem Satz verbunden
+              werden.
+Siehe auch:   SF-104
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Wenn zwei einfache Anweisungen mit `und` verbindet werden können, fühlt es sich für mich mehr nach natürlicher Sprache an.
+
+--------------------------------------------------------------------------------
+SF-077  Doppelpunkt bei Text-Ausgaben
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-18 (FF-102)
+Normalfall:   Der Wert folgt direkt auf das Verb (wie bei `heißt "…"`).
+Sonderfall:   Bei der Ausgabe eines Textes muss direkt vor dem Anführungszeichen
+              ein Doppelpunkt stehen; sonst ist es ein Syntaxfehler.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Bei einer Ausgabe muss vor dem ersten Anführungszeichen ein Doppelpunkt gefolgt von einem Leerzeichen stehen.
+Begründung:
+Es ist die erste direkte Aussage, die man im Deutschunterricht in der Volksschule lernt.
+
+--------------------------------------------------------------------------------
+SF-078  Verbot von `zusammen`
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14 (FF-081, FF-097)
+Normalfall:   Umgangssprachlich ist `zusammen` bei Rechnungen üblich.
+Sonderfall:   Nach `addiert`, `subtrahiert`, `multipliziert` und `dividiert`
+              ist es verboten, bei `zählt` und `rechnet … und …` Pflicht.
+Anmerkung:    Beispiel 42 verwendet noch `addiert … zusammen` und ist dort als
+              anzupassen markiert.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Sätze wie `Emma dividiert 5 und 6 zusammen.` sind gramatikalisch fasch, da beim Zusammenrechen etwas größeres heraus kommt als vorher, und es beim dividieren etwas kleineres heraus kommt.
+
+--------------------------------------------------------------------------------
+SF-079  `berechnet` mit `von` oder mit `zwischen … aus`
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14 (FF-081)
+Normalfall:   `berechnet <Nomen>` verlangt `von`.
+Sonderfall:   `berechnet <Nomen> zwischen A und B aus` ist ebenfalls gültig,
+              `berechnet das Produkt A und B` nicht.
+Anmerkung:    Die Beispiele 15 und 16 verwenden noch die ungültige Form und sind
+              dort als anzupassen markiert.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+`berechnet <Nomen> zwischen A und B aus` sollte nicht mehr gültig sein, und sollte mit `berechnet <Nomen> von A und B aus` ersetzt werden.
+Begründung:
+Für den Start ist diese Option dann leichter zu durchschauen.
+
+--------------------------------------------------------------------------------
+SF-080  `dividiert` nur mit `durch`
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14 (FF-097)
+Normalfall:   Rechenverben verbinden ihre Operanden mit `und`.
+Sonderfall:   `dividiert A und B` ist ungültig, nur `dividiert A durch B` gilt.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es macht es meiner Meinung nach übersichtlicher was durch was dividiert wird.
+
+--------------------------------------------------------------------------------
+SF-081  `hinengeschrieben` ist zulässig
+--------------------------------------------------------------------------------
+Bezug:        EBNF `array_def`
+Normalfall:   Tippfehler in Phrasen sind Syntaxfehler.
+Sonderfall:   Die Grammatik erlaubt neben `hineingeschrieben` auch die
+              Schreibweise `hinengeschrieben`.
+Anmerkung:    Sie stammt aus den Beispielen 28, 29 und 40. In `Synonyme.md`
+              steht nur `hineingeschrieben`.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es sollte strikt danach gehen, was die Deutsche Rechtschreibung erlaubt.
+
+--------------------------------------------------------------------------------
+SF-082  Grammatisch falsche Formen in Synonyme.md
+--------------------------------------------------------------------------------
+Bezug:        Synonyme.md, Abschnitte 1 und 2
+Normalfall:   Phrasen sind korrektes Deutsch.
+Sonderfall:   Zulässig sind auch `erfragt nach einer Zahl`, `erbittet um eine
+              Zahl` und die Grundformen `tuscheln` und `leise sprechen`.
+Anmerkung:    `tuscheln` ist auch die reguläre Pluralform, `leise sprechen`
+              nicht ganz (`sprechen leise`).
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+`erfragt nach einer Zahl` sollte auf `erfragt eine Zahl` und `erbittet um eine Zahl` sollte zu `erbittet eine Zahl` umgewandelt werden. 
+Begründung:
+`tuscheln` und `leise sprechen` sind dafür gedacht, dass alle Buchstaben klein geschrieben werden, wodurch es in diesem Kontext das gleiche ist, auch wenn diese zwei Ausdrücke linguistisch sich keinen Vorfahren teilen.
+
+--------------------------------------------------------------------------------
+SF-083  Struktur oder Array bei `besteht aus`
+--------------------------------------------------------------------------------
+Bezug:        EBNF `struct_def`, `array_def`
+Normalfall:   Das Verb bestimmt die Anweisung.
+Sonderfall:   Hier entscheidet das `*`: mit `*` ist es ein Array, ohne eine
+              Struktur.
+Beispiel:     `Ein Spielbrett besteht aus 3 * 3 Feldern`
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Ohne `*` sollte es ein eindimensionales Array sein.
+Begründung:
+Es ist der Weg um ein Array anzulegen.
+
+--------------------------------------------------------------------------------
+SF-084  Wörter ohne Bedeutung: `immer`
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-16
+Normalfall:   Jedes Wort einer Phrase hat eine Bedeutung.
+Sonderfall:   `immer` (`verliert dabei immer 2 km`) hat keine.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Bei `verliert dabei immer 2 km` hat das Wort `immer` die Bedeutunt, dass die Variable bei jeden Schleifendurchlauf um zwei verringert wird. Ohne dem `immer` sollte die Variable nur einmal um zwei verringert werden.
+Begründung:
+`immer`sollte eine Unterscheidung sein ob eine Anweisung jeden Schleifendurchlauf ausgeführt wird, oder nicht.
+
+--------------------------------------------------------------------------------
+SF-085  Einheiten haben keine Wirkung
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-17
+Normalfall:   Angaben im Quelltext beeinflussen das Programm.
+Sonderfall:   Einheiten werden gelesen, aber weder geprüft noch ausgegeben. Nur
+              Währungen wirken sich aus.
+Beispiel:     `100 km` und `100 kilo` sind beide einfach `100`.
+Siehe auch:   SF-110
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es ist meiner Meinung intuitiver so zu schreiben als anders.
+
+--------------------------------------------------------------------------------
+SF-086  Platzhalter ohne Anführungszeichen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01 (FF-131)
+Normalfall:   Platzhalter stehen in String-Literalen.
+Sonderfall:   `<Emma>` ist auch ohne Anführungszeichen erlaubt und bedeutet
+              dasselbe wie `Emma`. Nur so darf in einer Zuweisung eine Rechnung
+              stehen, die ausgerechnet wird.
+Beispiel:     `Paul hat den Wert von <Emma + 2>.`
+Siehe auch:   SF-103
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Die Option für `<Emma>` sollte bei Zuweisungen zu einer anderen Variable entfallen werden.
+Die Rechnung sollte bei Zahlen immer ausgerechnet werden, nur die Reihenfolge wie es ausgerechnet wird sollte eine andere sein.
+Bei:
+```text
+Paul hat den Wert von <Emma + 2>.
+```
+sollte das Python Äquivalent wie folgt aussehen:
+```python
+Paul = Emma + 2
+```
+
+jedoch sollte bei:
+```text
+Paul hat den Wert von Emma + 2.
+```
+```python
+Paul = Emma
+Paul += 2
+```
+Bei Strings sollte das Verhalten gleich bleiben.
+Begründung:
+Es sollte so umgesetzt werden, das es so übersichtlicher wird was gemacht werden sollte.
+
+
+################################################################################
+#  H  MEHRDEUTIGE VERBEN IN Synonyme.md
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-087  `teilt` als Referenz und als Division
+--------------------------------------------------------------------------------
+Bezug:        Synonyme.md, Abschnitte 3 und 5
+Normalfall:   Ein Verb steht für eine Operation.
+Sonderfall:   `teilt … diese Liste` (auch `teilt mit`) erzeugt eine Referenz,
+              `teilt … durch …` dividiert.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Das einfache `teilt` sollte nicht mehr als gültig gelten.
+Begründung:
+Die Wörter `mit` und `durch` sollten in diesem Fall zur Identifikation relevant sein. Das einfache `teilt` hab ich schon aus `Synonyme.md` gelöscht, da das zu gefährlich für eine Verwechslung ist.
+
+--------------------------------------------------------------------------------
+SF-088  `übergibt` mit drei Bedeutungen
+--------------------------------------------------------------------------------
+Bezug:        Synonyme.md, Abschnitte 5 und 11, EBNF `function_call`
+Normalfall:   Ein Verb steht für eine Operation.
+Sonderfall:   Es kopiert eine Liste, ruft eine Funktion auf oder weist einer
+              Variable einen Wert zu, je nach Ziel.
+Siehe auch:   SF-138
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Meiner Meinung nach kommt dadurch der Quellcode näher an eine echte Geschichte ran als wenn man es umgestalten würde. Es sollten die Wörter drum herum als Schlüssel verwendet werden, welche Operation gemeint ist. Wenn es dann zu keinem Treffer in `Synonyme.md` kommt, gilt dieser Ausdruck als falsch.
+
+--------------------------------------------------------------------------------
+SF-089  `nimmt` mit vier Bedeutungen
+--------------------------------------------------------------------------------
+Bezug:        Synonyme.md, Abschnitte 3, 4 und 5
+Normalfall:   Ein Verb steht für eine Operation.
+Sonderfall:   Parameter deklarieren (`nimmt zwei Zahlen`), multiplizieren
+              (`nimmt … mal …`), aus der Liste entfernen (`nimmt aus … heraus`),
+              an die Liste anhängen (`nimmt … in die Liste auf`).
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+`nimmt … mal …` sollte nicht mehr als gültig gelten.
+Begründung:
+Es fühlt sich dadurch mehr nach einer potentiell natürlicheren Sprache an. `nimmt … mal …` hab ich schon aus `Synonyme.md` gelöscht.Es sollten die Wörter drum herum als Schlüssel verwendet werden, welche Operation gemeint ist. Wenn es dann zu keinem Treffer in `Synonyme.md` kommt, gilt dieser Ausdruck als falsch.
+
+--------------------------------------------------------------------------------
+SF-090  `gibt` mit vier Bedeutungen
+--------------------------------------------------------------------------------
+Bezug:        Synonyme.md, Abschnitte 2, 3 und 4
+Normalfall:   Ein Verb steht für eine Operation.
+Sonderfall:   Ausgeben (`gibt … aus`), zurückgeben (`gibt … zurück`, `gibt …
+              wieder`) und vermindern (`gibt … ab`); dazu die Ausgabe eines
+              Array-Feldes (`gibt das … Feld … aus`).
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+`gibt … wieder` sollte gelöscht werden.
+Begründung:
+Es fühlt sich meiner Meinung nach dadurch mehr nach einer Deutschen Geschichte an, bzw. gibt dem Quelltext die Option dazu. Es sollten die Wörter drum herum als Schlüssel verwendet werden, welche Operation gemeint ist. Wenn es dann zu keinem Treffer in `Synonyme.md` kommt, gilt dieser Ausdruck als falsch.
+
+--------------------------------------------------------------------------------
+SF-091  `trägt` mit vier Bedeutungen
+--------------------------------------------------------------------------------
+Bezug:        Synonyme.md, Abschnitte 1, 3 und 7
+Normalfall:   Ein Verb steht für eine Operation.
+Sonderfall:   Zahl oder Wert zuweisen (`trägt den Wert`), Text zuweisen (`trägt
+              den Namen`, `trägt die Bezeichnung`), erhöhen (`trägt … um …`), in
+              eine Datei schreiben (`trägt ein:`).
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+`trägt den Wert` sollte nicht mehr gelten.
+Begründung:
+Es fühlt sich meiner Meinung nach dadurch mehr nach einer Deutschen Geschichte an, bzw. gibt dem Quelltext die Option dazu. Es sollten die Wörter drum herum als Schlüssel verwendet werden, welche Operation gemeint ist. Wenn es dann zu keinem Treffer in `Synonyme.md` kommt, gilt dieser Ausdruck als falsch.
+
+--------------------------------------------------------------------------------
+SF-092  `führt`, `zieht`, `meldet` und `ergänzt` doppelt belegt
+--------------------------------------------------------------------------------
+Bezug:        Synonyme.md, Abschnitte 1 bis 5 und 7
+Normalfall:   Ein Verb steht für eine Operation.
+Sonderfall:   `führt den Wert` / `führt … aus` / `führt vor`; `zieht … ab` /
+              `zieht aus … heraus`; `meldet` / `meldet … zurück`; `ergänzt:`
+              (Datei) / `ergänzt die Liste um`.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es fühlt sich meiner Meinung nach dadurch mehr nach einer Deutschen Geschichte an, bzw. gibt dem Quelltext die Option dazu. Es sollten die Wörter drum herum als Schlüssel verwendet werden, welche Operation gemeint ist. Wenn es dann zu keinem Treffer in `Synonyme.md` kommt, gilt dieser Ausdruck als falsch.
+
+--------------------------------------------------------------------------------
+SF-093  `besteht aus` und `besteht aus dem Text`
+--------------------------------------------------------------------------------
+Bezug:        Synonyme.md, Abschnitte 1 und 11
+Normalfall:   `besteht aus` definiert eine Struktur oder ein Array.
+Sonderfall:   Mit `dem Text` danach ist es eine Zuweisung wie `heißt`.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es fühlt sich meiner Meinung nach dadurch mehr nach einer Deutschen Geschichte an, bzw. gibt dem Quelltext die Option dazu. Es sollten die Wörter drum herum als Schlüssel verwendet werden, welche Operation gemeint ist. Wenn es dann zu keinem Treffer in `Synonyme.md` kommt, gilt dieser Ausdruck als falsch.
+
+--------------------------------------------------------------------------------
+SF-094  `schenkt`, `vermacht` und `vererbt` kopieren nur
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-03, Synonyme.md, Abschnitt 5
+Normalfall:   Wer etwas verschenkt, besitzt es danach nicht mehr.
+Sonderfall:   Die Verben erzeugen eine tiefe Kopie; das Original bleibt
+              erhalten.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Der originale Inhalt sollte gelöscht werden, sofern es in einer Variable steht. Wenn es als Liste gehardcodet ist, die zuvor in keine andere Variable geschrieben wird, dann sollte diese Liste nicht gelöscht werden.
+Begründung:
+So kommt es näher an die deutsche Bedeutung.
+
+--------------------------------------------------------------------------------
+SF-095  `Sobald` bedeutet `Wenn`
+--------------------------------------------------------------------------------
+Bezug:        Synonyme.md, Abschnitt 6
+Normalfall:   `Sobald` heißt im Deutschen, dass auf etwas gewartet wird.
+Sonderfall:   Es wird wie `Wenn` einmal geprüft, ohne zu warten.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+So kommt es näher an die deutsche Bedeutung.
+
+
+################################################################################
+#  I  TYPEN UND UMWANDLUNGEN
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-096  Überlauf bei Ganzzahlen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01
+Normalfall:   Ein Ergebnis außerhalb des Bereichs ist ein Fehler.
+Sonderfall:   Es wird am anderen Ende des Wertebereichs weitergezählt, ohne
+              Meldung.
+Siehe auch:   SF-097, SF-098
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Im Deutschen macht es wenig Sinn ein Ergebnis durch einen Wrap Around plötzlich positiv/negativ werden zu lassen. Es sollte den Fehler `[FEHLER]:  <Datei>:<Zeile>:<Spalte>: Ergebnis der Ganzzahlrechnung liegt außerhalb des Wertebereichs.` sein.
+
+--------------------------------------------------------------------------------
+SF-097  Überlauf bei Gleitkommazahlen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01 (FF-059, FF-084, FF-105, FF-115)
+Normalfall:   Nach IEEE 754 entsteht bei einem Überlauf ±Unendlich.
+Sonderfall:   Das Ergebnis ist der kleinste Wert bzw. in negativer Richtung der
+              größte. Unendlich und NaN gibt es nie.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Im Deutschen macht es wenig Sinn ein Ergebnis durch einen Wrap Around plötzlich positiv/negativ werden zu lassen. Da sich dieser Fall an der IEEE 754 orientieren sollte um es auf einen Standard zu bringen, sollte es zu folgendem Fehler kommen `[FEHLER]:  <Datei>:<Zeile>:<Spalte>: Ergebnis der Kommazahlrechnung liegt außerhalb des Wertebereichs und würde ±Unendlich werden.`.
+
+--------------------------------------------------------------------------------
+SF-098  Zahl-Literal außerhalb des Bereichs
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01 (FF-059)
+Normalfall:   Ein nicht darstellbares Literal ist ein Fehler.
+Sonderfall:   Es ergibt eine Warnung und wird per Wrap-around abgebildet.
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Gleiche Begründung wie bei SF-096.
+
+--------------------------------------------------------------------------------
+SF-099  Gemischte Listen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01, REQ-SYN-02
+Normalfall:   Jeder Wert behält seinen Typ, und `int` wird ohne Warnung zu
+              `double`.
+Sonderfall:   Beim Anlegen werden alle Werte auf einen Typ gebracht (`int`,
+              `double`, `str` in dieser Richtung), mit Warnung, auch bei `int`
+              zu `double`.
+Siehe auch:   SF-100
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Die Umwandlung sollte stattfinden, da dann alles einheitlich ist, und die Warnung sollte vorkommen, da die Person, die diese Programmiersprache verwendet, weiß was passiert.
+
+--------------------------------------------------------------------------------
+SF-100  Hinzufügen zu einer Liste mit anderem Typ
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01 (FF-064)
+Normalfall:   Wie beim Anlegen passt sich der Typ der Liste an.
+Sonderfall:   Beim Hinzufügen passt sich der neue Wert an die Liste an, mit
+              Warnung.
+Beispiel:     `8` wird in einer `double`-Liste zu `8,0`.
+Siehe auch:   SF-099
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Die Umwandlung sollte stattfinden, da dann alles einheitlich ist, und die Warnung sollte vorkommen, da die Person, die diese Programmiersprache verwendet, weiß was passiert.
+
+--------------------------------------------------------------------------------
+SF-101  `heißt` weist immer einen Text zu
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01 (FF-125, FF-131, FF-134)
+Normalfall:   Der Typ ergibt sich aus dem Wert.
+Sonderfall:   Bei `heißt` und seinen Synonymen wird eine Zahl zu einem Text, mit
+              Warnung. Steht der Wert in Anführungszeichen, entfällt die
+              Warnung.
+Beispiel:     `Paul heißt Emma.` ergibt bei `Emma ist 22.` den Text `"22"`.
+Siehe auch:   SF-102, SF-103, SF-105
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Dass sich der Typ aus dem Wert ergibt, zählt nur bei den Zuweisungen, die nicht eindeutig sind.
+
+--------------------------------------------------------------------------------
+SF-102  Platzhalterwert in der Warnung bei `heißt`
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01 (FF-136, FF-138)
+Normalfall:   Eine Warnung nennt den tatsächlichen Wert.
+Sonderfall:   Steht er beim Kompilieren nicht fest, steht dort `0` bzw. `0,0`.
+              Bei einer Verkettung gibt es nur eine Warnung mit dem
+              Gesamtergebnis.
+Siehe auch:   SF-101
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+`0` sollte für Ganzzahlen, `0,0` sollte für Gleitkommazahlen und `""` sollte für noch nicht zugewiesene Strings zählen. Es sollte jedoch nur beim Anlegen der Variable gelten, nicht wenn diese noch nicht angelegt ist und darauf zugegriffen werden sollte.
+Begründung:
+Eine Variable sollte bei einer nicht manuell gesetztem Wert einen festen Startwert besitzen, damit man sich sicher sein kann, dass sich das Programm teterministisch verhält.
+
+--------------------------------------------------------------------------------
+SF-103  `+` nach `heißt` rechnet nicht
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01 (FF-135)
+Normalfall:   `+` addiert.
+Sonderfall:   Nach `heißt` hängt `+` Texte aneinander. Nur in spitzen oder
+              eckigen Klammern wird zuerst gerechnet.
+Beispiel:     Mit `Emma ist 22.`: `Paul heißt Emma + 2.` ergibt `"222"`, `Paul
+              heißt <Emma + 2>.` ergibt `"24"`.
+Siehe auch:   SF-086, SF-101, SF-104
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Da eine Eckige Klammer den Wert einer Variable nimmt, sollte diese auch das Ergebnis einer Berechnung nehmen.
+
+--------------------------------------------------------------------------------
+SF-104  `und` nach `heißt`
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01, EBNF `concat_op` (FF-142, FF-144)
+Normalfall:   `und` verbindet zwei Anweisungen.
+Sonderfall:   Nach `heißt` hängt `und` einen Text an, außer es folgt eine
+              vollständige Anweisung.
+Beispiel:     `Paul heißt Emma und Anna.` hängt an; `Paul heißt Emma und Anna
+              sagt ihren Namen.` sind zwei Anweisungen.
+Siehe auch:   SF-103
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Das ein `und` zwei Texte aneinander hängt macht bei ein paar Textzuweisungen Sinn, und bei anderen wieder nicht. Für die erste Version von dieser Sprache und Compiler sollte sich damit nicht herumgeschlagen werden, wodurch es nur das einfache Verbinden von einfachen Anweisungen sein sollte.
+
+--------------------------------------------------------------------------------
+SF-105  `ist` wandelt einen Text in eine Zahl um
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01 (FF-054, FF-080)
+Normalfall:   Der Typ ergibt sich aus dem Wert.
+Sonderfall:   Bei `ist` und seinen Synonymen wird ein Text mit Warnung zur Zahl,
+              auch aus einer Textvariable.
+Beispiel:     `X ist "Apfel".`
+Siehe auch:   SF-106, SF-108
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Gleiche Begründung wie bei SF-101.
+
+--------------------------------------------------------------------------------
+SF-106  Felder: Der Feldtyp entscheidet, nicht das Verb
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01 (FF-096)
+Normalfall:   `ist` macht aus einem Text eine Zahl.
+Sonderfall:   Bei Feldern von Strukturen und Arrays bleibt der Text ein Text,
+              wenn das Feld dazu passt oder noch keinen Typ hat.
+Beispiel:     `sein Wohnort ist "Salzburg"`
+Siehe auch:   SF-105, SF-107
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es würde der vorherigen Entscheidung wiedersprechen.
+
+--------------------------------------------------------------------------------
+SF-107  `ist der Wert, der im … Feld … steht`
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01 (FF-116, FF-126)
+Normalfall:   `ist` ergibt eine Zahl.
+Sonderfall:   Eine neue Variable erhält den Elementtyp des Arrays, also auch
+              `str`. Hat sie schon einen Typ, wird umgewandelt.
+Siehe auch:   SF-106
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Auch hier sollte eine Umwandlung stattfinden, da `ist` eine Zuweisung einer Zahl ist.
+
+--------------------------------------------------------------------------------
+SF-108  Text zu Zahl über die UTF-8-Byte-Summe
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-02
+Normalfall:   Aus dem Text `"22"` wird die Zahl `22`, und ein Text ohne Zahl ist
+              ein Fehler.
+Sonderfall:   Immer werden die UTF-8-Bytes summiert, mit Warnung.
+Beispiel:     `"22"` wird zu `100`, `"Anna"` zu `382`.
+Siehe auch:   SF-105
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
+Anpassung:
+Ein String aus Zahlen sollte in die dazupassende Zahl umgewandelt werden (z. B. `"22"` in `22`), aber ein Text sollte über die UTF-8 Umwandlung in eine Zahl umgewandelt werden. Bei einem String mit gemischtem Inhalt sollte die UTF-8 Umwandlung verwendet werden. Bei allen drei Optionen sollte es zu einer Warnung kommen, da man danach nicht mehr den gleichen Typ besitzt wie vorher.
+Begründung:
+Die Umwandlung von Stings mit Zahlen sollte deshalb drinnen sein, weil es sprachlich intuitiv ist, und die UTF-8 Umwandlung sollte durchgeführt werden, damit gezeigt wird, dass auch Text in Zahlen gespeichert wird.
+
+--------------------------------------------------------------------------------
+SF-109  Rundung zur geraden Zahl
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-02
+Normalfall:   Kaufmännisch wird `2,5` zu `3` gerundet.
+Sonderfall:   Bei genau der Hälfte wird zur geraden Zahl gerundet, mit Warnung.
+Beispiel:     `2,5` wird zu `2`, `3,5` zu `4`.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es sollte sich bei großen Datenmengen eine Abweichung von nahe 0 einpendeln, und diese Version sichert das zu. Die Warnung sollte bei jeder Rundung vorkommen, egal ob `1,1`, `4,5` oder `9,9` gerundet wird.
+
+--------------------------------------------------------------------------------
+SF-110  Währungen werden Gleitkommazahlen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-02, Synonyme.md, Abschnitt 10
+Normalfall:   Eine Zahl ohne Komma ist eine Ganzzahl, und Einheiten haben keine
+              Wirkung.
+Sonderfall:   Mit Währungssymbol oder ISO-Kürzel wird sie zu `double`.
+Beispiel:     `5000€` wird zu `5000,0`.
+Siehe auch:   SF-085, SF-111
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es ist meiner Meinung intuitiver so zu schreiben als anders.
+
+--------------------------------------------------------------------------------
+SF-111  Ausgeschriebene Währungen sind Variablennamen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-02, REQ-LEX-01
+Normalfall:   Eine Währungsangabe macht aus der Zahl eine Gleitkommazahl.
+Sonderfall:   Für `Euro` gilt das nicht; es ist ein gewöhnlicher Bezeichner.
+Siehe auch:   SF-110
+
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Bei Euro ist es klar, dass es sich um eine Währung handelt, aber es gibt den `Schweizer Franken`, der teilweise auch einfach nur als `Franken` gesprochen wird. Sind aber dann mit `Franken` die `Schweizer Franken` gemeint, oder die historische/ethnische Personengruppe `Franken`? Um diese Verwirrung zu vermeiden, sollte der ausgeschriebene Name von Währungen nicht gelten.
+
+--------------------------------------------------------------------------------
+SF-112  Deklaration ohne Wert
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01, REQ-SYN-09 (FF-138, FF-140)
+Normalfall:   Eine Variable entsteht mit ihrer ersten Zuweisung; vorheriges
+              Lesen ist ein Fehler.
+Sonderfall:   `Anna ist ein Text.` legt nur den Typ fest. Lesen vor der ersten
+              Zuweisung liefert den Standardwert, mit Warnung.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Durch das Setzen eines Standardwerts wird sichergestellt, dass das Lesen/Verwenden immer gleich abläuft.
+
+--------------------------------------------------------------------------------
+SF-113  Wertnomen passt nicht zum Typ
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-10 (FF-053, FF-080, FF-096)
+Normalfall:   Ein Wertnomen beschreibt den Typ der Variable.
+Sonderfall:   Passt es nicht, wird der Wert nur für diese Verwendung
+              umgewandelt, mit Warnung.
+Beispiel:     `Flurina ist 55. Flurina sagt ihren Namen.`
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+In der Regel gilt eine solche Umwandlung nur für eine Operation, wodurch diese kurzzeitige Operation zulässig sein sollte. Falls es aus irgendeinem Grund zu folgendem Fall kommen sollte:
+```text
+Anna ist 25.
+Anna ist ein Text.
+```
+dann sollte es zu einem Fehler kommen, der wie folgt aussieht: `[FEHLER]: : <Datei>:<Zeile>:<Spalte>: Es wird versucht eine bestehende Variable mit dem Typ <Typ der Variable> in einen anderen Typ umzuwandeln <Typ, in den die Variable konvertiert werden sollte>.`
+
+--------------------------------------------------------------------------------
+SF-114  Überladung nur über die Anzahl der Parameter
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01
+Normalfall:   Ein Funktionsname ist eindeutig.
+Sonderfall:   Derselbe Name ist mehrfach erlaubt, wenn die Parameteranzahl
+              verschieden ist; verschiedene Typen reichen nicht.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es kann sein, dass eine Person bei einer Funktion unterschiedlich viele Parameter benötigt, wobei jede Anzahl der Parameter die Funktion etwas leicht anderes machen lassen sollte. Dadurch kann sie jede Parameteranzahl ausarbeiten und durch geschicktes ausarbeiten die Funktionen mit weniger Parameter mit der richtigen Anzahl von Parametern aufrufen.
+
+--------------------------------------------------------------------------------
+SF-115  Referenz überlebt die lokale Variable
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-03
+Normalfall:   Eine Referenz zeigt immer auf das Original.
+Sonderfall:   Endet der Gültigkeitsbereich des Originals, wird sie vorher
+              automatisch zu einer tiefen Kopie.
+
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+Es sollte innerhalb der Programmiersprache so verstanden werden, dass es keine Referenz auf die Variable ist, sondern auf den Inhalt, auch wenn es unter der Haube eine Referenz auf die Variable ist, und eine tiefe Kopie angelegt wird.
+
+
+################################################################################
+#  J  STRUKTUREN, ARRAYS UND LISTEN
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-116  Einzelwert wird einer Struktur zugewiesen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-02
+Normalfall:   Ein Einzelwert passt nicht zu einer Struktur; das ist ein Fehler.
+Sonderfall:   Er geht an das erste Feld gleichen Typs, sonst an das erste, in
+              das er umgewandelt werden kann, mit Warnung. Nur ohne passendes
+              Feld ist es ein Fehler.
+Siehe auch:   SF-117
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-117  `heißt` bei einer Struktur
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-11 (FF-072)
+Normalfall:   Ein Einzelwert geht an das erste Feld gleichen Typs.
+Sonderfall:   Bei `heißt` und `umbenannt` geht er an das Feld `Name` bzw.
+              `Namen`; erst wenn es fehlt, an das erste String-Feld.
+Siehe auch:   SF-116, SF-118
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-118  Das Feld `Name` füllt sich selbst
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-11, Beispiel 30
+Normalfall:   Ein nicht initialisiertes Feld erhält den Standardwert seines
+              Typs, mit Warnung.
+Sonderfall:   `Name` bzw. `Namen` erhält den Namen der Variable.
+Beispiel:     `Paul ist eine Person, …` setzt `Namen` auf `"Paul"`.
+Siehe auch:   SF-117
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-119  Feldtyp ohne Zuweisung in der eigenen Bibliothek
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-01
+Normalfall:   Der Typ eines Feldes ergibt sich aus der ersten Zuweisung.
+Sonderfall:   Es zählen nur Zuweisungen in der Bibliothek, die die Struktur
+              definiert. Gibt es dort keine, ist das Feld ein Text, und Zahlen
+              aus dem Hauptprogramm werden umgewandelt.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-120  Array-Elementtyp ohne Angabe
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-12
+Normalfall:   Der Elementtyp steht in der Definition (`wo Zahlen
+              hineingeschrieben werden können`).
+Sonderfall:   Fehlt der Zusatz, gilt der Typ der ersten Zuweisung.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-121  Gleitkommazahl in einem Array aus `Zahlen`
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-12 (FF-067)
+Normalfall:   `Zahlen` umfasst auch Gleitkommazahlen (wie bei der Eingabe).
+Sonderfall:   Das Array bleibt `int`; der Wert wird mit Warnung gerundet.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-122  Zählung ab 1 bei Arrays
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-12
+Normalfall:   Intern und in C/C++ wird ab 0 gezählt.
+Sonderfall:   Zeilen und Felder zählen ab 1, und im Satz steht das Feld vor der
+              Zeile.
+Beispiel:     `Im dritten Feld in der zweiten Zeile` ist `[1][2]`.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-123  Zugriff außerhalb des Arrays
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-12
+Normalfall:   Ein falscher Zugriff wird zur Laufzeit erkannt.
+Sonderfall:   Steht der Index fest im Quelltext, ist es schon beim Kompilieren
+              ein Fehler.
+Siehe auch:   SF-158
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-124  Leere Liste ohne bestimmbaren Typ
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-13 (FF-064, FF-091)
+Normalfall:   Der Typ ergibt sich aus dem ersten zugeordneten Wert.
+Sonderfall:   Lässt er sich nicht bestimmen, ist es eine Liste aus Texten.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-125  Ausgabe einer leeren Liste
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-13
+Normalfall:   Ausgegeben werden die Elemente, hier also nichts.
+Sonderfall:   Es erscheint `Die Liste <Listenname> ist leer.`
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-126  Wert zum Herausnehmen fehlt
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-13
+Normalfall:   Eine unmögliche Listenoperation ist ein Laufzeitfehler.
+Sonderfall:   Bei `nimmt … heraus` gibt es nur eine Warnung zur Laufzeit.
+Anmerkung:    `löscht die letzte Zahl` auf einer leeren Liste ist dagegen ein
+              Laufzeitfehler. Der Text der Warnung ist laut Beispiel 27 nicht
+              festgelegt.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-127  `die Zahl` bei Listen mit Texten
+--------------------------------------------------------------------------------
+Bezug:        EBNF `list_operation`, REQ-SYN-13
+Normalfall:   Wertnomen und Phrasen passen zum Typ.
+Sonderfall:   Die Phrasen zum Löschen und Herausnehmen sprechen immer von `die
+              Zahl`, auch wenn die Liste Texte enthält.
+Anmerkung:    Die Spezifikation sagt nicht ausdrücklich, dass sie für Textlisten
+              gelten; das ist aus dem Fehlen einer anderen Phrase geschlossen.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+
+################################################################################
+#  K  FUNKTIONEN UND GÜLTIGKEITSBEREICHE
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-128  Parameter ohne erkennbaren Typ
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07
+Normalfall:   Der Typ steht in der Phrase oder ergibt sich aus der ersten
+              Zuweisung.
+Sonderfall:   Gibt es beides nicht, ist der Parameter ein Text.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-129  Automatische Namen für unbenannte Parameter
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07
+Normalfall:   Parameter werden vom Programmierer benannt.
+Sonderfall:   Unbenannte heißen `A` bis `Z`, dann `Ä`, `Ö`, `Ü`, `ẞ`. Auch bei
+              gemischter Benennung zählen nur die unbenannten.
+Siehe auch:   SF-130, SF-131, SF-132, SF-133
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-130  Automatische Namen ab dem 31. Parameter
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07 (FF-051, FF-078, FF-095, FF-108, FF-119)
+Normalfall:   Die Namen haben einen Buchstaben.
+Sonderfall:   Danach folgen `Aa`, `Ab` … `Aß`, `Ba` … und bei Bedarf immer
+              längere Namen, theoretisch unbegrenzt.
+Siehe auch:   SF-129
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-131  Namen mit `Ss` werden übersprungen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07 (FF-078, FF-108)
+Normalfall:   Alle Buchstabenkombinationen werden der Reihe nach vergeben.
+Sonderfall:   `Ss` und alle Namen, die so beginnen, entfallen aus historischen
+              Gründen.
+Siehe auch:   SF-130
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-132  Reservierte Wörter werden übersprungen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07 (FF-095)
+Normalfall:   Alle Buchstabenkombinationen werden der Reihe nach vergeben.
+Sonderfall:   Namen wie `Ab`, `Er`, `Im` oder `Zu` entfallen.
+Siehe auch:   SF-130
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-133  Währungskürzel werden übersprungen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07
+Normalfall:   Alle Buchstabenkombinationen werden der Reihe nach vergeben.
+Sonderfall:   Abkürzungen internationaler Währungen (z. B. `CHF`) entfallen.
+Anmerkung:    Automatische Namen haben nur am Anfang einen Großbuchstaben
+              (REQ-LEX-01). `CHF` kann also nie entstehen; die Regel greift nur,
+              wenn auch `Chf` gemeint ist.
+Siehe auch:   SF-129
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-134  Argumente werden nach Typ zugeordnet
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07
+Normalfall:   Das n-te Argument gehört zum n-ten Parameter.
+Sonderfall:   Das n-te Argument eines Typs gehört zum n-ten Parameter desselben
+              Typs.
+Beispiel:     Bei den Parametern `int, string` ergeben `"a"` und `5` dasselbe
+              wie `5` und `"a"`.
+Siehe auch:   SF-135, SF-136
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-135  Übrige Argumente werden umgewandelt
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07 (FF-104, FF-114)
+Normalfall:   Ein Argument mit falschem Typ ist ein Fehler.
+Sonderfall:   Was nach der Zuordnung übrig bleibt, geht der Reihe nach an die
+              freien Parameter und wird umgewandelt.
+Siehe auch:   SF-134
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-136  Benannte Argumente
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07 (FF-066, FF-104)
+Normalfall:   Die Zuordnung ergibt sich aus Typ und Reihenfolge.
+Sonderfall:   Mit `für <Funktion>.<Parameter>` geht sie vor, auch gemischt mit
+              unbenannten Argumenten.
+Beispiel:     `Zug werden "eins" und "zwei" für Zug.Hallo übergeben.`
+Anmerkung:    `Zug.Hallo` sieht aus wie ein qualifizierter Name eines Moduls
+              `Zug`.
+Siehe auch:   SF-134
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-137  Übergebende Variable erhält kein Ergebnis
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07 (FF-102)
+Normalfall:   Das Subjekt eines Aufrufs erhält das Ergebnis.
+Sonderfall:   Bei `Emma übergibt Flurina "…".` ist `Emma` nur Übergebende; das
+              Ergebnis wird verworfen.
+Siehe auch:   SF-138
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-138  Ziel des Aufrufs ist eine Variable
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07 (FF-113, FF-125)
+Normalfall:   `Emma übergibt X "…".` ruft die Funktion `X` auf.
+Sonderfall:   Ist `X` eine Variable, wird ihr der Wert zugewiesen, umgewandelt
+              in ihren Typ.
+Siehe auch:   SF-088
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-139  Subjekt im Funktionskörper
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07
+Normalfall:   Jede Variable darf Subjekt sein.
+Sonderfall:   Im Funktionskörper muss der Funktionsname das Subjekt sein, außer
+              bei Zuweisungen an lokale Variablen.
+Anmerkung:    Im Beispiel in REQ-SEM-01 ist `Anna` (ein Parameter) Subjekt von
+              `sagt`. Das widerspricht der Regel.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-140  Keine wechselseitige Rekursion
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07
+Normalfall:   Eine Funktion darf jede Funktion des Moduls aufrufen.
+Sonderfall:   Nur vorher definierte Funktionen sind erlaubt; `A` ruft `B` und
+              `B` ruft `A` ist damit unmöglich.
+Siehe auch:   SF-141
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-141  Direkte Rekursion nur mit Abbruchbedingung
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-07
+Normalfall:   Eine Funktion darf sich selbst aufrufen.
+Sonderfall:   Erlaubt ist das nur, wenn vorher eine veränderte und als Parameter
+              übergebene Variable in einer Wenn-Bedingung steht. Sonst ist es
+              ein Fehler.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-142  Parameter wird überschrieben, bevor er gelesen wurde
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-08 (FF-100, FF-111, FF-122)
+Normalfall:   Parameter sind gewöhnliche Variablen und dürfen geschrieben
+              werden.
+Sonderfall:   Geschieht das vor dem ersten Lesen, gibt es eine Warnung, in der
+              eigenen Datei mit einfachem, sonst mit qualifiziertem
+              Funktionsnamen.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-143  Parameter heißt wie eine Top-Level-Variable
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-08 (FF-065)
+Normalfall:   Ein Name innen bezieht sich auf die äußere Variable.
+Sonderfall:   Bei Parametern ist die Namensgleichheit ein Fehler.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-144  Keine Verdeckung
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-08
+Normalfall:   Variablen gelten nur in dem Block, in dem sie definiert werden (in
+              C/C++ auch bei gleichem Namen).
+Sonderfall:   Gibt es den Namen schon außen, ändert die Zuweisung im Block die
+              äußere Variable.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-145  Bedingung einer do-while-Schleife
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-08
+Normalfall:   Variablen aus einem Block sind außerhalb unbekannt.
+Sonderfall:   Die Bedingung einer do-while-Schleife darf Variablen aus dem
+              Schleifenkörper verwenden, die einer while-Schleife nicht.
+Siehe auch:   SF-168
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-146  `das Ergebnis` ohne Rechnung
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14
+Normalfall:   `das Ergebnis` ist der zuletzt berechnete Wert.
+Sonderfall:   Wurde nichts berechnet, ist es die Summe aller Parameter, ohne
+              Meldung.
+Siehe auch:   SF-147
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-147  `das Produkt`, `die Summe` usw. ohne Rechnung
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14, Beispiele 23, 24
+Normalfall:   Das Nomen meint die zuletzt ausgeführte Rechnung dieser Art.
+Sonderfall:   Gab es keine, wird sie jetzt mit allen Parametern von links nach
+              rechts ausgeführt.
+Siehe auch:   SF-146
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-148  `diese zwei Zahlen` nur bei Summe und Produkt
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14 (FF-127)
+Normalfall:   Alle Rechenverben haben dieselben Formen.
+Sonderfall:   Bei `addiert`, `multipliziert` und `zählt … zusammen` sind `diese
+              zwei Zahlen` erlaubt, bei `subtrahiert` und `dividiert` nicht.
+Anmerkung:    `gibt die Differenz zurück` rechnet dagegen ohne Weiteres mit
+              allen Parametern von links nach rechts.
+Siehe auch:   SF-147, SF-149
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-149  Das Zahlwort muss zur Parameteranzahl passen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14 (FF-132)
+Normalfall:   Das Zahlwort wählt aus, wie viele Zahlen gemeint sind.
+Sonderfall:   Es muss genau der Anzahl aller Parameter entsprechen, sonst ist es
+              ein Fehler. `diese Zahlen` meint immer alle.
+Siehe auch:   SF-148
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+
+################################################################################
+#  L  RECHNEN
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-150  Texte addieren
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14 (FF-135)
+Normalfall:   Bei einer Rechnung werden Texte zu Zahlen.
+Sonderfall:   Beim Addieren werden sie aneinandergehängt; eine Zahl wird dabei
+              mit Warnung zu Text.
+Beispiel:     `X addiert "Anna" und 3.` ergibt `"Anna3"`.
+Siehe auch:   SF-151, SF-152, SF-156
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-151  Texte subtrahieren und dividieren
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14 (FF-137, FF-139)
+Normalfall:   Das Ergebnis einer Subtraktion oder Division ist eine Zahl.
+Sonderfall:   Texte werden zur Byte-Summe, dann wird gerechnet, und das Ergebnis
+              wird wieder ein Text. Statt der Umwandlungswarnung gibt es `Es
+              wird mit Texten subtrahiert.` bzw. `… dividiert.`
+Beispiel:     `"Paul"` − `"Anna"` ergibt `"20"`.
+Siehe auch:   SF-108, SF-150
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-152  Text mal Zahl
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14 (FF-137, FF-139)
+Normalfall:   Eine Multiplikation ergibt eine Zahl.
+Sonderfall:   Der Text wird so oft wiederholt, egal was zuerst steht, mit
+              Warnung.
+Beispiel:     `"Anna"` mal `3` ergibt `"AnnaAnnaAnna"`.
+Anmerkung:    Das Beispiel zu FF-143 verwendet `rechnet Anna mal "Ich" und merkt
+              sich das Ergebnis`. Die EBNF erlaubt `und merkt sich das Ergebnis`
+              nur bei `berechnet … zwischen … aus`.
+Siehe auch:   SF-153, SF-154, SF-155
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-153  Text mal Text
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14 (FF-137)
+Normalfall:   Text mal etwas braucht eine Zahl.
+Sonderfall:   Der erste Text wird wiederholt, der zweite wird dafür zur
+              Byte-Summe.
+Beispiel:     `"Anna"` mal `"Paul"` ergibt 402-mal `"Anna"`.
+Siehe auch:   SF-152
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-154  Text mal 0, leerer Text oder Gleitkommazahl
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14 (FF-139)
+Normalfall:   Die Anzahl der Wiederholungen ist eine positive Ganzzahl.
+Sonderfall:   Mit `0` oder `""` entsteht `""`; eine Gleitkommazahl wird zur
+              geraden Zahl gerundet.
+Siehe auch:   SF-152
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-155  Text mal negative Zahl
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14 (FF-139, FF-141, FF-143)
+Normalfall:   Negative Zahlen sind beim Rechnen erlaubt.
+Sonderfall:   Beim Wiederholen eines Textes sind sie ein Fehler, oder ein
+              Laufzeitfehler, wenn der Wert erst dann feststeht. Es zählt der
+              Wert zum Zeitpunkt der Multiplikation.
+Siehe auch:   SF-152
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-156  Rechnen mit Texten, wenn das Ziel eine Zahl ist
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14 (FF-137, FF-139)
+Normalfall:   Texte werden aneinandergehängt bzw. wiederholt.
+Sonderfall:   Bei `ist` oder wenn das Subjekt schon eine Zahl ist, wird jeder
+              Text zuerst zur Zahl.
+Beispiel:     `X ist 5. X addiert "Anna" und 3.` ergibt `385`; ohne `X ist 5.`
+              ergibt es `"Anna3"`.
+Anmerkung:    Für `Emma ist "Anna" + 2.` fehlt in der EBNF eine Regel; `+` gibt
+              es dort nur nach `heißt` und in Platzhaltern.
+Siehe auch:   SF-105, SF-150
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-157  Ganzzahl durch Ganzzahl
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14, Beispiel 41
+Normalfall:   Rechnungen mit Ganzzahlen ergeben eine Ganzzahl (wie in C/C++).
+Sonderfall:   Die Division ergibt eine Gleitkommazahl. Beim Speichern in einer
+              Ganzzahl wird gerundet, mit Warnung.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-158  Division durch 0
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14, REQ-SEM-06 (FF-098, FF-109)
+Normalfall:   Gleichartige Fehler werden gleich gemeldet.
+Sonderfall:   Steht die 0 beim Kompilieren fest, ist es ein Fehler des
+              Kompilers; sonst prüft das Programm vor jeder Division und endet
+              mit einem Laufzeitfehler.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-159  `X ist minus A` zieht vom eigenen Wert ab
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-14, EBNF `calculation_stmt` (FF-059)
+Normalfall:   `ist` ersetzt den Wert.
+Sonderfall:   `X ist minus A` vermindert X um A. Den negierten Wert liefert nur
+              `X ist das Negative von A`.
+Beispiel:     `X ist 10. X ist minus 3.` ergibt `7`; `X ist -3.` ergibt `-3`.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-160  `befördert` bei einem Text
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-16
+Normalfall:   `befördert … um …` erhöht eine Zahl.
+Sonderfall:   Ist das Ziel ein Text, wird die Zahl angehängt.
+Siehe auch:   SF-161
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-161  `verliert` bei Texten, Listen und Strukturen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-16 (FF-068)
+Normalfall:   `verliert` vermindert eine Zahl.
+Sonderfall:   Bei Texten, Buchstaben, Textlisten und reinen Textstrukturen ist
+              es ein Fehler. Bei Zahlenlisten werden alle Elemente vermindert,
+              bei Strukturen alle Zahlfelder, falls kein Feld genannt ist.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+
+################################################################################
+#  M  VERGLEICHE UND VERZWEIGUNGEN
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-162  Vergleichswörter nur für bestimmte Typen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-15
+Normalfall:   Vergleichswörter sind austauschbare Synonyme.
+Sonderfall:   `älter`, `jünger`, `schwerer` und `leichter` gelten nur für
+              Zahlen, `länger` und `kürzer` auch für Texte.
+Anmerkung:    Für `größer`, `höher`, `weiter`, `stärker` usw. mit Texten gibt es
+              keine ausdrückliche Regel.
+Siehe auch:   SF-163
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-163  `länger` und `kürzer` vergleichen die Textlänge
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-15, REQ-LEX-03
+Normalfall:   Verglichen wird der Wert.
+Sonderfall:   Bei Texten wird die Länge verglichen; der leere Text zählt dabei
+              als 1.
+Siehe auch:   SF-066
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-164  Fehlender Vergleichspartner
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-15, Beispiel 36
+Normalfall:   Ein Vergleich hat zwei Seiten.
+Sonderfall:   Fehlt die zweite, gilt die der vorhergehenden Bedingung derselben
+              Wenn-Anweisung.
+Beispiel:     `…, falls Anna kleiner ist.`
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-165  Gleichheit ohne das Wort `gleich`
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-15, Beispiel 43
+Normalfall:   Ein Vergleich enthält ein Vergleichswort.
+Sonderfall:   `Wenn Anna 52 ist` prüft auf Gleichheit, obwohl `ist` sonst
+              zuweist.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-166  `sonst` nur mit `falls`
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-05
+Normalfall:   `sonst` fängt alle übrigen Fälle ab.
+Sonderfall:   Es braucht immer eine nachgestellte Bedingung; ein reines `sonst`
+              gibt es nicht.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-167  Nachgestellte Bedingung mit `dies`
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-04
+Normalfall:   Eine Bedingung steht am Anfang mit `Wenn` und nennt die Variable.
+Sonderfall:   Bei Ausgaben darf sie hinten stehen; `dies` meint den Wert des
+              Subjekts. Ein folgendes `solange, bis …` ist eine Schleife um die
+              bedingte Ausgabe.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+
+################################################################################
+#  N  SCHLEIFEN
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-168  Stellung von `solange` bestimmt die Schleifenart
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-02
+Normalfall:   `solange` steht für eine while-Schleife.
+Sonderfall:   Steht es nach dem Schleifenkörper, ist es eine do-while-Schleife,
+              die mindestens einmal läuft.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-169  `bis` zählt automatisch hoch
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-02
+Normalfall:   Eine Schleife ändert nur, was im Körper steht.
+Sonderfall:   Bei `solange, bis X N ist` wird X nach jedem Durchlauf um 1
+              erhöht, und N selbst gehört noch dazu (`X <= N`).
+Anmerkung:    Ist X anfangs größer als N, endet die Schleife sofort bzw. nach
+              einem Durchlauf; abwärts gezählt wird nicht.
+Siehe auch:   SF-170, SF-172
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-170  `als` ändert die Schleifenvariable automatisch
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-02, Beispiel 45
+Normalfall:   Eine Schleife ändert nur, was im Körper steht.
+Sonderfall:   Bei `größer als` wird die Variable je Durchlauf um 1 verringert,
+              bei `kleiner als` um 1 erhöht, auch wenn der Körper sie schon
+              selbst ändert.
+Beispiel:     In Beispiel 45 verliert `Anna` je Durchlauf 2 und zusätzlich 1.
+Siehe auch:   SF-169, SF-171
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-171  Ohne `als` keine automatische Schrittweite
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-02, Beispiel 10
+Normalfall:   `kleiner` und `kleiner als` bedeuten dasselbe.
+Sonderfall:   In Schleifen entscheidet das `als`: `solange, Flurina kleiner 6
+              ist` ändert nichts und ist eine gewollte Endlosschleife, trotzdem
+              mit Warnung.
+Siehe auch:   SF-170
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-172  Schrittweite bei `continue` und `break`
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-02 (FF-062, FF-086)
+Normalfall:   Die Schrittweite steht am Ende des Durchlaufs und entfällt, wenn
+              er abgebrochen wird.
+Sonderfall:   Bei `continue` wird sie trotzdem ausgeführt, bei `break` nicht.
+Siehe auch:   SF-169, SF-170
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-173  `übersprungen` und `abgebrochen` bedeuten beides
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-02, Beispiele 43, 44
+Normalfall:   Ein Verb hat eine feste Bedeutung.
+Sonderfall:   Beide Wörter stehen sowohl für `continue` als auch für `break`.
+              Entscheidend ist nur `Schleifendurchgang` oder `Schleife`.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+
+################################################################################
+#  O  EINGABE, AUSGABE UND DIALOG
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-174  `X sagt.` ohne Angabe
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-18
+Normalfall:   Eine Ausgabe nennt ein Wertnomen oder einen Text.
+Sonderfall:   Fehlt beides, wird der Wert von X ausgegeben.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-175  Großes ß bei der Ausgabe in Großbuchstaben
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-04
+Normalfall:   Üblich ist die Umwandlung von `ß` in `SS`.
+Sonderfall:   Hier wird `ß` zu `ẞ`.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-176  Eingabeaufforderung ohne Zeilenumbruch
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-18
+Normalfall:   Jede Ausgabe endet mit einem Zeilenumbruch.
+Sonderfall:   Bei `fragt nach …: "…"` entfällt er.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-177  Mehrzeilige Eingabe
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-18
+Normalfall:   Übrige Zeilen bleiben für die nächste Eingabe stehen.
+Sonderfall:   Nur die erste Zeile zählt, der Rest wird verworfen.
+Anmerkung:    Bei einer Umleitung (`programm < daten.txt`) könnten dadurch auch
+              die Zeilen für spätere Eingaben verloren gehen.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-178  Leere Eingabe und Dateiende
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-18 (FF-057, FF-082)
+Normalfall:   Eine leere Eingabe ist keine gültige Zahl und würde umgewandelt.
+Sonderfall:   Sie ergibt den Standardwert `0`, `0,0` oder `""`, ohne Hinweis.
+              Das Dateiende (EOF) wird genauso behandelt.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-179  Typ einer Eingabe als erste Zuweisung
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-18 (FF-057)
+Normalfall:   Der Typ ergibt sich aus dem Wert.
+Sonderfall:   Es wird nachgesehen, welcher Typ der Variable später zugewiesen
+              wird. Ist das nicht möglich, gilt `double` bei einer Zahl und
+              `str` bei einem Wert.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-180  Text bei einer Zahlenabfrage
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-18 (FF-057, FF-082, FF-098)
+Normalfall:   Eine ungültige Eingabe wird abgelehnt oder ist ein Fehler.
+Sonderfall:   Sie wird zur UTF-8-Byte-Summe, mit einem `[HINWEIS]:` des
+              laufenden Programms auf stdout.
+Siehe auch:   SF-108
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-181  Klammern in einer Eingabe
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-18 (FF-101, FF-112, FF-123)
+Normalfall:   `<Paul>` in einem Text ist ein Platzhalter.
+Sonderfall:   In Eingaben bleibt es gewöhnlicher Text. Platzhalter werden nur
+              einmal und nur im Quelltext ausgewertet.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-182  Unbekannter Name in einem Platzhalter
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-01 (FF-101)
+Normalfall:   Der Inhalt eines Strings ist Text und kann nicht falsch sein.
+Sonderfall:   Steht in einfachen Klammern ein unbekannter Name, ist das ein
+              Fehler beim Kompilieren.
+Siehe auch:   SF-065
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-183  Automatische Ersetzung einer Zahl in der Antwort
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-01 (FF-089, FF-112, FF-124)
+Normalfall:   Text außerhalb von Klammern wird unverändert ausgegeben.
+Sonderfall:   Entspricht eine Zahl in der Antwort dem Ergebnis der erfragten
+              Rechnung, wird sie intern durch die Rechnung ersetzt. Das
+              entfällt, wenn die Werte erst zur Laufzeit feststehen oder die
+              Antwort einen Platzhalter enthält.
+Anmerkung:    Laut Spezifikation ändert sie die Ausgabe nie. Sichtbar ist nur
+              die Warnung aus dem nächsten Punkt.
+Siehe auch:   SF-184
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-184  Warnung bei falscher Antwort
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-01 (FF-112, FF-124, FF-130)
+Normalfall:   Der Inhalt eines Textes wird nicht geprüft.
+Sonderfall:   Passt keine Zahl der Antwort zur erfragten Rechnung, gibt es eine
+              Warnung. Gleitkommazahlen werden auf 70 signifikante Stellen
+              verglichen.
+Siehe auch:   SF-183
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-185  `rechnet es aus` überschreibt den Gefragten
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-01, Beispiel 13
+Normalfall:   Eine Antwort ändert keine Variable.
+Sonderfall:   Das Ergebnis der erfragten Rechnung wird im Gefragten gespeichert;
+              sein bisheriger Wert geht verloren.
+Beispiel:     Nach Beispiel 13 ist `Flurina` nicht mehr `20`, sondern `5`.
+Siehe auch:   SF-186
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-186  Frage mit Fragewörtern mehrerer Operationen
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-01, Synonyme.md, Abschnitt 9 (FF-089, FF-101)
+Normalfall:   Ein Fragewort bestimmt die Operation.
+Sonderfall:   Bei mehreren gilt: zuerst die Rechnung im Platzhalter, dann
+              Produkt und Quotient vor Summe und Differenz, dann die zuerst
+              genannte.
+Siehe auch:   SF-187
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-187  Vergleichswörter als Fragewörter
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-01, Synonyme.md, Abschnitt 9 (FF-112)
+Normalfall:   Jedes Fragewort zählt gleich.
+Sonderfall:   Wörter wie `älter` werden ignoriert, wenn ein anderes Fragewort
+              vorkommt; sonst bedeuten sie die Differenz. `mehr` und `weniger`
+              werden nie ignoriert.
+Siehe auch:   SF-186
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+
+################################################################################
+#  P  DATEIEN ZUR LAUFZEIT
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-188  Schreiben legt Datei und Ordner an
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-06 (FF-109, FF-121)
+Normalfall:   Eine fehlende Datei ist ein Laufzeitfehler (so beim Lesen).
+Sonderfall:   Beim Schreiben werden die Datei und alle fehlenden Verzeichnisse
+              angelegt. Ein Fehler ist es erst, wenn das nicht gelingt.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-189  Relative Pfade ab dem Ordner des Programms
+--------------------------------------------------------------------------------
+Bezug:        REQ-SYN-06 (FF-117, FF-128), REQ-LEX-05
+Normalfall:   Relative Pfade gelten ab dem Arbeitsverzeichnis.
+Sonderfall:   Sie gelten ab dem Ordner, in dem das erzeugte Programm liegt.
+Anmerkung:    Widerspruch in der Spezifikation: REQ-LEX-05 nennt noch das
+              Arbeitsverzeichnis. REQ-SYN-06 beruht auf den genannten Antworten.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-190  Eigener Exit-Code für Dateifehler
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-06, REQ-SYN-06 (FF-087)
+Normalfall:   Laufzeitfehler enden mit dem Exit-Code 8.
+Sonderfall:   Dateifehler zur Laufzeit enden mit 3, demselben Code wie
+              Dateifehler des Kompilers.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+
+################################################################################
+#  Q  ZUFALLSZAHLEN
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-191  Grenzen gehören nicht dazu
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-03
+Normalfall:   `zwischen 5 und 100` kann im Alltag die Grenzen einschließen.
+Sonderfall:   Beide Grenzen sind ausgeschlossen.
+Beispiel:     `zwischen 5 und 100` ergibt 6 bis 99.
+Siehe auch:   SF-192, SF-193
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-192  Gleitkommazahlen halten 0,1 Abstand
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-03
+Normalfall:   Ausgeschlossen ist nur die Grenze selbst; `5,01` läge noch
+              dazwischen.
+Sonderfall:   Der Bereich beginnt 0,1 über der unteren und endet 0,1 unter der
+              oberen Grenze. Ist nur eine Grenze eine Gleitkommazahl, gilt das
+              auch.
+Siehe auch:   SF-191, SF-194, SF-195
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-193  Leerer oder einelementiger Bereich
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-03
+Normalfall:   Die Zufallszahl wird zur Laufzeit gewählt.
+Sonderfall:   Ist keine Zahl möglich, ist das ein Fehler beim Kompilieren. Ist
+              bei Ganzzahlen genau eine möglich, wird sie fest eingesetzt.
+Beispiel:     `zwischen 5 und 7` wird zu `6`.
+Siehe auch:   SF-191
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-194  Bruchteil unter der Untergrenze
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-03 (FF-070, FF-090)
+Normalfall:   Ganzzahl und Bruchteil werden addiert.
+Sonderfall:   Liegt die Summe unter der Grenze, wird der Bruchteil angepasst:
+              `(Bruchteil / 10) + Bruchteil der Untergrenze`.
+Beispiel:     `5` und `0,08` ergeben bei der Untergrenze `5,1` die Zahl `5,108`.
+Siehe auch:   SF-195
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-195  Bruchteil über der Obergrenze
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-03 (FF-090, FF-103)
+Normalfall:   Ganzzahl und Bruchteil werden addiert.
+Sonderfall:   Liegt die Summe über der Grenze, wird dieselbe Formel bis zu
+              zweimal angewendet. Hilft das nicht oder ist die Obergrenze
+              ganzzahlig, wird eine neue Ganzzahl gewählt und der Bruchteil
+              behalten.
+Anmerkung:    Die Formel mit dem Bruchteil der Untergrenze bringt die Summe
+              nicht gezielt unter die Obergrenze; im Beispiel der Spezifikation
+              wird sie sogar größer.
+Siehe auch:   SF-194
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-196  Geschlossener Zyklus in der Master-Tabelle
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-03, Schritte 4 und 5 (FF-070)
+Normalfall:   Der Kompiler folgt den Sprung-Indizes bis alle besucht sind.
+Sonderfall:   Endet ein Zyklus vorher, wird mit dem aktuellen Index als Seed ein
+              neuer, noch nicht besuchter Startindex gesucht.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-197  Startindex zur Laufzeit und Umlauf des Zählers
+--------------------------------------------------------------------------------
+Bezug:        REQ-SEM-03 (FF-070, FF-090, FF-103)
+Normalfall:   Jede Zufallszahl wird unabhängig gezogen.
+Sonderfall:   Nur der erste Index kommt aus der Systemzeit; danach wird um 1
+              weitergezählt und nach 250 000 bei 0 begonnen. Ein fester Seed ist
+              nicht möglich, auch nicht für Tests.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+
+################################################################################
+#  R  MELDUNGEN UND EXIT-CODES
+################################################################################
+
+--------------------------------------------------------------------------------
+SF-198  Meldungen ohne Zeile und Spalte
+--------------------------------------------------------------------------------
+Bezug:        NFR-03
+Normalfall:   Jede Meldung des Kompilers nennt Datei, Zeile und Spalte.
+Sonderfall:   Bei Meldungen ohne Stelle im Quelltext steht nur die Datei.
+Anmerkung:    Die Texte in REQ-FILE-04 und REQ-FILE-07 (`[FEHLER]: Die Datei
+              <Dateiname> …`) haben den Dateinamen im Satz und weichen damit vom
+              Format `[FEHLER]: <Datei>: <Text>` ab.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-199  Laufzeitmeldungen haben ein eigenes Format
+--------------------------------------------------------------------------------
+Bezug:        NFR-03, REQ-SEM-06 (FF-071)
+Normalfall:   Das Meldungsformat nennt Datei, Zeile und Spalte.
+Sonderfall:   `[LAUFZEITFEHLER]:` und der `[HINWEIS]:` bei Eingaben enthalten
+              nur den Text.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-200  Warnungen auf stdout
+--------------------------------------------------------------------------------
+Bezug:        NFR-03
+Normalfall:   Üblich ist, dass alle Meldungen auf stderr erscheinen.
+Sonderfall:   Nur Fehler gehen auf stderr; Warnungen und Hinweise gehen auf
+              stdout.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+--------------------------------------------------------------------------------
+SF-201  Fehler aus mehreren Familien
+--------------------------------------------------------------------------------
+Bezug:        NFR-04 (FF-049, FF-076)
+Normalfall:   Der Exit-Code entspricht der Fehlerfamilie.
+Sonderfall:   Stammen die Fehler aus mehreren Familien, ist er 1.
+
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Anpassung:
+Begründung:
+
+
+================================================================================
+ Ende der Sonderfälle – 201 Einträge
+================================================================================
