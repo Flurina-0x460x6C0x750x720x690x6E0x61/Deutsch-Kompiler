@@ -1,23 +1,22 @@
  # Synonyme und Alternativen
 
 **Status:** verbindlich (Spezifikationen.md, REQ-LEX-08). Zeilen mit vier zusätzlichen Alternativen sind in
-dieser Phase vollständig (FF-055). Die Phrasen dieser Datei und der EBNF (Spezifikationen.md, Abschnitt 3.2)
-sind gegenseitig abgeglichen (FF-079); Phrasen der EBNF ohne eigene Zeile in den Abschnitten 1–7 stehen in
-Abschnitt 11. Offene Einzelpunkte gibt es derzeit keine (Stand
-Iteration 16).
+dieser Phase vollständig. Die Phrasen dieser Datei und der EBNF (Spezifikationen.md, Abschnitt 3.2)
+sind gegenseitig abgeglichen; Phrasen der EBNF ohne eigene Zeile in den Abschnitten 1–7 stehen in
+Abschnitt 11.
 
 Die Wertnomen dieser Datei (Abschnitt 8) sind reservierte Wörter und dürfen nicht als Variablen-, Struktur- oder
 Funktionsnamen verwendet werden (REQ-LEX-01).
 
 ## 0. Allgemeine Regeln
 
-- **Bekannte Verben (FF-079):** Alle Phrasen dieser Datei und alle Phrasen der EBNF gelten als bekannte Verben
+- **Bekannte Verben:** Alle Phrasen dieser Datei und alle Phrasen der EBNF gelten als bekannte Verben
   (REQ-LEX-01a).
-- **Pluralformen (FF-085):** Zu jedem Verb dieser Datei gilt auch seine Pluralform (3. Person Plural), z. B.
+- **Pluralformen:** Zu jedem Verb dieser Datei gilt auch seine Pluralform (3. Person Plural), z. B.
   `sagen`, `geben … aus`, `rufen`, `flüstern`, `antworten:`. Sie wird bei Plural-Subjekten verwendet
   (REQ-LEX-09). `tuscheln` und `leise sprechen` sind bereits ausdrücklich aufgeführt. Plural-Subjekte sind bei
-  allen Anweisungen zulässig (FF-099), daher gelten auch z. B. `sind`, `haben den Wert`, `verlieren`, `addieren`.
-- **Text-Ausgaben (FF-102):** Bei allen Ausgaben eines Textes steht vor dem öffnenden Anführungszeichen ein
+  allen Anweisungen zulässig, daher gelten auch z. B. `sind`, `haben den Wert`, `verlieren`, `addieren`.
+- **Text-Ausgaben:** Bei allen Ausgaben eines Textes steht vor dem öffnenden Anführungszeichen ein
   Doppelpunkt gefolgt von einem Leerzeichen (`sagt: "…"`, `antwortet: "…"`, `fragt … : "…"`); sonst ist die Ausgabe
   ungültig.
 
@@ -25,10 +24,10 @@ Funktionsnamen verwendet werden (REQ-LEX-01).
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Semantik- / Typ-Hinweis |
 |---|---|---|---|
-| Zuweisung einer Zahl | `ist` | `lautet`, `entspricht`, `beträgt`, `misst`, `beläuft sich auf` | Zahlzuweisung (`REQ-SYN-01`); ein String (Literal oder Wert einer String-Variable) wird mit Warnung in eine Zahl umgewandelt (FF-054, FF-080); das gilt auch bei Feldern von Strukturen und Arrays |
-| Zuweisung eines Texts | `heißt` | `ist benannt`, `wird genannt`, `trägt den Namen`, `hat den Namen`, `wird bezeichnet als`, `wird betitelt`, `trägt die Bezeichnung`, `nennt sich`, `ist bezeichnet als`, `hat den Text`, `enthält den Text`, `beinhaltet den Text`, `besteht aus dem Text` | Weist immer einen Text zu; eine Zahl wird mit Warnung („Die Zahl <Wert> wird bei „heißt“ in einen Text umgewandelt.“) in einen String umgewandelt (`Paul heißt Emma.` → `"22"`); ein Wert in Anführungszeichen ist schon ein String, ohne Warnung (`REQ-SYN-01`, FF-125, FF-131, FF-134); `Paul heißt Emma + 2.` hängt als Text an (`"222"`), `Paul heißt <Emma + 2>.` rechnet zuerst (`"24"`) (FF-135); zum Anhängen sind `+` und `plus` zulässig (FF-142); `und` hängt nicht an, sondern verbindet zwei Anweisungen |
-| Zuweisung (Typ aus dem Wert) | `hat den Wert`, `besitzt den Wert` | `erhält den Wert`, `bekommt den Wert`, `führt den Wert` | Der Typ ergibt sich aus dem Wert (Siehe `REQ-SYN-01`); die Bezeichnung ist nur eine Gruppierung (FF-054); `von` danach ist optional, auch bei den Alternativen (`hat den Wert von Emma`, `besitzt den Wert von …`) (FF-131); eine Rechnung in Klammern wird zuerst gerechnet und dann zugewiesen (`hat den Wert von <Emma + 2>`), ohne Klammern wird zuerst zugewiesen und dann gerechnet (`hat den Wert von Emma + 2`) |
-| Deklaration ohne Wert | `ist ein Text`, `ist eine Zahl`, `ist eine Gleitkommazahl` | – | Legt nur den Typ fest; bis zur ersten Zuweisung gilt der Standardwert (`""`, `0`, `0,0`); Lesen davor mit Warnung „Die Variable <Name> hat hier noch keinen Wert.“ (`REQ-SYN-01`, FF-140) |
+| Zuweisung einer Zahl | `ist` | `lautet`, `entspricht`, `beträgt`, `misst`, `beläuft sich auf` | Zahlzuweisung (`REQ-SYN-01`); ein String (Literal oder Wert einer String-Variable) wird mit Warnung in eine Zahl umgewandelt; das gilt auch bei Feldern von Strukturen und Arrays |
+| Zuweisung eines Texts | `heißt` | `ist benannt`, `wird genannt`, `trägt den Namen`, `hat den Namen`, `wird bezeichnet als`, `wird betitelt`, `trägt die Bezeichnung`, `nennt sich`, `ist bezeichnet als`, `hat den Text`, `enthält den Text`, `beinhaltet den Text`, `besteht aus dem Text` | Weist immer einen Text zu; eine Zahl wird mit Warnung („Die Zahl <Wert> wird bei „heißt“ in einen Text umgewandelt.“) in einen String umgewandelt (`Paul heißt Emma.` → `"22"`); ein Wert in Anführungszeichen ist schon ein String, ohne Warnung (`REQ-SYN-01`); `Paul heißt Emma + 2.` hängt als Text an (`"222"`), `Paul heißt <Emma + 2>.` rechnet zuerst (`"24"`); zum Anhängen sind `+` und `plus` zulässig; `und` hängt nicht an, sondern verbindet zwei Anweisungen |
+| Zuweisung (Typ aus dem Wert) | `hat den Wert`, `besitzt den Wert` | `erhält den Wert`, `bekommt den Wert`, `führt den Wert` | Der Typ ergibt sich aus dem Wert (Siehe `REQ-SYN-01`); die Bezeichnung ist nur eine Gruppierung; `von` danach ist optional, auch bei den Alternativen (`hat den Wert von Emma`, `besitzt den Wert von …`); eine Rechnung in Klammern wird zuerst gerechnet und dann zugewiesen (`hat den Wert von <Emma + 2>`), ohne Klammern wird zuerst zugewiesen und dann gerechnet (`hat den Wert von Emma + 2`) |
+| Deklaration ohne Wert | `ist ein Text`, `ist eine Zahl`, `ist eine Gleitkommazahl` | – | Legt nur den Typ fest; bis zur ersten Zuweisung gilt der Standardwert (`""`, `0`, `0,0`); Lesen davor mit Warnung „Die Variable <Name> hat hier noch keinen Wert.“ (`REQ-SYN-01`) |
 | Neuzuweisung | `wird nun der Wert … übergeben` | `wird nun der Wert … gegeben`, `wird nun der Wert … zugewiesen`, `wird nun der Wert … zugeteilt`, `wird nun der Wert … überreicht`, `wird nun der Wert … überlassen` | Überschreibt/weist neuen Wert zu |
 | Feld ändern | `hat … in … geändert` | `hat … in … umgeändert`, `hat … in … abgeändert`, `hat … in … verwandelt`, `hat … in … umgewandelt`, `hat … in … korrigiert` | - |
 | Eingabe einer Zahl | `fragt nach einer Zahl`, `fragt nach einem Alter`, `fragt nach einem Gewicht` | `bittet um eine Zahl`, `verlangt eine Zahl`, `erfragt eine Zahl`, `fordert eine Zahl`, `erbittet eine Zahl` | Typbestimmung siehe `REQ-SYN-18` |
@@ -40,7 +39,7 @@ Funktionsnamen verwendet werden (REQ-LEX-01).
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Semantik- / Ausgabe-Hinweis |
 |---|---|---|---|
-| Normale Ausgabe | `sagt`, `gibt … aus` | `erzählt`, `nennt`, `meldet`, `verkündet`, `äußert` | Ausgabe auf `stdout` mit `\n`; Text nur mit Doppelpunkt: `sagt: "…"` (FF-102) |
+| Normale Ausgabe | `sagt`, `gibt … aus` | `erzählt`, `nennt`, `meldet`, `verkündet`, `äußert` | Ausgabe auf `stdout` mit `\n`; Text nur mit Doppelpunkt: `sagt: "…"` |
 | Ausgabe in Großbuchstaben | `ruft`, `schreit`, `brüllt` | `grölt`, `kreischt`, `johlt`, `poltert`, `donnert` | - |
 | Ausgabe in Kleinbuchstaben | `flüstert`, `tuschelt`, `spricht leise`, `tuscheln`, `leise sprechen` | `wispert`, `murmelt`, `raunt`, `haucht`, `nuschelt` | - |
 | Antwort im Dialog | `antwortet:` | `entgegnet:`, `erwidert:`, `kontert:`, `versetzt:` | - |
@@ -52,10 +51,10 @@ Funktionsnamen verwendet werden (REQ-LEX-01).
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Reihenfolge / Semantik-Hinweis |
 |---|---|---|---|
-| Summe | `berechnet die Summe von … und …`, `berechnet die Summe von … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, auch in Funktionskörpern (FF-081, FF-097); `zählt … und … zusammen` ist zulässig, auch mit mehr als zwei Werten (`zählt A, B und C zusammen`); in Funktionskörpern sind `zählt diese zwei Zahlen zusammen` und `addiert diese zwei Zahlen` zulässig, statt `zwei` jedes Zahlwort bis `zwölf` passend zur Anzahl der Parameter und Variablen der Funktion, oder `diese Zahlen` für alle Parameter und Variablen der Funktion (FF-116, FF-127, FF-132); `rechnet … und … zusammen` ist eine Addition (FF-081) |
-| Differenz | `berechnet die Differenz von … und …`, `berechnet die Differenz von … und … aus`, `subtrahiert … und …` | `ermittelt die Differenz von … und …`, `bildet die Differenz von … und …`, `rechnet … minus …`, `zieht … ab` | `A - B` (bzw. eigener Wert bei `zieht … ab`); `zusammen` nach `subtrahiert` ist verboten, auch in Funktionskörpern (FF-081, FF-097); `subtrahiert diese zwei Zahlen` ist ungültig, da die Reihenfolge eine Rolle spielt (FF-127) |
-| Produkt | `berechnet das Produkt von … und …`, `berechnet das Produkt von … und … aus`, `multipliziert … und …` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …` | `A * B`; `zusammen` nach `multipliziert` ist verboten, auch in Funktionskörpern (FF-097); in Funktionskörpern ist `multipliziert diese zwei Zahlen` zulässig (FF-127); `berechnet das Produkt … und …` ohne `von` ist ungültig (FF-081) |
-| Quotient | `berechnet den Quotienten von … und …`, `berechnet den Quotienten von … und … aus`, `dividiert … durch …` | `ermittelt den Quotienten von … und …`, `bildet den Quotienten von … und …`, `rechnet … geteilt durch …`, `teilt … durch …` | `A / B` als `double`, Nullprüfung von `B` vor der eigentlichen Berechnung; `dividiert … und …` ist ungültig (FF-097); `dividiert diese zwei Zahlen` ist ungültig (FF-127) |
+| Summe | `berechnet die Summe von … und …`, `berechnet die Summe von … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, auch in Funktionskörpern; `zählt … und … zusammen` ist zulässig, auch mit mehr als zwei Werten (`zählt A, B und C zusammen`); in Funktionskörpern sind `zählt diese zwei Zahlen zusammen` und `addiert diese zwei Zahlen` zulässig, statt `zwei` jedes Zahlwort bis `zwölf` passend zur Anzahl der Parameter und Variablen der Funktion, oder `diese Zahlen` für alle Parameter und Variablen der Funktion; `rechnet … und … zusammen` ist eine Addition |
+| Differenz | `berechnet die Differenz von … und …`, `berechnet die Differenz von … und … aus`, `subtrahiert … und …` | `ermittelt die Differenz von … und …`, `bildet die Differenz von … und …`, `rechnet … minus …`, `zieht … ab` | `A - B` (bzw. eigener Wert bei `zieht … ab`); `zusammen` nach `subtrahiert` ist verboten, auch in Funktionskörpern; `subtrahiert diese zwei Zahlen` ist ungültig, da die Reihenfolge eine Rolle spielt |
+| Produkt | `berechnet das Produkt von … und …`, `berechnet das Produkt von … und … aus`, `multipliziert … und …` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …` | `A * B`; `zusammen` nach `multipliziert` ist verboten, auch in Funktionskörpern; in Funktionskörpern ist `multipliziert diese zwei Zahlen` zulässig; `berechnet das Produkt … und …` ohne `von` ist ungültig |
+| Quotient | `berechnet den Quotienten von … und …`, `berechnet den Quotienten von … und … aus`, `dividiert … durch …` | `ermittelt den Quotienten von … und …`, `bildet den Quotienten von … und …`, `rechnet … geteilt durch …`, `teilt … durch …` | `A / B` als `double`, Nullprüfung von `B` vor der eigentlichen Berechnung; `dividiert … und …` ist ungültig; `dividiert diese zwei Zahlen` ist ungültig |
 | Ausrechnen vor Antwort | `rechnet es aus` | `berechnet es`, `ermittelt es`, `errechnet es`, `rechnet es nach` | Vor `und antwortet:` |
 | Erhöhen | `befördert … um …`, `wird um … erhöht` | `bringt … um …`, `transportiert … um …`, `fährt … um …`, `trägt … um …` | Erhöht Zielwert/Variablenwert |
 | Vermindern | `verliert …` | `verbraucht …`, `büßt … ein`, `gibt … ab`, `opfert …` | Vermindert Zielwert/Variablenwert |
@@ -127,10 +126,10 @@ Funktionsnamen verwendet werden (REQ-LEX-01).
 
 ## 9. Fragewörter im Dialog
 
-Für die erste lauffähige Version (FF-069): Aus den Fragewörtern einer Frage im Dialog (`A fragt B: "…"`) erkennt der Kompiler,
-welche Rechenoperation `B rechnet es aus` ausführt (REQ-SEM-01). Die Liste ist aus dem Vorschlag in FF-069 und aus den
+Für die erste lauffähige Version: Aus den Fragewörtern einer Frage im Dialog (`A fragt B: "…"`) erkennt der Kompiler,
+welche Rechenoperation `B rechnet es aus` ausführt (REQ-SEM-01). Die Liste ist zum Teil aus den
 Abschnitten 3 und 6 dieser Datei abgeleitet. Enthält eine Frage Wörter mehrerer Operationen
-(z. B. `Um welchen Faktor bin ich älter …`), gilt (FF-089, FF-101):
+(z. B. `Um welchen Faktor bin ich älter …`), gilt:
 
 - Eine Rechnung in einem Platzhalter (`<Gelgia durch Flurina>`) gibt die Operation an.
 - Sonst haben Produkt und Quotient Vorrang vor Summe und Differenz; bei gleichrangigen Operationen gilt die zuerst
@@ -138,7 +137,7 @@ Abschnitten 3 und 6 dieser Datei abgeleitet. Enthält eine Frage Wörter mehrere
 - Jedes Fragewort zählt gleich. Vergleichswörter (z. B. `älter`, `schwerer`, `größer`) sind Fragewörter der Differenz
   wie `mehr` und `weniger` (`Wie viel älter bin ich als du?`, Beispiele 12, 13).
 
-| Operation | Fragewörter (aus FF-069) | Abgeleitet aus dieser Datei | Rechnung (Frager `A`, Gefragter `B`) |
+| Operation | Fragewörter | Abgeleitet aus dieser Datei | Rechnung (Frager `A`, Gefragter `B`) |
 |---|---|---|---|
 | Summe | `zusammen` | `Summe` | `A + B` |
 | Produkt | `mal`, `Produkt` | - | `A * B` |
@@ -149,7 +148,7 @@ Abschnitten 3 und 6 dieser Datei abgeleitet. Enthält eine Frage Wörter mehrere
 
 ## 10. Währungen
 
-Ein Wert mit Währungsangabe wird als `double` gespeichert (`REQ-SYN-02`). Als Währungsangabe gelten (FF-073):
+Ein Wert mit Währungsangabe wird als `double` gespeichert (`REQ-SYN-02`). Als Währungsangabe gelten:
 
 - alle Unicode-Währungssymbole (allgemeine Kategorie `Sc`, Stand Unicode 15.0):
   `$` `¢` `£` `¤` `¥` `֏` `؋` `߾` `߿` `৲` `৳` `৻` `૱` `௹` `฿` `៛` `₠` `₡` `₢` `₣` `₤` `₥` `₦` `₧` `₨` `₩` `₪` `₫` `€` `₭` `₮` `₯`
@@ -162,7 +161,7 @@ Ausgeschriebene Währungsnamen (z. B. `Euro`) sind gewöhnliche Bezeichner. Ein 
 
 ---
 
-## 11. Weitere Phrasen der Grammatik (FF-079)
+## 11. Weitere Phrasen der Grammatik
 
 Phrasen der EBNF (Spezifikationen.md, Abschnitt 3.2), die in den Abschnitten 1–7 keine eigene Zeile haben. Sie
 gelten als bekannte Verben (REQ-LEX-01a). Zusätzliche Alternativen sind bisher nicht festgelegt.
@@ -188,8 +187,8 @@ gelten als bekannte Verben (REQ-LEX-01a). Zusätzliche Alternativen sind bisher 
 | Durch Ergebnis teilen | `…, und dividiert … durch diese Summe` (`dieses Produkt`, `diese Differenz`, `diesen Quotienten`) | `calculation_stmt` | Beispiel 42 |
 | Zufallszahl | `sagt eine zufällige Zahl zwischen … und …` | `calculation_stmt` | `REQ-SEM-03` |
 | Funktionsaufruf mit Ergebnis | `übergibt … die Zahlen … und merkt sich …, welches … zurückgibt` | `function_call` | Beispiele 24, 25 |
-| Funktionsaufruf mit Übergebendem | `<Variable> übergibt <Funktion> <Argument>` | `function_call` | z. B. `Emma übergibt Flurina "Emma".`; Ergebnis wird verworfen (FF-102); ein Platzhalter im Argument wird ausgewertet, ein Argument in Anführungszeichen bleibt aber ein String (`"<Emma>"` → `"22"`); ist das Ziel eine Variable, wird ihr der Wert passend zu ihrem Typ zugewiesen (FF-113); existiert das Ziel nicht, ist das ein Fehler (FF-125) |
-| Parameternamen | `wobei … heißt`, `wobei … heißen`, `wobei diese … heißt`, `welcher … heißt`, `welche … heißt`, `welches … heißt`, `… ist eine Zahl`/`… ist eine Referenz` | `function_param_decl` | `REQ-SYN-07`; `welcher`/`welche`/`welches` je nach Parameterart (FF-102) |
+| Funktionsaufruf mit Übergebendem | `<Variable> übergibt <Funktion> <Argument>` | `function_call` | z. B. `Emma übergibt Flurina "Emma".`; Ergebnis wird verworfen; ein Platzhalter im Argument wird ausgewertet, ein Argument in Anführungszeichen bleibt aber ein String (`"<Emma>"` → `"22"`); ist das Ziel eine Variable, wird ihr der Wert passend zu ihrem Typ zugewiesen; existiert das Ziel nicht, ist das ein Fehler |
+| Parameternamen | `wobei … heißt`, `wobei … heißen`, `wobei diese … heißt`, `welcher … heißt`, `welche … heißt`, `welches … heißt`, `… ist eine Zahl`/`… ist eine Referenz` | `function_param_decl` | `REQ-SYN-07`; `welcher`/`welche`/`welches` je nach Parameterart |
 | Einstiegspunkt | `Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.` | `entry_point` | `REQ-MOD-06` |
 | Anmerkung | `Anmerkung:` | `comment` | `REQ-LEX-07` |
 | Schleife | `Solange …, …`, `…, solange …`, `solange, bis … ist` | `while_statement` | `REQ-SEM-02` |
