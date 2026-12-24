@@ -990,7 +990,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
         * `Anna ist -5. Max rechnet Anna mal "Ich" und merkt sich das Ergebnis. Anna ist 6.` → Fehler (der Wert steht beim Kompilieren fest).
         * `Anna ist 5. Max rechnet Anna mal "Ich" und merkt sich das Ergebnis. Anna ist -6.` → `Max` ist `"IchIchIchIchIch"`.
     * Bei Subtraktion, Multiplikation und Division mit Texten wird eine Warnung ausgegeben: `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird mit Texten subtrahiert.` bzw. `… multipliziert.` / `… dividiert.` (FF-139)
-    * Bei `ist` (Zuweisung einer Zahl) wird ein Text dagegen zuerst mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt und dann gerechnet: `Emma ist "Anna" + 2.` → `382 + 2` → `384` (FF-137).
+    * Bei `ist` (Zuweisung einer Zahl) wird ein Text dagegen zuerst mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt und dann gerechnet: `Emma summiert "Anna" und 2.` → `382 + 2` → `384` (FF-137).
     * Die Regeln gelten auch für Text-Parameter bei `diese … Zahlen` (FF-132, FF-137).
     * Ist das Subjekt schon eine Zahl, gilt dasselbe wie bei `ist`: Ein Text wird zuerst in eine Zahl umgewandelt, dann wird gerechnet (`X ist 5. X addiert "Anna" und 3.` → `X` ist `382 + 3` = `385`) (FF-139).
   * Ganzzahl / Ganzzahl ergibt einen `double`. Wird das Ergebnis direkt ausgegeben, wird die Gleitkommazahl ausgegeben; wird es in einem `int` gespeichert, wird nach REQ-SYN-02 mit Warnung gerundet (Beispiel 41: `1,25` → `1`).
@@ -1536,7 +1536,7 @@ int main() {
 Flurina ist 20.
 Gelgia ist 25.
 Gelgia fragt Flurina: "Wie viel äter/schwerer/etc bin ich als du?".
-Flurina rechnet es aus/berechnet es/etc, und antwortet: "Du bist um <Flurina> Jahre/kilo/etc als du.".
+Flurina rechnet es aus/berechnet es/etc und merkt sich das Ergebnis, und antwortet: "Du bist um <Flurina> Jahre/kilo/etc als du.".
 ```
 
 ```python

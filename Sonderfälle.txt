@@ -300,7 +300,7 @@ Sonderfall:   Ein leeres Hauptprogramm ergibt nur eine Warnung und ein Programm,
 Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-Diese Programmiersprache sollte sich dadurch auszeichnen, dass sich der Code wie eine Geschichte liest, und eine Geschichte (Das Hauptprogramm sollte mit der Geschichte) besteht aus mehr als nur einem leeren Buch/einer leeren Datei.
+Diese Programmiersprache sollte sich dadurch auszeichnen, dass sich der Code wie eine Geschichte liest, und eine Geschichte (Das Hauptprogramm sollte mit der Geschichte) besteht aus mehr als nur einem leeren Buch/einer leeren Datei. Die leeren Bibliotheken sollten in der Analogie einer Geschichte nur die Lore für diese Geschichte sein, die man nicht kennen muss um die Geschichte nachvollziehen zu können.
 
 
 ################################################################################
@@ -1025,7 +1025,7 @@ Siehe auch:   SF-008
 Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-Es ist die gleiche Begründung wie bei SF-008.
+Es ist die gleiche Begründung wie bei SF-008. Wenn Klammern escaped werden sollten, dann sollten diese regulär mit dem Backslash geschrieben werden.
 
 --------------------------------------------------------------------------------
 SF-066  Der leere String hat die Länge 1
@@ -1040,7 +1040,7 @@ Siehe auch:   SF-067, SF-068
 Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-Es wäre unintuitiv, wenn ein leerer String die Länge 1 hat, wenn man nicht in der Informatik tätig ist.
+Es wäre unintuitiv, wenn ein leerer String die Länge 1 hat, wenn man nicht in der Informatik tätig ist, da man dort zumindest versteht, wenn ein Text mit einem NUL Zeichen determiniert wird und somit die Länge 1 besitzt.
 
 --------------------------------------------------------------------------------
 SF-067  NUL-Zeichen bei der Ausgabe
@@ -1581,7 +1581,7 @@ Siehe auch:   SF-102, SF-103, SF-105
 Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-Dass sich der Typ aus dem Wert ergibt, zählt nur bei den Zuweisungen, die nicht eindeutig sind.
+Dass sich der Typ aus dem Wert ergibt, zählt nur bei den Zuweisungen, die Zuweisungen alleine nicht eindeutig sind.
 
 --------------------------------------------------------------------------------
 SF-102  Platzhalterwert in der Warnung bei `heißt`
@@ -1689,7 +1689,7 @@ Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
 Ein String aus Zahlen sollte in die dazupassende Zahl umgewandelt werden (z. B. `"22"` in `22`), aber ein Text sollte über die UTF-8 Umwandlung in eine Zahl umgewandelt werden. Bei einem String mit gemischtem Inhalt sollte die UTF-8 Umwandlung verwendet werden. Bei allen drei Optionen sollte es zu einer Warnung kommen, da man danach nicht mehr den gleichen Typ besitzt wie vorher.
 Begründung:
-Die Umwandlung von Stings mit Zahlen sollte deshalb drinnen sein, weil es sprachlich intuitiv ist, und die UTF-8 Umwandlung sollte durchgeführt werden, damit gezeigt wird, dass auch Text in Zahlen gespeichert wird.
+Die Umwandlung von Stings mit Zahlen sollte deshalb drinnen sein, weil es sprachlich intuitiv ist, und die UTF-8 Umwandlung sollte durchgeführt werden, damit gezeigt wird, dass auch Text als Zahlen gespeichert wird.
 
 --------------------------------------------------------------------------------
 SF-109  Rundung zur geraden Zahl
@@ -2307,10 +2307,11 @@ Sonderfall:   Beim Addieren werden sie aneinandergehängt; eine Zahl wird dabei
 Beispiel:     `X addiert "Anna" und 3.` ergibt `"Anna3"`.
 Siehe auch:   SF-151, SF-152, SF-156
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Beim Addieren sollten nur zwei Texte aneinander gehängt werden, wenn jedoch ein Text plus eine Zahl gerechnet werden sollte, dann sollte der Text in eine Zahl umgewandelt werden, wodurch `… addiert "Anna" und "Paul" zusammen` zu `AnnaPaul` werden sollte, und `… addiert "Anna" und 2 zusammen` sollte dann zu `384` werden.
 Begründung:
-
+Aus der Sicht des Programmierens macht es Sinn, dass zwei bei einer Addition von zwei oder mehr Texten diese aneinander gereiht werden. Bei einer Addition von Text und Zahl sollte der Text in eine Zahl umgewandelt werden, da es sonst zu der, für Anfänger:innen nicht ganz so nachvollziebaren, Situation kommt, dass dann `3 + "3" - 3` das Ergebnis `30` entsteht. Wenn jedoch in der Programmiersprache konsiquent durchgesetzt wird, dass bei einer Mischung bei Rechnungen von Texten und Zahlen der Text über die UTF-8-Summe in eine Zahl umgewandelt wird und bei Strings von nur Zahlen der Zahlenwert übernommen wird, dann sollte es dadurch nachvollziehbarer werden. Dadurch sollte in dieser Programmiersprache aus den Anweisungen, die übersetzt folgenden Ausdruck `3 + "3" - 3` liefern, das Ergebnis `3` liefern, da `"3"` zu `3` umgewandelt werden sollte.
 
 --------------------------------------------------------------------------------
 SF-151  Texte subtrahieren und dividieren
@@ -2323,10 +2324,11 @@ Sonderfall:   Texte werden zur Byte-Summe, dann wird gerechnet, und das Ergebnis
 Beispiel:     `"Paul"` − `"Anna"` ergibt `"20"`.
 Siehe auch:   SF-108, SF-150
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Gleiches Prinzip wie oben, aber mit der Erweiterung, dass bei einer Subtraktion und Division die UTF-8-Summe verwendet werden sollte, da es dann Sprachlich innerhalb der Programmiersprache konsistenter sein sollte.
 Begründung:
-
+Ähnliche Begründung wie oben, nur dass die Konsistenz damit erhöht wird.
 
 --------------------------------------------------------------------------------
 SF-152  Text mal Zahl
@@ -2341,10 +2343,10 @@ Anmerkung:    Das Beispiel zu FF-143 verwendet `rechnet Anna mal "Ich" und merkt
               nur bei `berechnet … zwischen … aus`.
 Siehe auch:   SF-153, SF-154, SF-155
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Die Nähe zur Deutschen Sprache erhöht sich dadurch, da man dann im übertragenen Sinne sagt `nimm 3 mal von diesem Text`, und dass man dann einfach nur den Text drei mal hintereinander hat. Es muss halt nur der EBNF erweitert werden.
 
 --------------------------------------------------------------------------------
 SF-153  Text mal Text
@@ -2356,10 +2358,11 @@ Sonderfall:   Der erste Text wird wiederholt, der zweite wird dafür zur
 Beispiel:     `"Anna"` mal `"Paul"` ergibt 402-mal `"Anna"`.
 Siehe auch:   SF-152
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Es sollte von der ersten Zahl die UTF-8 Summe gebildet werden anstatt von der zweiten.
 Begründung:
-
+Sprachlich macht es nur Sinn einen Text x mal zu nehmen und nicht Text mal. In der Programmiersprache sollte die Logik `nehme x mal von dem Text, der jetzt kommt` angewendet werden.
 
 --------------------------------------------------------------------------------
 SF-154  Text mal 0, leerer Text oder Gleitkommazahl
@@ -2370,10 +2373,10 @@ Sonderfall:   Mit `0` oder `""` entsteht `""`; eine Gleitkommazahl wird zur
               geraden Zahl gerundet.
 Siehe auch:   SF-152
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Wenn man im Deutschen sagt `Nimm 0 mal die Medikamente.`, hat man keine Medikamente genommen. Die gleiche Logik sollte auch hier angewandt werden, nur dass null mal den Text nehmen zu einem leeren Text führt. Der Grund für die Rundung hatte ich in SF-109 beantwortet.
 
 --------------------------------------------------------------------------------
 SF-155  Text mal negative Zahl
@@ -2385,10 +2388,10 @@ Sonderfall:   Beim Wiederholen eines Textes sind sie ein Fehler, oder ein
               Wert zum Zeitpunkt der Multiplikation.
 Siehe auch:   SF-152
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Man kann in der Realität nicht negativ viele Medikamente zu sich nehmen, und diese Logik sollte sich auch in der Programmiersprache wiederfinden.
 
 --------------------------------------------------------------------------------
 SF-156  Rechnen mit Texten, wenn das Ziel eine Zahl ist
@@ -2403,10 +2406,10 @@ Anmerkung:    Für `Emma ist "Anna" + 2.` fehlt in der EBNF eine Regel; `+` gibt
               es dort nur nach `heißt` und in Platzhaltern.
 Siehe auch:   SF-105, SF-150
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Eine Berechnung sollte bis auf einer Addition von zwei Texten oder einer multiplikation mit (mindestens) einem Text eine Zahl ergeben. In diesen zwei Fällen sollte das Ergebnis vom Typ Text sein. Die Begründung sind in diesem Abschnitt zu finden. Daraus lässt sich für diese Programmiersprache herleiten, dass ist sich auf den Typ vom Ergebnis heranzieht, wodurch bei `X addiert "Anna" und 3.` `X` eine Zahl ist und bei `Y addiert "Anna" und "3".` `Y` ein Text ist.
 
 --------------------------------------------------------------------------------
 SF-157  Ganzzahl durch Ganzzahl
@@ -2416,10 +2419,11 @@ Normalfall:   Rechnungen mit Ganzzahlen ergeben eine Ganzzahl (wie in C/C++).
 Sonderfall:   Die Division ergibt eine Gleitkommazahl. Beim Speichern in einer
               Ganzzahl wird gerundet, mit Warnung.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Es wird nur beim Speichern in eine Ganzzahl gerundet. Bei der Speicherung in eine Variable, wo diese Zuweisung die erste ist, sollte diese Variable eine Gleitkommazahl sein.
 Begründung:
-
+Wenn man im Deutschen `Was kommt raus, wenn man 5 durch 2 rechnet?` fragt, dann wird erwartet, dass man `2,5` sagt. `2,5` ist eine Gleitkommazahl, wodurch das auch in der Programmiersprache so sein sollte. Bei `4/2` sollte es als `2,0` gespeichert werden.
 
 --------------------------------------------------------------------------------
 SF-158  Division durch 0
@@ -2430,10 +2434,10 @@ Sonderfall:   Steht die 0 beim Kompilieren fest, ist es ein Fehler des
               Kompilers; sonst prüft das Programm vor jeder Division und endet
               mit einem Laufzeitfehler.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Eine Division durch 0 ist mathematisch undefiniert, was durch den Fehler wiedergegeben werden sollte.
 
 --------------------------------------------------------------------------------
 SF-159  `X ist minus A` zieht vom eigenen Wert ab
@@ -2444,10 +2448,10 @@ Sonderfall:   `X ist minus A` vermindert X um A. Den negierten Wert liefert nur
               `X ist das Negative von A`.
 Beispiel:     `X ist 10. X ist minus 3.` ergibt `7`; `X ist -3.` ergibt `-3`.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Wenn man diese Sonderregel raus wirft, fällt auch die Verwirrung weg, ob es jetzt das negative von der Zahl, oder ob es eine Subtraktion sein sollte.
 
 --------------------------------------------------------------------------------
 SF-160  `befördert` bei einem Text
@@ -2457,10 +2461,11 @@ Normalfall:   `befördert … um …` erhöht eine Zahl.
 Sonderfall:   Ist das Ziel ein Text, wird die Zahl angehängt.
 Siehe auch:   SF-161
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Wenn das Ziel ein Text ist, dann sollte der Text in eine Zahl umgewandelt werden, dann um diesen Wert erhöht werden, und dann wieder in eine Zahl umgewandelt werden.
 Begründung:
-
+Es ist unter der Haube eine Addition, und die Regeln für eine Addition wurden in SF-150 festgelegt.
 
 --------------------------------------------------------------------------------
 SF-161  `verliert` bei Texten, Listen und Strukturen
@@ -2471,10 +2476,11 @@ Sonderfall:   Bei Texten, Buchstaben, Textlisten und reinen Textstrukturen ist
               es ein Fehler. Bei Zahlenlisten werden alle Elemente vermindert,
               bei Strukturen alle Zahlfelder, falls kein Feld genannt ist.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+gleich wie SF-160.
 Begründung:
-
+Es ist die gleiche Begründung wie bei SF-160, nur mit einer Subtraktion und die Regeln dafür in SF-151 festgelegt wurden.
 
 
 ################################################################################
@@ -2492,10 +2498,11 @@ Anmerkung:    Für `größer`, `höher`, `weiter`, `stärker` usw. mit Texten gi
               keine ausdrückliche Regel.
 Siehe auch:   SF-163
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+`größer` und `kleiner` sollte auch für Texte gelten, und dabei sollte der Wert der UTF-8-Summe werwendet werden. Die restlichen Vergleichswörter sollten nicht für Texte gelten.
 Begründung:
-
+`länger`/`kürzer` wird in SF-163 begründet und bei `größer`/`kleiner` sollte die UTF-8-Summe verglichen werden, da die Idee ist, der Person wie in SF-108 zu zeigen, dass Texte und Buchstaben beim Computer als Zahlen gespeichert werden.
 
 --------------------------------------------------------------------------------
 SF-163  `länger` und `kürzer` vergleichen die Textlänge
@@ -2506,10 +2513,11 @@ Sonderfall:   Bei Texten wird die Länge verglichen; der leere Text zählt dabei
               als 1.
 Siehe auch:   SF-066
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Die Länge von einem leeren Text sollte durch den Grund, der in SF-066 beschrieben ist, die Länge 0 besitzen.
 Begründung:
-
+Wenn man im Deutschen sagt `Dieser Text ist länger als ein andererer Text`, bezieht man sich in der Regel auf die Länge der Texte, und nicht auf deren Inhalt.
 
 --------------------------------------------------------------------------------
 SF-164  Fehlender Vergleichspartner
@@ -2520,10 +2528,10 @@ Sonderfall:   Fehlt die zweite, gilt die der vorhergehenden Bedingung derselben
               Wenn-Anweisung.
 Beispiel:     `…, falls Anna kleiner ist.`
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Im Deutschen hatte es sich so entwickelt, dass sich in dem Fall sich auf die vorherige Bedingung Wenn-Anweisung bezieht. Das gleiche sollte sich auch in dieser Programmiersprache niederschlagen. 
 
 --------------------------------------------------------------------------------
 SF-165  Gleichheit ohne das Wort `gleich`
@@ -2533,10 +2541,10 @@ Normalfall:   Ein Vergleich enthält ein Vergleichswort.
 Sonderfall:   `Wenn Anna 52 ist` prüft auf Gleichheit, obwohl `ist` sonst
               zuweist.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Hier spielt die Reihenfolge eine wichtige Rolle. Wenn `ist` vor dem Wert steht, dann ist es eine Zuweisung, sonst ein Vergleich. Das sollte in dieser Programmiersprache auch vorkommen, da ich es in einem Deutschen Text auch so verwenden würde.
 
 --------------------------------------------------------------------------------
 SF-166  `sonst` nur mit `falls`
@@ -2546,10 +2554,10 @@ Normalfall:   `sonst` fängt alle übrigen Fälle ab.
 Sonderfall:   Es braucht immer eine nachgestellte Bedingung; ein reines `sonst`
               gibt es nicht.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Man verwendet auch im Deutschen `sonst` für alle anderen Fälle.
 
 --------------------------------------------------------------------------------
 SF-167  Nachgestellte Bedingung mit `dies`
@@ -2560,10 +2568,11 @@ Sonderfall:   Bei Ausgaben darf sie hinten stehen; `dies` meint den Wert des
               Subjekts. Ein folgendes `solange, bis …` ist eine Schleife um die
               bedingte Ausgabe.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+`dies` sollte nicht mehr auf das Subjekt zeigen, sonst sollte es gleich bleiben.
 Begründung:
-
+Wenn `dies` nicht mehr auf das Subjekt zeigt, macht es grammatikalisch und semantisch mehr Sinn.
 
 
 ################################################################################
@@ -2578,10 +2587,10 @@ Normalfall:   `solange` steht für eine while-Schleife.
 Sonderfall:   Steht es nach dem Schleifenkörper, ist es eine do-while-Schleife,
               die mindestens einmal läuft.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Wenn man eine Abfrage umsetzen will, die in einem gewissen Bereich sein sollte, dann will man eine do-while Schleife verwenden, da diese Abfrage mindestens einmal laufen sollte. Um eine do-while Schleife von einer gewöhnlichen schleife zu unterscheiden, sollte es anhand der Positionierung von `solange` unterschieden werden.
 
 --------------------------------------------------------------------------------
 SF-169  `bis` zählt automatisch hoch
@@ -2594,10 +2603,11 @@ Anmerkung:    Ist X anfangs größer als N, endet die Schleife sofort bzw. nach
               einem Durchlauf; abwärts gezählt wird nicht.
 Siehe auch:   SF-170, SF-172
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Wenn `X` schon größer als `N` ist, dann sollte die Schleife gar nicht begonnen werden, wenn es eine gewöhnliche while Schleife ist. Wenn es eine do-while Schleife ist, dann sollte es mindestens einmal durchlaufen.
 Begründung:
-
+Wenn ich im Deutschen sage, `Ich muss bis zum Pensionsalter arbeiten.` wird mein Alter jährlich automatisch um 1 erhöht, und ich muss das machen, was im übertragenen Sinn im Schleifenkörper steht. Diese Logik sollte auch in dieser Programmiersprache übernommen werden.
 
 --------------------------------------------------------------------------------
 SF-170  `als` ändert die Schleifenvariable automatisch
@@ -2610,10 +2620,10 @@ Sonderfall:   Bei `größer als` wird die Variable je Durchlauf um 1 verringert,
 Beispiel:     In Beispiel 45 verliert `Anna` je Durchlauf 2 und zusätzlich 1.
 Siehe auch:   SF-169, SF-171
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Die Begründung mit der Veränderung ist in SF-169, und ich finde eine Überprüfung ob sich diese Variable im Schleifenkörper schon einmal verändert wird, in diesem Fall überflüssig, da das Verhalten beim Schlüsselwort `als` immer gleich sein sollte.
 
 --------------------------------------------------------------------------------
 SF-171  Ohne `als` keine automatische Schrittweite
@@ -2625,10 +2635,10 @@ Sonderfall:   In Schleifen entscheidet das `als`: `solange, Flurina kleiner 6
               mit Warnung.
 Siehe auch:   SF-170
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Es kann sein, dass jemand ein Spiel in dieser Programmiersprache entwickeln will, und da ist eine Endlosschleife hilfreich. Diese sollte mit dem fehlenden `als` signalisiert werden.
 
 --------------------------------------------------------------------------------
 SF-172  Schrittweite bei `continue` und `break`
@@ -2639,10 +2649,10 @@ Normalfall:   Die Schrittweite steht am Ende des Durchlaufs und entfällt, wenn
 Sonderfall:   Bei `continue` wird sie trotzdem ausgeführt, bei `break` nicht.
 Siehe auch:   SF-169, SF-170
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Bei `continue` muss die Variable, die dafür eingesetzt wird um die Schleife irgendtwann zu verlassen, automatisch verändert werden, wenn diese nicht manuell geändert wird, und bei `break` nicht.
 
 --------------------------------------------------------------------------------
 SF-173  `übersprungen` und `abgebrochen` bedeuten beides
@@ -2652,10 +2662,10 @@ Normalfall:   Ein Verb hat eine feste Bedeutung.
 Sonderfall:   Beide Wörter stehen sowohl für `continue` als auch für `break`.
               Entscheidend ist nur `Schleifendurchgang` oder `Schleife`.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Wenn einfach nur `übersprungen` oder `abgebrochen` da stehen würde, weiß man nicht automatisch, ob nur der Schleifendurchgang oder die ganze Schleife übersprungen oder abgebrochen werden sollte.
 
 
 ################################################################################
@@ -2669,10 +2679,10 @@ Bezug:        REQ-SYN-18
 Normalfall:   Eine Ausgabe nennt ein Wertnomen oder einen Text.
 Sonderfall:   Fehlt beides, wird der Wert von X ausgegeben.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Auch wenn `X sagt.` grammatikalisch richtig wäre, macht es wenig Sinn, da in einem regulären Deutschen Text nicht ersichtlich ist, was `X` sagt.
 
 --------------------------------------------------------------------------------
 SF-175  Großes ß bei der Ausgabe in Großbuchstaben
@@ -2681,10 +2691,10 @@ Bezug:        REQ-SYN-04
 Normalfall:   Üblich ist die Umwandlung von `ß` in `SS`.
 Sonderfall:   Hier wird `ß` zu `ẞ`.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+2017 wurde genau für diesen Fall dass `ẞ` eingeführt, so dass es einen Großbuchstaben für `ß` gibt, auch wenn es anders noch üblich ist.
 
 --------------------------------------------------------------------------------
 SF-176  Eingabeaufforderung ohne Zeilenumbruch
@@ -2693,10 +2703,11 @@ Bezug:        REQ-SYN-18
 Normalfall:   Jede Ausgabe endet mit einem Zeilenumbruch.
 Sonderfall:   Bei `fragt nach …: "…"` entfällt er.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Jede Ausgabe sollte mit einem Punkt enden, und nicht mit einem Zeilenumbruch. Das bedeutet, dass mehrere Ausgaben in einer Zeile stehen könnten, auch wenn es so unlesbar werden kann.
 Begründung:
-
+Jede Anweisung sollte gleich beendet werden, und das sollte der Punkt sein.
 
 --------------------------------------------------------------------------------
 SF-177  Mehrzeilige Eingabe
@@ -2707,10 +2718,10 @@ Sonderfall:   Nur die erste Zeile zählt, der Rest wird verworfen.
 Anmerkung:    Bei einer Umleitung (`programm < daten.txt`) könnten dadurch auch
               die Zeilen für spätere Eingaben verloren gehen.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Es kann vorkommen, dass die Daten, die in die kopiert werden, oder in das Programm gepiped werden, in der falschen Reihenfolge vorgelegt wurden, und somit das Programm nicht das macht, was man will. Ein Zeile für Zeile hineinkopieren sollte, zumindest in der Theorie, eine manuelle Überprüfung von der Person, die das Programm benutzt, durchgeführt werden.
 
 --------------------------------------------------------------------------------
 SF-178  Leere Eingabe und Dateiende
@@ -2720,10 +2731,11 @@ Normalfall:   Eine leere Eingabe ist keine gültige Zahl und würde umgewandelt.
 Sonderfall:   Sie ergibt den Standardwert `0`, `0,0` oder `""`, ohne Hinweis.
               Das Dateiende (EOF) wird genauso behandelt.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Beim Dateiende sollte es einen Hinweis geben, dass die Datei leer ist.
 Begründung:
-
+Wenn ich eine Wohnung vermiete, und ich keine Einnahmen (auf das Programm übertragen, Eingaben), hab ich 0 GE von der Vermietung. Das gleiche Prinzip sollte für Texte gelten.
 
 --------------------------------------------------------------------------------
 SF-179  Typ einer Eingabe als erste Zuweisung
@@ -2734,10 +2746,11 @@ Sonderfall:   Es wird nachgesehen, welcher Typ der Variable später zugewiesen
               wird. Ist das nicht möglich, gilt `double` bei einer Zahl und
               `str` bei einem Wert.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Es sollte nicht geschaut werden was `später zugewiesen` wird, sondern was als erstes zugewiesen. Falls das nicht eindeutig ist, sollte die nächste Zuweisung sich angeschaut werden, falls diese auch nicht eindeutig ist, dann die nächste, bis zur letzten Zuweisung. Wenn auch diese nicht eindeutig ist, sollte erst dann der Defaultwert für Zahlen `double` und für den Wert `str`. Wenn nicht zwischen `Wert` und `Zahl` aufgelöst werden kann, sollte der Defaulttyp `string` sein.
 Begründung:
-
+Ein `double` kann Ganzzahlen und Gleitkommazahlen speichern, und ein `String` kann diese zumindest darstellen.
 
 --------------------------------------------------------------------------------
 SF-180  Text bei einer Zahlenabfrage
@@ -2748,10 +2761,10 @@ Sonderfall:   Sie wird zur UTF-8-Byte-Summe, mit einem `[HINWEIS]:` des
               laufenden Programms auf stdout.
 Siehe auch:   SF-108
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Da ein Basistyp (`int`, `double`, `string`) in jeden anderen Basistyp umgewandelt werden kann, wäre es unintuitiv, wenn eine Eingabe des falschen Typs ein Fehler wäre. Das gleiche gilt bei Eingaben von mehreren Zeilen, wo nur die erste ausgewertet wird, oder von nicht deutsche UTF-8 Zeichen, die in Texten und Text Variablen stehen dürfen, also auch wenn diese per Eingabe in diese geschrieben werden.
 
 --------------------------------------------------------------------------------
 SF-181  Klammern in einer Eingabe
@@ -2761,10 +2774,10 @@ Normalfall:   `<Paul>` in einem Text ist ein Platzhalter.
 Sonderfall:   In Eingaben bleibt es gewöhnlicher Text. Platzhalter werden nur
               einmal und nur im Quelltext ausgewertet.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Der Platzhalter gilt in einem Text für den Wert der Variable. Wenn eine Person in das Programm jedoch `<Paul>` eingibt, kann es sein, dass diesen Variablennamen im Quellcode existiert, oder eben nicht. Selbst wenn es diese Variable im Quellcode existieren sollte, steht dieser Name durch das compelieren nicht mehr im Klartext im Programm, sondern ein Maschinencode, der sagt, wie diese Variable zu verwenden ist. Darum bleibt die Eingabe `<Paul>` von der Person, die das Programm verwendet, ein einfacher Text.
 
 --------------------------------------------------------------------------------
 SF-182  Unbekannter Name in einem Platzhalter
@@ -2775,10 +2788,10 @@ Sonderfall:   Steht in einfachen Klammern ein unbekannter Name, ist das ein
               Fehler beim Kompilieren.
 Siehe auch:   SF-065
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+In diesem Fall sollte immerhin auf eine Variable zugegriffen werden, die nicht existiert, und da der Wert dieser nicht existierenden Variable unbekannt ist, sollte lieber mit einem Fehler abgebrochen werden, als auf undefiniertes Verhalten einzugehen.
 
 --------------------------------------------------------------------------------
 SF-183  Automatische Ersetzung einer Zahl in der Antwort
@@ -2793,10 +2806,10 @@ Anmerkung:    Laut Spezifikation ändert sie die Ausgabe nie. Sichtbar ist nur
               die Warnung aus dem nächsten Punkt.
 Siehe auch:   SF-184
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Wenn man eine Zahl hardcodiert in einen Text schreibt, dann ist diese Zahl als gewöhnlicher Text zu verarbeiten. Wenn man das Ergebnis einer Rechnung in einem Text haben will, dann muss man diese Rechnung in spitze Klammern schreiben. Es würde sonst zu einem Raten kommen, welche Zahl jetzt welches Ergebnis sein sollte, wenn dort mehrere Rechnungen und/oder Zahlen stehen würden.
 
 --------------------------------------------------------------------------------
 SF-184  Warnung bei falscher Antwort
@@ -2808,10 +2821,10 @@ Sonderfall:   Passt keine Zahl der Antwort zur erfragten Rechnung, gibt es eine
               verglichen.
 Siehe auch:   SF-183
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Es ist die gleiche Logik wie oben.
 
 --------------------------------------------------------------------------------
 SF-185  `rechnet es aus` überschreibt den Gefragten
@@ -2823,10 +2836,10 @@ Sonderfall:   Das Ergebnis der erfragten Rechnung wird im Gefragten gespeichert;
 Beispiel:     Nach Beispiel 13 ist `Flurina` nicht mehr `20`, sondern `5`.
 Siehe auch:   SF-186
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Es macht wenig logischen Sinn, wenn eine Antwort den Wert einer Variable verändert, wenn keine explizite Zuweisung geschieht. Im Beispiel 13 ist Flurina 5 und nicht mehr 20, da `Flurina rechnet es aus/berechnet es/etc und merkt sich das Ergebnis` (ich hab `und merkt sich das Ergebnis` da hinzugefügt, damit es auch eine explizite Zuweisung ist) steht.
 
 --------------------------------------------------------------------------------
 SF-186  Frage mit Fragewörtern mehrerer Operationen
@@ -2838,10 +2851,11 @@ Sonderfall:   Bei mehreren gilt: zuerst die Rechnung im Platzhalter, dann
               genannte.
 Siehe auch:   SF-187
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Es sollte auch unabhängig von Fragen in dieser Reihenfolge ablaufen. 
 Begründung:
-
+Diese Reihenfolge ist die Punkt vor Strich Regel, damit es auch mit dem mathematischem Ergebnis übereinstimmt.
 
 --------------------------------------------------------------------------------
 SF-187  Vergleichswörter als Fragewörter
@@ -2853,10 +2867,10 @@ Sonderfall:   Wörter wie `älter` werden ignoriert, wenn ein anderes Fragewort
               werden nie ignoriert.
 Siehe auch:   SF-186
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Es sollte beim Programmieren zu keinem Raten kommen, welches Fragewort jetzt gilt und welches nicht.
 
 
 ################################################################################
@@ -2871,10 +2885,10 @@ Normalfall:   Eine fehlende Datei ist ein Laufzeitfehler (so beim Lesen).
 Sonderfall:   Beim Schreiben werden die Datei und alle fehlenden Verzeichnisse
               angelegt. Ein Fehler ist es erst, wenn das nicht gelingt.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Unter Linux und in anderen Programmiersprachen ist man gewohnt, dass eine Datei angelegt wird, wenn man in diese schreiben will, diese aber noch nicht existiert.
 
 --------------------------------------------------------------------------------
 SF-189  Relative Pfade ab dem Ordner des Programms
@@ -2885,10 +2899,10 @@ Sonderfall:   Sie gelten ab dem Ordner, in dem das erzeugte Programm liegt.
 Anmerkung:    Widerspruch in der Spezifikation: REQ-LEX-05 nennt noch das
               Arbeitsverzeichnis. REQ-SYN-06 beruht auf den genannten Antworten.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Relative Pfade im Quellcode sollten von dem Ordner ausgehen, in denen das compilierte Programm liegt, relative Pfade, die dem Compiler übergeben werden, sollten vom Arbeitsverzeichnis aus gehen. Für den Pfad für das Programm, das compiliert werden sollte, sollte das Arbeitsverzeichnis gelten.
 
 --------------------------------------------------------------------------------
 SF-190  Eigener Exit-Code für Dateifehler
@@ -2898,10 +2912,10 @@ Normalfall:   Laufzeitfehler enden mit dem Exit-Code 8.
 Sonderfall:   Dateifehler zur Laufzeit enden mit 3, demselben Code wie
               Dateifehler des Kompilers.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Falls jemand `echo $?` nach einem Absturz von dem Programm ausführt, welches mit dieser Programmiersprache programmiert wurde, um zu sehen, warum es abgestürtzt ist, um den Fehler einzugrenzen, und da nur der Exit-Code 8 aufscheint, ist die Eingrenzung schwerer, als wenn der Exit-Code 3 bei einem Dateifehler aufscheint, da man bei diesem Exit-Code den Fehler zumindest auf ein paar Zeilen einschränken kann.
 
 
 ################################################################################
@@ -2917,10 +2931,10 @@ Sonderfall:   Beide Grenzen sind ausgeschlossen.
 Beispiel:     `zwischen 5 und 100` ergibt 6 bis 99.
 Siehe auch:   SF-192, SF-193
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Weder 5 noch 100 liegen zwischen 5 und 100, sondern sind die Grenzen, zwischen denen die Zufallszahl liegen sollte.
 
 --------------------------------------------------------------------------------
 SF-192  Gleitkommazahlen halten 0,1 Abstand
@@ -2933,10 +2947,11 @@ Sonderfall:   Der Bereich beginnt 0,1 über der unteren und endet 0,1 unter der
               auch.
 Siehe auch:   SF-191, SF-194, SF-195
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Der Abstand zur Grenze sollte 10^{-70} sein.
 Begründung:
-
+Der Grundgedanke ist der gleiche wie bei SF-191, jedoch sollte der Abstand bei 10^{-70} liegen, da diese Programmiersprache Gleitkommazahlen mit einer Präzision von 70 signifikanten Stellen für Auswertunten verwendet werden.
 
 --------------------------------------------------------------------------------
 SF-193  Leerer oder einelementiger Bereich
@@ -2948,10 +2963,10 @@ Sonderfall:   Ist keine Zahl möglich, ist das ein Fehler beim Kompilieren. Ist
 Beispiel:     `zwischen 5 und 7` wird zu `6`.
 Siehe auch:   SF-191
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Wenn keine Zahl in einem festgelegten Bereich liegt, weil zum Beispiel die Untergrenze auf 55 gesetzt wurde, und die Obergrenze auf 2, dann kann während der Laufzeit keine Zufallszahl in diesem Bereich gewählt werden, und das ist während der Compilezeit schon deterministisch prüfbar, genauso wie `zwischen 5 und 7` während der Compilezeit schon determinisistisch ableitbar ist, dass da nur `6` in diesem Bereich liegt.
 
 --------------------------------------------------------------------------------
 SF-194  Bruchteil unter der Untergrenze
@@ -2963,10 +2978,10 @@ Sonderfall:   Liegt die Summe unter der Grenze, wird der Bruchteil angepasst:
 Beispiel:     `5` und `0,08` ergeben bei der Untergrenze `5,1` die Zahl `5,108`.
 Siehe auch:   SF-195
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Dadurch sollte die Zufallszahl in den meisten Fällen in den Grenzen liegen.
 
 --------------------------------------------------------------------------------
 SF-195  Bruchteil über der Obergrenze
@@ -2982,10 +2997,10 @@ Anmerkung:    Die Formel mit dem Bruchteil der Untergrenze bringt die Summe
               wird sie sogar größer.
 Siehe auch:   SF-194
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Es sollte durch das neu auswählen der Ganzzahl unter die Obergrenze und über die Untergrenze gebracht werden.
 
 --------------------------------------------------------------------------------
 SF-196  Geschlossener Zyklus in der Master-Tabelle
@@ -2995,10 +3010,10 @@ Normalfall:   Der Kompiler folgt den Sprung-Indizes bis alle besucht sind.
 Sonderfall:   Endet ein Zyklus vorher, wird mit dem aktuellen Index als Seed ein
               neuer, noch nicht besuchter Startindex gesucht.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Ich hab die Zyklen hinausgeworfen, die nicht es verhindern, dass man zu anderen Zahlen kommt. Jetzt existiert nur noch ein großer Zyklus über alle Zahlen.
 
 --------------------------------------------------------------------------------
 SF-197  Startindex zur Laufzeit und Umlauf des Zählers
@@ -3009,10 +3024,10 @@ Sonderfall:   Nur der erste Index kommt aus der Systemzeit; danach wird um 1
               weitergezählt und nach 250 000 bei 0 begonnen. Ein fester Seed ist
               nicht möglich, auch nicht für Tests.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Der Zufallsgenerator sollte dadurch zumindest etwas nachvollziehbarer sein und eine einigermaßen zufällige Komponente (Der Zeitpunkt wann dieses Programm aufgerufen wird) drinnen haben.
 
 
 ################################################################################
@@ -3029,10 +3044,10 @@ Anmerkung:    Die Texte in REQ-FILE-04 und REQ-FILE-07 (`[FEHLER]: Die Datei
               <Dateiname> …`) haben den Dateinamen im Satz und weichen damit vom
               Format `[FEHLER]: <Datei>: <Text>` ab.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Es kann zu Fehlern kommen, die in keiner spezifischen Zeile oder Spalte stehen (wie zum Beispiel ein leeres Hauptprogramm). Da sollte der Fehler auf die ganze Datei zeigen und somit sollte der Hinweis auf Zeile und Spalte wegfallen. REQ-FILE-04 und REQ-FILE-07 müssen daraufhin angepasst werden.
 
 --------------------------------------------------------------------------------
 SF-199  Laufzeitmeldungen haben ein eigenes Format
@@ -3042,10 +3057,10 @@ Normalfall:   Das Meldungsformat nennt Datei, Zeile und Spalte.
 Sonderfall:   `[LAUFZEITFEHLER]:` und der `[HINWEIS]:` bei Eingaben enthalten
               nur den Text.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Da bei einem ausführbaren Programm es praktisch unmöglich wird, den aufgetretenen Fehler auf eine spezielle Spalte in einer Zeile in der ursprüngliche Quelldatei zurückzuhren, da ich dieser Sprache, vorerst keine Debuginformationen einbauen will, und es aus jetzigem Stand nicht geplant sind, sollten die Informationen über Datei, Zeile und Spalte bei einem Laufzeitfehler und einem Hinweis entfallen.
 
 --------------------------------------------------------------------------------
 SF-200  Warnungen auf stdout
@@ -3055,10 +3070,11 @@ Normalfall:   Üblich ist, dass alle Meldungen auf stderr erscheinen.
 Sonderfall:   Nur Fehler gehen auf stderr; Warnungen und Hinweise gehen auf
               stdout.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
+Warnungen sollten auch auf stderr erscheinen, und Hinweise sollten weiterhin auf stdout ausgegeben werden.
 Begründung:
-
+Ich verwende die Logik bei Hinweisen von der Hilfeanzeige bei Terminalbasierten Programme. Diese werden auch nicht auf stderr geschrieben, sondern auf stdout, und ich in dieser Programmiersprache sollten Hinweise eine Hilfe für das Verständis sein, um zu sehen was passiert. Dadurch fällt es in meinen Augen in die gleiche Kategorie.
 
 --------------------------------------------------------------------------------
 SF-201  Fehler aus mehreren Familien
@@ -3067,10 +3083,10 @@ Bezug:        NFR-04 (FF-049, FF-076)
 Normalfall:   Der Exit-Code entspricht der Fehlerfamilie.
 Sonderfall:   Stammen die Fehler aus mehreren Familien, ist er 1.
 
-Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
-
+Wenn aus mehreren Fehler Familien Fehler auftreten, und man sich nur einen Fehlercode aus einer Fehlerfamilie nimmt dann kann es dazu führen, dass man bei der Ausgabe von `echo $?` glaubt, dass man nur Fehler aus dieser einen Fehlerfamilie hat, und nicht aus den anderen Fehlerfamilien. mit dem Fehlercode 1 gibt man zumindest die Information, dass in unterschiedlichen Fehlerfamilien es zu Fehlern gekommen ist.
 
 ================================================================================
  Ende der Sonderfälle – 201 Einträge
