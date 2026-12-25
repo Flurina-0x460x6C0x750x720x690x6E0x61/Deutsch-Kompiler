@@ -1518,14 +1518,14 @@ int main() {
 ```text
 Flurina ist 20.
 Gelgia ist 25.
-Gelgia fragt Flurina: "Wie viel äter/schwerer/etc bin ich als du?".
+Gelgia fragt Flurina: "Wie viel älter/schwerer/etc bin ich als du?".
 Flurina antwortet: "Du bist um 5 Jahre/kilo/etc als du.".
 ```
 
 ```python
 Flurina: int = 20
 Gelgia: int = 25
-print(f"Wie viel äter/schwerer/etc bin ich als du?")
+print(f"Wie viel älter/schwerer/etc bin ich als du?")
 print(f"Du bist um 5 Jahre/kilo/etc als du.")
 ```
 
@@ -1535,7 +1535,7 @@ print(f"Du bist um 5 Jahre/kilo/etc als du.")
 int main() {
     int Flurina = 20;
     int Gelgia = 25;
-    std::cout << "Wie viel äter/schwerer/etc bin ich als du?" << std::endl;
+    std::cout << "Wie viel älter/schwerer/etc bin ich als du?" << std::endl;
     std::cout << "Du bist um 5 Jahre/kilo/etc als du." << std::endl;
     return 0;
 }
@@ -1547,14 +1547,14 @@ int main() {
 ```text
 Flurina ist 20.
 Gelgia ist 25.
-Gelgia fragt Flurina: "Wie viel äter/schwerer/etc bin ich als du?".
+Gelgia fragt Flurina: "Wie viel älter/schwerer/etc bin ich als du?".
 Flurina rechnet es aus/berechnet es/etc und merkt sich das Ergebnis, und antwortet: "Du bist um <Flurina> Jahre/kilo/etc als du.".
 ```
 
 ```python
 Flurina: int = 20
 Gelgia: int = 25
-print(f"Wie viel äter/schwerer/etc bin ich als du?")
+print(f"Wie viel älter/schwerer/etc bin ich als du?")
 Flurina = Gelgia - Flurina
 print(f"Du bist um {Flurina} Jahre/kilo/etc als du.")
 ```
@@ -1565,7 +1565,7 @@ print(f"Du bist um {Flurina} Jahre/kilo/etc als du.")
 int main() {
     int Flurina = 20;
     int Gelgia = 25;
-    std::cout << "Wie viel äter/schwerer/etc bin ich als du?" << std::endl;
+    std::cout << "Wie viel älter/schwerer/etc bin ich als du?" << std::endl;
     Flurina = Gelgia - Flurina;
     std::cout << "Du bist um " << Flurina << " Jahre/kilo/etc als du." << std::endl;
     return 0;
@@ -1578,7 +1578,7 @@ int main() {
 ```text
 Flurina ist 20.
 Gelgia ist 25.
-Gelgia fragt Flurina: "Um welchen Faktor bin ich äter/schwerer/etc als du?".
+Gelgia fragt Flurina: "Um welchen Faktor bin ich älter/schwerer/etc als du?".
 
 Flurina antwortet: "Du bist um den Faktor <Gelgia durch Flurina> älter/schwerer/etc als ich.".
 ```
@@ -1588,7 +1588,7 @@ import sys
 
 Flurina: int = 20
 Gelgia: int = 25
-print(f"Um welchen Faktor bin ich äter/schwerer/etc als du?")
+print(f"Um welchen Faktor bin ich älter/schwerer/etc als du?")
 
 if Flurina != 0:
     print(f"Du bist um den Faktor {str(Gelgia / Flurina).replace('.', ',')} älter/schwerer/etc als ich.")
@@ -2762,7 +2762,7 @@ int main() {
     return 0;
 }
 ```
-Python wurde hier nicht als Äquivalent angegeben, da einde do-while Schleife in Python etwas unübersichtlich ist.
+Python wurde hier nicht als Äquivalent angegeben, da eine do-while Schleife in Python etwas unübersichtlich ist.
 
 ### Beispiel 46
 > Ein leerer Block, z. B. eine leerere Funktionsdefinition wie hier, sollten zu einer Warnung führen, da es vorkommen kann, dass man diesen Block erst später ausarbeitet.

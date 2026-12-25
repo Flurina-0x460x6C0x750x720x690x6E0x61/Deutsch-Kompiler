@@ -7515,3 +7515,698 @@ Es sollte die Option (a) sein.
 ================================================================================
  Ende der Follow-up-Fragen (Iteration 15) – Stand Iteration 16: geklärt
 ================================================================================
+
+
+################################################################################
+#  FOLLOW-UP-FRAGEN (Iteration 17 – Abklärungen zu den Sonderfällen)
+################################################################################
+
+Diese Fragen ergeben sich aus dem Einarbeiten der entschiedenen Sonderfälle
+(Sonderfälle.txt, SF-001 bis SF-201) in Spezifikationen.md und Synonyme.md. Sie
+betreffen Entscheidungen, bei denen Kreuz und Begründung nicht zusammenpassen,
+Stellen, an denen eine Entscheidung ausgelegt werden musste, Fälle, die nach den
+Entscheidungen noch nicht geregelt sind, und fehlende Meldungstexte.
+Eingearbeitet ist jeweils die bei der Frage genannte Lesart. Die betroffenen
+Stellen sind in Spezifikationen.md und Synonyme.md nicht markiert, weil diese
+Dateien keine Verweise auf Fragen.txt und Sonderfälle.txt mehr enthalten; der
+Bezug jeder Frage nennt den Sonderfall und die Regel.
+
+Gliederung:
+  FF-145 bis FF-146   Entscheidung und Begründung
+  FF-147 bis FF-154   Auslegungen
+  FF-155 bis FF-173   Noch nicht geregelt
+  FF-174 bis FF-175   Meldungstexte
+  FF-176              Bestand
+
+Aufbau jeder Frage: Bezug, Problem, Frage(n), Optionen (falls hilfreich).
+
+--------------------------------------------------------------------------------
+FF-145  Punkt nach einer mehrzeiligen Anmerkung
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-058; REQ-LEX-07, EBNF `comment`
+Problem:    Bei SF-058 ist „drinnen lassen“ angekreuzt (der Punkt nach dem
+            schließenden Anführungszeichen wird ignoriert); nach der Begründung
+            zeigt der Punkt, wo die Anmerkung aufhört. Eingearbeitet ist: Nach
+            dem schließenden Anführungszeichen einer mehrzeiligen Anmerkung
+            steht ein Punkt, er ist Pflicht.
+Frage(n):   Ist der Punkt nach einer mehrzeiligen Anmerkung Pflicht?
+Optionen:   (a) Ja, der Punkt ist Pflicht (so eingearbeitet).
+            (b) Der Punkt ist freiwillig; steht er da, wird er ignoriert.
+Antwort:
+Option (a).
+
+--------------------------------------------------------------------------------
+FF-146  Ausgeschriebene Währungsnamen
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-111; REQ-SYN-02, REQ-LEX-01, Synonyme.md Abschnitt 10
+Problem:    Bei SF-111 ist „rauswerfen“ angekreuzt. Die Begründung („der
+            ausgeschriebene Name von Währungen sollte nicht gelten“) beschreibt
+            die Regel, die schon in der Spezifikation steht: `Euro` ist keine
+            Währungsangabe, sondern ein gewöhnlicher Bezeichner. Geändert wurde
+            deshalb nichts.
+Frage(n):   Was soll für ausgeschriebene Währungsnamen wie `Euro` gelten?
+Optionen:   (a) Sie sind gewöhnliche Bezeichner (jetziger Stand).
+            (b) Sie sind als Bezeichner verboten.
+            (c) Sie sind eine Währungsangabe wie `€`.
+Antwort:
+Option (a).
+
+--------------------------------------------------------------------------------
+FF-147  Pfade ohne Anführungszeichen
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-060; REQ-LEX-05, EBNF `file_ref`, Abschnitt 3.3, REQ-MOD-05
+Problem:    Die Entscheidung streicht die Ausnahme für Pfade am Satzanfang, die
+            Begründung spricht von „vereinheitlichen“. Eingearbeitet ist: Pfade
+            stehen überall ohne Anführungszeichen, auch nach `liest`;
+            Anführungszeichen am Satzanfang sind immer ein Block.
+Frage(n):   1. Stehen Pfade überall ohne Anführungszeichen? 2. Wie wird ein Pfad
+            mit Leerzeichen geschrieben?
+Optionen:   Zu 2: (a) Leerzeichen in Pfaden sind nicht erlaubt.
+            (b) Ein Leerzeichen wird mit `\` geschrieben.
+            (c) Nur Pfade mit Leerzeichen stehen in Anführungszeichen (dann
+            nicht am Satzanfang).
+Antwort:
+1) Ja
+2) Option (b)
+
+--------------------------------------------------------------------------------
+FF-148  Welche Wörter als Namen verboten sind
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-039, SF-132; REQ-LEX-01, REQ-LEX-01a, REQ-SYN-07
+Problem:    SF-039 ist wörtlich eingearbeitet: Nur Wertnomen sind als
+            Variablen-, Struktur- und Funktionsnamen verboten. Pronomen,
+            Artikel, Schlüsselwörter, Einheiten und Zahlwörter sind es nicht
+            mehr; `Er`, `Der`, `Wenn` oder `Jahre` wären als Namen erlaubt. Nach
+            SF-132 werden auch automatische Parameternamen wie `Er`, `Im`, `Am`
+            vergeben. Am Satzanfang erkennt REQ-LEX-01a großgeschriebene
+            Schlüsselwörter, Artikel und Pronomen aber nicht als Bezeichner.
+Frage(n):   Sollen Pronomen, Artikel und Schlüsselwörter als Namen erlaubt sein?
+            Wenn ja: Wie wird `Er ist 5.` gelesen, wenn es eine Variable `Er`
+            gibt?
+Optionen:   (a) Nur Wertnomen sind verboten; am Satzanfang hat eine vorhandene
+            Variable Vorrang vor dem Pronomen.
+            (b) Wertnomen, Pronomen, Artikel und Schlüsselwörter sind verboten;
+            automatische Parameternamen überspringen sie.
+            (c) Nur Wertnomen sind verboten; am Satzanfang gilt das Wort immer
+            als Pronomen bzw. Schlüsselwort.
+Antwort:
+Option (b)
+
+--------------------------------------------------------------------------------
+FF-149  Typ nach dem Erhöhen eines Strings
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-160, SF-161; REQ-SYN-16
+Problem:    Die Anpassung zu SF-160 endet mit „wieder in eine Zahl umgewandelt“.
+            Eine Variable wechselt ihren Typ aber nie (REQ-SYN-01).
+            Eingearbeitet ist: Der String wird zur Zahl, erhöht bzw. vermindert
+            und wieder zum String (`"Anna"` um 2 erhöht → `"384"`).
+Frage(n):   Bleibt die Variable ein String (`"384"`)?
+Antwort:
+Was ich da gemeint hab, ist, dass eine Umwandlung von String zu int nur bei und während einer Rechnung stattfindet. Wenn diese Rechnung vorbei ist, und dann das Ergebnis wieder in die Variable mit dem Typ String gespeichert werden sollte, dann sollte das Ergebnis vor dem in die Variable speichern wieder in einen string umgewandelt werden, so dass dann wieder ein String in der Variable steht.
+
+--------------------------------------------------------------------------------
+FF-150  String aus Zahlen: Komma und Vorzeichen
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-108; REQ-SYN-02
+Problem:    „String aus Zahlen“ ist als „nur Ziffern“ eingearbeitet (`"22"` →
+            `22`). `"1,25"` und `"-5"` gelten damit als gemischt und werden zur
+            UTF-8-Byte-Summe.
+Frage(n):   Werden `"1,25"`, `"-5"` und `"+5"` als Zahl gelesen oder als
+            Byte-Summe?
+Optionen:   (a) Nur Ziffern ergeben die Zahl (jetziger Stand).
+            (b) Jeder String, der ein gültiges Zahl-Literal ist, ergibt diese
+            Zahl (`"1,25"` → `1,25`, `"-5"` → `-5`).
+Antwort:
+Option (b)
+
+--------------------------------------------------------------------------------
+FF-151  Texte bei Subtraktion und Division
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-150, SF-151, SF-108; REQ-SYN-14, REQ-SYN-02
+Problem:    Bei Subtraktion und Division steht nach SF-151 wörtlich die
+            UTF-8-Byte-Summe, bei der gemischten Addition die allgemeine
+            Umwandlung nach REQ-SYN-02. Damit ergibt `"22"` + 2 den Wert `24`,
+            `"22"` − 2 aber `98`. Außerdem sagt REQ-SYN-02 „Umwandlung immer mit
+            Warnung“, bei Subtraktion und Division steht „ohne Warnung“ und
+            dafür die Warnung `Es wird mit Texten subtrahiert.` bzw. `…
+            dividiert.`
+Frage(n):   1. Was ergibt `"22"` − 2? 2. Welche Warnung erscheint bei
+            Subtraktion und Division mit Texten?
+Optionen:   Zu 1: (a) `20` – überall gilt REQ-SYN-02.
+            (b) `98` – bei Subtraktion und Division immer die Byte-Summe
+            (jetziger Stand).
+            Zu 2: (a) Nur die Warnung „Es wird mit Texten …“ (jetziger Stand).
+            (b) Nur die Umwandlungswarnung aus REQ-SYN-02.
+            (c) Beide.
+Antwort:
+1) Option (a). Jedes gültige Zahl-Literal, welches in einem String gespeichert ist, sollte in eine Zahl umgewandelt werdden, welche den Wert hat, der da steht.
+2) Option (b).
+
+--------------------------------------------------------------------------------
+FF-152  Gesperrte automatische Parameternamen
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-131; REQ-SYN-07
+Problem:    „Kukuks Clan“ ist als Ku-Klux-Klan gelesen; als Beispiele stehen
+            `Ss` und `Kkk`. Die Regel „alle Namen, die mit `Ss` beginnen“ ist
+            gestrichen. Für die Umsetzung braucht es eine feste Liste.
+Frage(n):   Welche Namen werden übersprungen? Bitte die vollständige Liste
+            angeben.
+Antwort:
+Ist in `Blacklist.txt` gespeichert. Diese Namen sollten jedoch nur bei der automatischen Generierung übersprungen werden, aber sollten drinnen gelassen werden, falls die Person, die mit dieser Programmiersprache programmiert, diese Namen von sich aus vergibt.
+
+
+--------------------------------------------------------------------------------
+FF-153  `Zahl` als `double` außerhalb von Arrays
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-121; REQ-SYN-07, REQ-SYN-12, EBNF `type_declaration`, Synonyme.md
+            Abschnitt 4
+Problem:    Nach SF-121 sind Arrays aus `Zahlen` `double` und Arrays aus
+            `Ganzzahlen` `int`. Die Begründung sagt allgemein, `Zahl` solle
+            `double` heißen. Die Parameterart `Zahl`/`Zahlen` und `Anna ist eine
+            Zahl.` ergeben weiterhin `int`.
+Frage(n):   Gilt `Zahl` → `double` auch für Parameterarten und für `ist eine
+            Zahl`?
+Optionen:   (a) Nein, nur bei Arrays (jetziger Stand).
+            (b) Ja, überall; für `int` gibt es dann `Ganzzahl`/`Ganzzahlen`.
+Antwort:
+Wenn der Zuweisungstyp `Zahl` ist, dann sollte auf die erste Zuweisung geschaut werden ob es ein `int` oder `double` sein sollte. Falls dann dieser Zahl/einem Feld, welche eine Zahl sein sollte, ein Text oder Ganzzahl zugewiesen werden sollte, dann sollte es ein `int` sein, sonst ein `double`, also wenn es ein `double` ist, oder nicht deterministisch bestimmt werden kann.
+
+--------------------------------------------------------------------------------
+FF-154  Geänderte Schreibweise der Beispiele 21 bis 25
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-047, SF-054, SF-055, SF-146, SF-147; Abschnitt 6
+Problem:    Wegen SF-047 steht das öffnende `'` jetzt in der Zeile von `merkt
+            sich folgende Schritte:`. Wegen SF-054/055 steht nach dem
+            schließenden `'` der Punkt der Anweisung (`… zurück.'.`). Wegen
+            SF-146/147 haben die Beispiele 23 bis 25 vor der Rückgabe den Satz
+            `Flurina multipliziert diese zwei Zahlen.` bekommen. Abschnitt 3.3
+            schreibt `merkt sich folgende Schritte:'...'.` ohne Leerzeichen nach
+            dem Doppelpunkt, die Beispiele haben eines.
+Frage(n):   1. Passen die drei Änderungen an deinen Beispielen?
+            2. Steht nach  dem Doppelpunkt einer Funktionsdefinition ein
+            Leerzeichen (wie bei Ausgaben nach SF-077)?
+Antwort:
+1) Ja
+2) Ja
+
+--------------------------------------------------------------------------------
+FF-155  Anfangswert von Top-Level-Variablen einer Bibliothek
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-029, SF-030; REQ-MOD-05, REQ-MOD-08, REQ-SYN-08
+Problem:    Nach SF-029 wird Top-Level-Code einer Bibliothek nie ausgeführt.
+            Nach SF-030 werden ihre Top-Level-Variablen exportiert und verhalten
+            sich überall gleich. Steht in der Bibliothek `Anna ist 5.` auf
+            oberster Ebene, ist nicht gesagt, welchen Wert `<Modul>.Anna` in der
+            einbindenden Datei hat.
+Frage(n):   Woher bekommt eine exportierte Top-Level-Variable ihren Wert?
+Optionen:   (a) Zuweisungen von Literalen auf oberster Ebene werden beim
+            Programmstart ausgeführt, alles andere nicht.
+            (b) Der gesamte Top-Level-Code vor dem Marker wird beim
+            Programmstart einmal ausgeführt.
+            (c) Die Variable hat den Standardwert ihres Typs, bis die
+            einbindende Datei ihr etwas zuweist.
+Antwort:
+Option (c), mit dem Unterschied, dass es bis zur ersten Zuweisung, egal wo, diesen Standardwert besitzt.
+
+--------------------------------------------------------------------------------
+FF-156  Zugriff auf eindimensionale Arrays
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-083; REQ-SYN-12, EBNF `array_def`, `field_ref`, `array_write`,
+            `array_read`
+Problem:    `Ein Regal besteht aus 5 Feldern.` legt jetzt ein eindimensionales
+            Array an. Alle Zugriffsphrasen verlangen aber eine Zeile (`im ersten
+            Feld in der ersten Zeile vom …`).
+Frage(n):   Wie wird ein eindimensionales Array gelesen, geschrieben und
+            ausgegeben?
+Optionen:   (a) Dieselben Phrasen ohne die Zeilenangabe (`Im ersten Feld vom
+            Regal wird 2 hineingeschrieben.`, `Das Feld 3 vom Regal ist 5.`).
+            (b) Mit Zeilenangabe; die Zeile ist immer die erste.
+            (c) Beides ist erlaubt.
+Antwort:
+Option (a)
+
+--------------------------------------------------------------------------------
+FF-157  Genitiv-Apostroph und einfaches Anführungszeichen
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-044; REQ-LEX-09, REQ-LEX-03, EBNF `field_access`, `function_def`
+Problem:    Namen auf s, ß, x und z bilden den Genitiv mit Apostroph (`Max'
+            Alter`). Dasselbe Zeichen öffnet und schließt Strings und
+            Funktionskörper. Außerdem gelten `Paul` und `Pauls` jetzt als
+            dieselbe Variable; nicht geregelt ist, was gilt, wenn jemand
+            ausdrücklich eine Variable `Pauls` anlegt.
+Frage(n):   1. Wie unterscheidet der Kompiler den Genitiv-Apostroph vom
+            Anführungszeichen?
+            2. Darf es neben `Paul` eine eigene Variable
+            `Pauls` geben?
+Optionen:   Zu 1: (a) Ein `'` direkt nach einem Namen auf s, ß, x, z, gefolgt
+            von Leerzeichen und einem Feldnamen, ist der Genitiv.
+            (b) Für den Genitiv gilt nur das typografische Zeichen `’`.
+            (c) Kein Apostroph; solche Namen verwenden `von` (`das Alter von
+            Max`).
+            Zu 2: (a) Nein, Fehler beim Anlegen.
+            (b) Ja; dann hat die eigene Variable Vorrang.
+Antwort:
+1) Option (c)
+2) Option (a)
+
+--------------------------------------------------------------------------------
+FF-158  Zeilenumbruch in einem String
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-047; REQ-LEX-02a, REQ-LEX-03
+Problem:    Nach SF-047 steht ein Satz in einer Zeile, „auch nicht in
+            Anführungszeichen“ umgebrochen. Das ist auf Sätze in Blöcken und
+            Funktionskörpern bezogen. REQ-LEX-03 sagt weiterhin „Strings dürfen
+            mehrzeilig sein“. Nicht geregelt ist auch, ob direkt nach dem
+            öffnenden und vor dem schließenden Anführungszeichen eines Blocks
+            ein Zeilenumbruch stehen darf.
+Frage(n):   1. Darf ein String-Literal einen Zeilenumbruch enthalten?
+            2. Darf der erste Satz eines Blocks in einer neuen Zeile beginnen und
+            das schließende Anführungszeichen in einer eigenen Zeile stehen?
+Optionen:   Zu 1: (a) Ja, Strings bleiben mehrzeilig.
+            (b) Nein; ein Zeilenumbruch im Text wird als `\n` geschrieben.
+Antwort:
+1) Es sollte beides gültig sein.
+2) Ja
+
+--------------------------------------------------------------------------------
+FF-159  Abstand 10^-70 bei Zufallszahlen
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-192, SF-194, SF-195; REQ-SEM-03, Beispiel 32
+Problem:    Die effektiven Grenzen sind jetzt `A + 10^-70` und `B - 10^-70`. Bei
+            Grenzen ab 1 braucht `5 + 10^-70` 71 signifikante Stellen;
+            verglichen wird mit 70 Stellen. Die effektive Grenze ist dann nicht
+            von der Grenze selbst zu unterscheiden. Die Regel „oder ist die
+            Obergrenze eine ganze Zahl (z. B. `10,0`)“ stammt vom alten Abstand
+            `0,1`; mit `10^-70` ist die effektive Obergrenze nie ganzzahlig. Für
+            das Beispiel zur Untergrenze wurde der Quelltext `zwischen 5,1 und
+            10,1` gewählt, das Beispiel zur Obergrenze ist neu gerechnet.
+Frage(n):   1. Soll der Abstand fest `10^-70` sein oder von der Größe der Grenze
+            abhängen?
+            2. Bezieht sich „Obergrenze ist eine ganze Zahl“ auf die
+            angegebene Obergrenze?
+            3. Passen die neu gerechneten Beispiele?
+Optionen:   Zu 1: (a) Fest `10^-70` (jetziger Stand).
+            (b) Der kleinste Schritt, der bei 70 signifikanten Stellen von der
+            Grenze unterscheidbar ist.
+Antwort:
+1) Option (a)
+2) Ja
+3) Auch wenn `1,1*10^{-70}` theoretisch exakt darstellbar wären, sollte hier nur `10^{-70}` verwendet werden, da die restliche Programmiersprache bei den Gleitkommazahlen nur `10^{-70}` verwendet.
+
+--------------------------------------------------------------------------------
+FF-160  Überlauf: Zeitpunkt und Exit-Code
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-096, SF-097, SF-098; REQ-SYN-01, REQ-SEM-06, NFR-03
+Problem:    Die vorgegebenen Meldungen für den Überlauf haben das Format
+            `[FEHLER]: <Datei>:<Zeile>:<Spalte>`. Ein Überlauf entsteht aber
+            meist erst zur Laufzeit; Laufzeitfehler haben sonst das Präfix
+            `[LAUFZEITFEHLER]` und keine Zeilennummer. Mit SF-097 ist auch die
+            Aussage zu NaN gestrichen.
+Frage(n):   1. Ist ein Überlauf zur Laufzeit ein `[LAUFZEITFEHLER]` oder ein
+            `[FEHLER]` mit Datei, Zeile und Spalte?
+            2. Welcher Exit-Code gilt?
+            3. Kann NaN entstehen, und was passiert dann?
+Antwort:
+1) Wenn ein Überlauf schon zur Compilezeit deterministisch feststellbar ist, dann sollte es zu einem normalen Fehler kommen, wenn der Überlauf während der Ausführung zustande kommt, dann sollte es zu einem Laufzeitfehler kommen.
+2) Es sollte der Exit-Code 7 kommen, da der Überlauf mit Typen zu tun hat.
+3) Nein kann es nicht.
+
+--------------------------------------------------------------------------------
+FF-161  Variable im Block mit dem Namen einer Top-Level-Variable
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-143, SF-144; REQ-SYN-08
+Problem:    Nach SF-143 ist eine im Block definierte Variable mit dem Namen
+            einer Top-Level-Variable ein Fehler. Nach SF-144 ändert eine
+            Zuweisung an eine sichtbare Top-Level-Variable diese Variable und
+            legt keine neue an. Der Fehler greift damit nur, wenn die
+            Top-Level-Variable im Block nicht sichtbar ist (z. B. erst nach der
+            Funktion definiert) oder die Variable ausdrücklich deklariert wird
+            (`Anna ist eine Zahl.`).
+Frage(n):   Ist das so gemeint? Wie lautet der Fehlertext (auch für den
+            Parameter mit dem Namen einer Top-Level-Variable)?
+Antwort:
+Ja ist es. Der Text sollte sein `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht eine Top-Level-Variable noch einmal zu definieren.`
+
+--------------------------------------------------------------------------------
+FF-162  `verliert dabei` ohne `immer`
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-084; REQ-SYN-16, EBNF `movement_stmt`
+Problem:    Mit `immer` wird in jedem Schleifendurchlauf vermindert, ohne
+            `immer` „nur einmal“.
+Frage(n):   1. Wann wird ohne `immer` vermindert – beim ersten Durchlauf?
+            2. Wird erneut vermindert, wenn die Schleife später noch einmal
+            betreten wird (z. B. in einer äußeren Schleife)?
+            3. Was bedeutet
+            `immer` außerhalb einer Schleife?
+Optionen:   Zu 3: (a) Fehler.
+            (b) Warnung, `immer` wird ignoriert.
+            (c) Erlaubt und ohne Wirkung.
+Antwort:
+1) Ja, beim ersten Schleifendurchlauf.
+2) Ja.
+3) Option (a).
+
+--------------------------------------------------------------------------------
+FF-163  `schenkt`, `vermacht`, `vererbt`: was „gelöscht“ heißt
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-094; REQ-SYN-03, Synonyme.md Abschnitt 5
+Problem:    Nach diesen Verben wird der ursprüngliche Inhalt gelöscht. Die EBNF
+            kennt bisher nur das Übergeben einer neuen Liste, nicht das
+            Verschenken einer bestehenden Variable.
+Frage(n):   1. Was heißt „gelöscht“?
+            2. Gibt es die Form `Emma schenkt Flurina
+            ihre Liste.` für eine bestehende Variable?
+Optionen:   Zu 1: (a) Die Quelle wird geleert (leere Liste bzw. Standardwert)
+            und bleibt bestehen.
+            (b) Die Quellvariable existiert danach nicht mehr; ein Zugriff ist
+            ein Fehler.
+Antwort:
+1) Option (a)
+2) Sofern Emma eine Liste ist, ja, sonst sollte es zu dem Fehler `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Eine Variable, die keine Liste ist, sollte einer anderen Variable als Liste übergeben werden.`, bzw. `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Eine Variable, die keine Liste ist, sollte eine Liste übergeben werden.`
+
+--------------------------------------------------------------------------------
+FF-164  Plural-Subjekte: Rückbezug ohne Treffer
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-071, SF-075; REQ-LEX-10
+Problem:    Für `die zwei`/`beide` geht der Kompiler Satz für Satz zurück, bis
+            er zwei verschiedene Variablen gefunden hat. Nach `sind` folgt bei
+            einer Zahl oder einem String eine Zuweisung an alle Subjekte, sonst
+            eine Liste.
+Frage(n):   1. Was gilt, wenn bis zum Dateianfang (bzw. Blockanfang) keine zwei
+            Variablen gefunden werden?
+            2. Ist `Die zwei sind 5.` eine Zuweisung an beide Variablen?
+Optionen:   Zu 1: (a) Fehler.
+            (b) Warnung, der Satz wird ignoriert.
+Antwort:
+1) Option (a), wobei der Fehler spezifisch auf den Typen zugeschnitten sein sollte, da ein Array sich anders Verhält als eine Struktur. Bei einer Liste sollte der Wert einfach angehängt werden.
+2) Ja
+
+--------------------------------------------------------------------------------
+FF-165  Leere Dateien und Abbruch bei Dateifehlern
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-013, SF-016, SF-017; REQ-FILE-04 bis REQ-FILE-08, NFR-03
+Problem:    Ein leeres Hauptprogramm ist ein Fehler, eine leere, nicht
+            eingebundene Bibliothek eine Warnung. Was „leer“ heißt, ist nicht
+            definiert. Nach SF-013 wird der Fehler „Hauptprogramm fehlt“ wie
+            alle anderen gesammelt; REQ-FILE-04 („brechen vor der Kompilierung
+            ab“) und REQ-FILE-05 („Kompiler bricht sauber ab“) klingen weiter
+            nach sofortigem Abbruch. Für REQ-MOD-03 gilt bei einer nicht
+            eingebundenen Bibliothek ein Hinweis, bei einer leeren eine Warnung,
+            bei einer fehlenden ein Fehler.
+Frage(n):   1. Wann ist eine Datei leer?
+            2. Werden bei einem Dateifehler noch
+            die Fehler der anderen Dateien gesammelt?
+            3. Welcher Exit-Code gilt für ein leeres Hauptprogramm?
+Optionen:   Zu 1: (a) 0 Bytes.
+            (b) Nur Leerraum.
+            (c) Nur Leerraum und Anmerkungen, also keine Anweisung.
+            Zu 2: (a) Ja, alle Dateien werden geprüft, dann wird abgebrochen.
+            (b) Nein, der erste Dateifehler bricht sofort ab.
+Antwort:
+1) Sowohl bei Option (a) als auch bei Option (b), wobei das Hauptprogramm nur dann fehlt, wenn gar keine Prameter übergeben werden, da sonst die erste Datei als Hauptprogramm zählt, und dann sollte es zum Fehler kommen, dass keine Parameter übergeben wurden.
+2) Option (a)
+3) Fehler lCode `3`, da der Fehler ja mit einer Datei zu tun hat, weil ein leeres Hauptprogramm eine leere Datei ist.
+
+--------------------------------------------------------------------------------
+FF-166  `rechnet es aus` ohne `und merkt sich das Ergebnis`
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-183, SF-185, SF-186; REQ-SEM-01, REQ-SYN-14
+Problem:    Die automatische Ersetzung in der Antwort ist gestrichen,
+            gespeichert wird nur mit `und merkt sich das Ergebnis`. `B rechnet
+            es aus, und antwortet: "…"` hat damit keine sichtbare Wirkung mehr.
+            In REQ-SEM-01 steht außerdem noch der Satz, bei mehreren
+            Rechenoperationen werde die gemeinte „per Backtracking ermittelt“.
+            Die neue Regel „Punkt vor Strich“ greift kaum, weil eine Rechnung im
+            Platzhalter nur eine Operation zulässt.
+Frage(n):   1. Was tut `rechnet es aus` ohne den Zusatz?
+            2. Bleibt der Backtracking-Satz?
+            3. Sollen Rechnungen mit mehreren Operationen (`<A + B * C>`) erlaubt
+            werden?
+Optionen:   Zu 1: (a) Es wird gerechnet (mit Nullprüfung), das Ergebnis wird
+            verworfen.
+            (b) Es wird nicht gerechnet; der Kompiler gibt eine Warnung aus.
+            (c) Die Form ohne den Zusatz ist ein Fehler.
+Antwort:
+1) Option (a)
+2) Ja
+3) Ja
+
+--------------------------------------------------------------------------------
+FF-167  `diese … Zahlen`: was mitzählt
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-149, SF-150; REQ-SYN-14, EBNF `parameter_ref`
+Problem:    `diese zwei Zahlen` meint alle Parameter und alle bis dahin in der
+            Funktion definierten Variablen; das Zahlwort muss ihrer Anzahl
+            entsprechen. Zu Text-Parametern stehen zwei Aussagen nebeneinander:
+            „werden aneinandergehängt“ (REQ-SYN-14) und „werden mit Warnung
+            umgewandelt“ (EBNF-Kommentar).
+Frage(n):   1. Zählen sichtbare Top-Level-Variablen mit?
+            2. Was gilt bei mehr als zwölf (Zahlwörter enden bei `zwölf`)?
+            3. Was ergibt `addiert diese Zahlen` bei Text-Parametern?
+Optionen:   Zu 3: (a) Wie bei SF-150: lauter Texte werden aneinandergehängt,
+            sonst werden alle Texte zu Zahlen.
+            (b) Texte werden immer zu Zahlen.
+Antwort:
+1) Ja
+2) Es zähen die Zahlen mit Ziffern geschrieben, also z. B. `13`, `102` oder `198258`.
+3) Option (b), weil explizit `Zahlen` da steht. Wenn anneinanderreihen gemeint ist, muss `Texte` da stehen.
+
+--------------------------------------------------------------------------------
+FF-168  Rückgabe von `das Ergebnis`, wenn die Rechnung in einem Zweig steht
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-146, SF-147; REQ-SYN-14, EBNF `return_value`
+Problem:    Ohne vorherige Rechnung ist `gibt das Ergebnis zurück` ein Fehler.
+            Nicht geregelt ist der Fall, dass die Rechnung nur in einem Zweig
+            einer Verzweigung oder in einer Schleife steht, die vielleicht nicht
+            durchlaufen wird.
+Frage(n):   Was gilt dann?
+Optionen:   (a) Fehler beim Kompilieren, sobald nicht jeder Weg zur Rückgabe
+            eine Rechnung enthält.
+            (b) Laufzeitfehler, wenn tatsächlich nichts gerechnet wurde.
+            (c) Es reicht, dass im Quelltext davor irgendeine Rechnung steht;
+            sonst Standardwert `0`.
+Antwort:
+Option (a), wenn dieser Block deterministisch nicht ausgeführt werden kann und Option (b), wenn es nicht deterministisch ausgeführt wird.
+
+--------------------------------------------------------------------------------
+FF-169  Vergleich von Strings mit `größer` und `kleiner`
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-162, SF-108; REQ-SYN-15, Synonyme.md Abschnitt 6
+Problem:    `größer`/`kleiner` vergleichen Strings über die UTF-8-Byte-Summe;
+            `größer gleich`/`kleiner gleich` sind ebenso behandelt. Für `älter`,
+            `schwerer` usw. mit einem String gibt es keinen Fehlertext.
+Frage(n):   1. Wird ein Ziffern-String (`"22"`) im Vergleich als `22` oder als
+            Byte-Summe `100` gelesen?
+            2. Gibt es beim String-Vergleich eine Warnung?
+            3. Wie lautet der Fehlertext für `älter` mit einem String?
+Antwort:
+1) Es sollte als `22` gelesen werden.
+2) Es sollte eine Warnung geben, falls es zu einer Umwandlung kommen sollte, weil nicht die Länge verglichen werden sollte.
+3) Es sollte auch in diesem Fall die UTF-8 Summe für den Vergleich verwendet werden
+
+--------------------------------------------------------------------------------
+FF-170  Ausgabe einer leeren Liste
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-125, SF-176; REQ-SYN-13, REQ-SYN-18
+Problem:    Bei einer leeren Liste wird „nichts“ ausgegeben. Nach SF-176 endet
+            jede Ausgabe mit einem Zeilenumbruch.
+Frage(n):   Erscheint bei einer leeren Liste eine leere Zeile?
+Optionen:   (a) Nein, gar keine Ausgabe.
+            (b) Ja, nur der Zeilenumbruch.
+Antwort:
+Option (b)
+
+--------------------------------------------------------------------------------
+FF-171  Vermindern und Erhöhen: übrige Fälle
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-159, SF-160, SF-161; REQ-SYN-14, REQ-SYN-16
+Problem:    Drei Fälle sind nach den Entscheidungen nicht geregelt:
+            (1) `verliert` bei einer Struktur mit ausschließlich String-Feldern
+            ohne angesprochenes Feld ist weiter ein Fehler, bei gemischten
+            Strukturen werden nur die Zahlfelder vermindert.
+            (2) `X wird um N erhöht` bei einem String ist nirgends geregelt.
+            (3) `X ist minus A` ist gestrichen; `X ist minus 3.` ist damit weder
+            als Fehler noch als `-3` festgelegt.
+Frage(n):   1. Werden bei `verliert` auch String-Felder einer Struktur wie in
+            SF-160 behandelt?
+            2. Gilt SF-160 auch für `wird um N erhöht`?
+            3. Was bedeutet `X ist minus 3.`?
+Optionen:   Zu 3: (a) Fehler.
+            (b) Zuweisung von `-3`.
+Antwort:
+1) Ja
+2) Ja
+3) Option (b)
+
+--------------------------------------------------------------------------------
+FF-172  Zuweisung mit Rechnung ohne Klammern
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-086, SF-157; REQ-SYN-01, REQ-SYN-14, EBNF `assignment`
+Problem:    `Paul hat den Wert von Emma + 2.` weist erst zu und rechnet dann.
+            Das ist auch für `ist` zugelassen (`Paul ist Emma + 2.`). Bei `Paul
+            hat den Wert von Emma / 2.` wäre `Paul` nach der Zuweisung ein
+            `int`, die Division ergibt nach SF-157 aber immer eine
+            Gleitkommazahl. Für `Paul hat den Wert von <Emma>.` (Platzhalter
+            ohne Rechnung, jetzt unzulässig) fehlt ein Fehlertext.
+Frage(n):   1. Gilt die Rechnung ohne Klammern auch bei `ist`?
+            2. Welchen Typ hat `Paul` nach `Paul hat den Wert von Emma / 2.`?
+            3. Wie lautet der Fehlertext für den Platzhalter ohne Rechnung?
+Optionen:   Zu 2: (a) `int`, das Ergebnis wird mit Warnung gerundet.
+            (b) `double`, weil die Rechnung zur ersten Zuweisung gehört.
+Antwort:
+1) Ja
+2) Option (a). Mit Klammern sollte es jedoch ein `double` sein
+3) `[FEHLER]: <Datei>:<Zeile>:<Spalte> Es wird versucht einen Wert zugewiesen werden, jedoch fehlt der Wert.`
+
+--------------------------------------------------------------------------------
+FF-173  Lesen aus Arrays und Listen: Typ der neuen Variable
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-106, SF-107; REQ-SYN-01, REQ-SYN-12, REQ-SYN-13
+Problem:    Nach SF-106/107 weist `ist` auch bei Feldern immer eine Zahl zu;
+            `Anna ist der Wert, der im … Feld … steht.` ergibt bei einer neuen
+            Variable eine Zahl, String-Elemente werden mit Warnung umgewandelt.
+            REQ-SYN-13 sagt beim Lesen aus einer Liste noch, die Variable
+            erhalte den Elementtyp „wie beim Lesen aus einem Array“. Ein Array
+            ohne Elementangabe, dem zuerst `… ist "Text"` zugewiesen wird, wird
+            jetzt ein Zahl-Array.
+Frage(n):   1. Erhält eine neue Variable beim Lesen aus einer String-Liste den
+            Typ `str` oder eine Zahl?
+            2. Ist es gewollt, dass ein Array ohne Elementangabe durch `ist
+            "Text"` ein Zahl-Array wird?
+Antwort:
+1) Bei `ist der Wert` bekommt die Variable den Wert, der in der Liste/in dem Array/ das Feld der Struktur hat, aber der Unterschied zum einfachen `ist`, ist der Zusatz `der Wert`, welcher den Unterschied zwischen `es ist eine Zahl` und `es ist der Typ, den der Wert, den die Variable zugewiesen bekommt, besitzt`.
+2) Da das einfache `ist` eine Zuweisung einer Zahl ist, wird es ein Zahl-Array.
+
+--------------------------------------------------------------------------------
+FF-174  Fehlende Meldungstexte
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      NFR-03, NFR-04; mehrere Sonderfälle
+Problem:    Für die folgenden Fälle steht in der Spezifikation nur die Schwere,
+            kein Wortlaut:
+            (1) leeres Hauptprogramm (SF-017);
+            (2) leere, nicht eingebundene Bibliothek (SF-016);
+            (3) Zyklus bei Einbindungen (SF-024);
+            (4) zwei Dateien mit gleichem Modulnamen ohne Einbindung
+            (SF-022);
+            (5) Namenskonflikt Dateiname gegen `<Modul>.<Variablenname>` (SF-030);
+            (6) Hinweis bei Dateiende einer Eingabe (SF-178);
+            (7) unbekannte Escape-Sequenz (SF-064);
+            (8) `1,2,4` (SF-070);
+            (9) Zahl-Literal außerhalb des Bereichs (SF-098);
+            (10) `anna ist 5.` (SF-035);
+            (11) fehlender Punkt am Block- bzw. Dateiende (SF-054, SF-055);
+            (12) Einzelwert für eine Struktur, auch mit `heißt` (SF-116, SF-117);
+            (13) weder Feld noch Variable dieses Namens (SF-043);
+            (14) Position außerhalb der Liste und Lesen eines fehlenden Werts (SF-123);
+            (15) Warnung beim Umwandeln eines Arguments (SF-135) und zu wenige
+            Argumente;
+            (16) eigene Master-Tabelle, die nicht genau einen Zyklus bildet (SF-196).
+            Für einen Ziffern-String wird die Warnung `[WARNUNG]: String wird
+            implizit in eine Zahl konvertiert.` verwendet (abgeleitet, SF-108).
+            Für die neuen Dateifehler stehen abgeleitete Texte in REQ-FILE-04
+            und REQ-FILE-07 (SF-198); der Hinweis bei Dateiende steht nach
+            Analogie auf stdout mit `[HINWEIS]:`.
+Frage(n):   Wie lauten die Meldungen (1) bis (16)? Passen die abgeleiteten
+            Texte? Was gilt bei zu wenigen Argumenten?
+Antwort:
+(1) `[FEHLER]: <Datei>:1:1: Hauptprogramm ist leer; es wird mindestens eine Anweisung erwartet.`
+(2) `[HINWEIS]: <Datei>:1:1: Bibliothek '<Bibliothek>' ist leer und wird nicht eingebunden.`
+(3) Es sollte nur ein Fehler beim Aufrufen einer Funktion/Struktur/Variable über den Zykluses sein, nicht bei der Einbindung, da Modul/Hauptprogramm `A` Funktionen aus dem Modul/dem Hauptprogramm `B` benötigen könnte, und umgedreht, und das im gleichen Projekt. Das zyklische Einbinden ist zwar kein sauberer Programmierstil, aber es hält sich nicht jeder daran und man sollte auch auf diese Rücksicht nehmen. Man kann jedoch das zyklische aufrufen einer Funktion verhindern, indem man die Funktion direkt aufruft, ohne über das andere Modul geht. Beim zyklischen Aufrufen einer Funktion/Struktur/Variable sollte folgender Fehler auftreten: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Eine <Funktion/Struktur/Variable> kann nicht über einen Zyklus`
+(4) `[FEHLER]: Es wurden dem Compiler zwei Bibliotheken übergeben, die gleich heißen. Es kann nicht aufgelöst werden, welche die gültige ist.`
+(5) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Namenskonflikt zwischen Dateiname '<Dateiname>' und qualifiziertem Namen '<Modul>.<Variable>'.`
+(6) `[HINWEIS]: Die Datei <Dateiname> ist leer.`
+(7) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Unbekannte Escape-Sequenz '\<Zeichen>' in Zeichenkette.`
+(8) `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: '1,2,4' wird als '1,24' gespeichert.`
+(9) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich geht von <'-2^{255}' bis '-2^{255}' (bei Ganzzahlen)/Maximaler Gesamtwert '± 1,61 × 10^{78913}' und Kleinster normalisierter Wert '2,48^{-78913}' (bei Gleitkommazahlen)>.` bei der deterministischen Feststellung während der Compilezeit und `[LAUFZEITFEHLER]: Zahlenwert liegt außerhalb des gültigen Wertebereichs. Der Wertebereich geht von <'-2^{255}' bis '-2^{255}' (bei Ganzzahlen)/Maximaler Gesamtwert '± 1,61 × 10^{78913}' und Kleinster normalisierter Wert '2,48^{-78913}' (bei Gleitkommazahlen)>.` beim Auftreten während der Ausführung des compilierten Programms.
+(10) `[FEHLER]: <Datei>:<Zeile>:1: Der Variablenname muss groß geschrieben werden.`
+(11) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Fehlender abschließender Punkt '.' am Block- oder Dateiende.`
+(12) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Einzelwert kann nicht für Struktur '<Struktur>' verwendet werden; Felder werden erwartet.`
+(13) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Unbekannter Bezeichner '<Name>'; weder Feld noch Variable mit diesem Namen gefunden.`
+(14) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Listenindex/Arrayindex <Index> liegt außerhalb des gültigen Bereichs. Der Bereich geht von 1 bis <Länge der Liste/des Arrays>.` bei der deterministischen Feststellung während der Compilezeit und `[LAUFZEITFEHLER]: Listenindex/Arrayindex <Index> liegt außerhalb des gültigen Bereichs. Der Bereich geht von 1 bis <Länge der Liste/des Arrays>.` beim Auftreten während der Ausführung des compilierten Programms.
+(15) `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Übergabewert '<Wert>' für Parameter '<Parametername>' wird implizit von <Typ des Übergabewerts> nach <Typ des Parameters> umgewandelt.`
+(16) `[FEHLER]: Die Mastertabelle 'Mastertabelle_<Ganzzahl/Gleitkommazahl>.txt' enthält mehr als nur einen Zyklus, erwartet wird jedoch nur ein Zyklus durch alle Einträge.`
+
+
+--------------------------------------------------------------------------------
+FF-175  Vermutliche Tippfehler in vorgegebenen Meldungstexten
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      SF-096, SF-097, SF-113, SF-126, SF-135; REQ-SYN-01, REQ-SYN-07,
+            REQ-SYN-13, Beispiel 27
+Problem:    Die vorgegebenen Texte sind wörtlich übernommen:
+            (1) SF-126: `'<Wert>'. aus der …` mit einem Punkt mitten im Satz und
+            einem Komma nach „einen“;
+            (2) SF-135: „sollten mehr Parameter übergeben als …“;
+            (3) SF-096 und SF-097: zwei Leerzeichen nach `[FEHLER]:`;
+            (4) SF-113: `[FEHLER]: : <Datei>…` mit doppeltem Doppelpunkt. In
+            REQ-MOD-07 enthält ein Text noch „an Position <Position>“, obwohl
+            NFR-03 solche Angaben streicht. `[WARNUNG]: Die Datei besitzt nicht
+            die Endung '.deu'.` und `[FEHLER]: Falscher Dateityp.` stehen ohne
+            `<Datei>:`.
+Frage(n):   Sollen diese Stellen korrigiert werden? Wenn ja, bitte den
+            gewünschten Wortlaut angeben.
+Antwort:
+(1) Es sollte wie folgt umformuliert werden `[LAUFZEITFEHLER]: Es wird versucht einen, aus einer Liste der nicht existenten Wert '<Wert>' herauszunehmen.`
+(2) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Funktion <Funktionsname> sollten mehr Parameter übergeben werden, als diese Funktion annimmt.`; `[LAUFZEITFEHLER]: Es wird versucht, aus einer leeren Liste den Wert '<Wert>' herauszunehmen.`.
+(3) Das zweite Leerzeichen sollte gelöscht werden.
+(4) Der doppelte Doppelpunkt sollte gelöscht werden; REQ-MOD-07 sollte wie folgt umformuliert werden: `Das Modul <Modulname> konnte nicht aufgelöst werden, da das Modul mit zwei unterschiedlichen Pfaden dem Kompiler übergeben wurde.`; Es sollte wie folgt umformuliert werden: `[WARNUNG]: Die Datei <Dateiname> besitzt nicht die Endung '.deu'` und `[FEHLER]: Die Datei <Dateiname> besitzt den falschen Dateityp.`, da die Datei dem Compiler übergeben wurde, und diese zwei Eigenschaften nicht Zeilenabhängig sind, sondern entweder am Dateinamen, welcher außerhalb der Datei Datei steht, oder es sich um eine Dateieigenschaft handelt, was sich streng genommen nicht an den Dateiinhalt orientiert, auch wenn für dessen Ermittlung in die Datei gegangen wird.
+
+--------------------------------------------------------------------------------
+FF-176  Bestand: Beispiele und Notizen
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Abschnitt 6 (Beispiele 12–14, 26, 31, 32, 41, 46); SF-056
+Problem:    Beim Einarbeiten aufgefallen und nicht angefasst:
+            (1) Die Notiz zu Beispiel 46 verlangt für einen leeren Block eine
+            Warnung; REQ-LEX-06a sagt nach SF-056, leere Blöcke sind erlaubt und
+            tun nichts.
+            (2) Der Antworttext „Du bist um … Jahre/kilo/etc als du.“ in den
+            Beispielen zum Dialog ist unvollständig.
+            (3) Die Äquivalente zu Beispiel 26 bilden den Programmordner nicht
+            ab; die zu den Beispielen 31 und 32 verwenden `random`/`mt19937` statt
+            des Tabellen-Generators.
+            (4) Einzelne Sätze erzählen noch Entstehungsgeschichte, z. B. „Die
+            Schreibweise `solange dass` entfällt.“
+Frage(n):   1. Gibt ein leerer Block eine Warnung?
+            2. Wie soll der Antworttext lauten?
+            3. Sollen die Sätze zur Entstehungsgeschichte als Regeln
+            umformuliert werden (`solange dass` ist ungültig)?
+Antwort:
+1) Nein
+2) Bei den Antworttexten sollte bei den Antworttexten das eingefügt werden, was in der Variable bzw. der Rechnung drinnen steht, die in den eckigen Klammern steht.
+3) Ja
+Zu (2): Beim Beispiel 26 besitzen die Äquivalente die Fehlermeldungen, die auftreten können und bei der Prugrammiersprache unter der Haube das compilierten Programm mit ausgeführt, aber nicht explizit mit angegeben wird Bitte diese Fehlermeldungen bei den Äquivalenten der anderen Beispiele mit einplegen, so dass gezeigt wird, was da unter der Haube alles gemacht wird; Kannst du die Beispiele 31 & 32 so anpassen, dass diese den Zufallszahlgenerator von dieser Programmiersprache verwenden?
+
+================================================================================
+ Ende der Follow-up-Fragen (Iteration 17) – 32 offen
+================================================================================

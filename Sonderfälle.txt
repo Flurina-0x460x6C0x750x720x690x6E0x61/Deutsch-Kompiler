@@ -914,7 +914,7 @@ Normalfall:   Ein einzelner Punkt ohne Satz ist ungültig.
 Sonderfall:   Nach dem schließenden Anführungszeichen einer Anmerkung wird er
               ignoriert.
 
-Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Entscheidung: [x] drinnen lassen   [ ] rauswerfen   [ ] anpassen
 Anpassung:
 Begründung:
 Der Punkt macht es meiner Meinung nach mental einfacher zu sehen, wo die mehrzeilige Anmerkung aufhört.
@@ -2899,7 +2899,7 @@ Sonderfall:   Sie gelten ab dem Ordner, in dem das erzeugte Programm liegt.
 Anmerkung:    Widerspruch in der Spezifikation: REQ-LEX-05 nennt noch das
               Arbeitsverzeichnis. REQ-SYN-06 beruht auf den genannten Antworten.
 
-Entscheidung: [ ] drinnen lassen   [x] rauswerfen   [ ] anpassen
+Entscheidung: [ ] drinnen lassen   [ ] rauswerfen   [x] anpassen
 Anpassung:
 Begründung:
 Relative Pfade im Quellcode sollten von dem Ordner ausgehen, in denen das compilierte Programm liegt, relative Pfade, die dem Compiler übergeben werden, sollten vom Arbeitsverzeichnis aus gehen. Für den Pfad für das Programm, das compiliert werden sollte, sollte das Arbeitsverzeichnis gelten.
