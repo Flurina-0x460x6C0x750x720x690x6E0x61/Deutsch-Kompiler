@@ -8210,3 +8210,456 @@ Zu (2): Beim Beispiel 26 besitzen die Äquivalente die Fehlermeldungen, die auft
 ================================================================================
  Ende der Follow-up-Fragen (Iteration 17) – 32 offen
 ================================================================================
+
+
+################################################################################
+#  FOLLOW-UP-FRAGEN (Iteration 18 – Abklärungen zu den Sonderfällen, Teil 2)
+################################################################################
+
+Diese Fragen ergeben sich aus dem Einarbeiten der Antworten auf FF-145 bis
+FF-176 (Iteration 17, Abklärungen zu den Sonderfällen aus Sonderfälle.txt) in
+Spezifikationen.md und Synonyme.md. Sie betreffen vorgegebene Meldungstexte, die
+unvollständig oder sprachlich schief sind, Stellen, an denen eine Antwort
+ausgelegt werden musste, und Fälle, die durch die Antworten neu entstanden und
+noch nicht geregelt sind. Eingearbeitet ist jeweils die bei der Frage genannte
+Lesart. Die betroffenen Stellen sind in Spezifikationen.md und Synonyme.md nicht
+markiert, weil diese Dateien keine Verweise auf Fragen.txt enthalten; der Bezug
+jeder Frage nennt die Antwort und die Regel.
+
+Gliederung:
+  FF-177 bis FF-179   Vorgegebene Meldungstexte
+  FF-180 bis FF-183   Namen und Grammatik
+  FF-184 bis FF-187   Typen und Rechnen
+  FF-188              Zufallszahlen
+  FF-189 bis FF-191   Dateien, Eingabe, Einzelfälle
+  FF-192              Fehlende Meldungstexte
+
+Aufbau jeder Frage: Bezug, Problem, Frage(n), Optionen (falls hilfreich).
+
+--------------------------------------------------------------------------------
+FF-177  Fehlertext und Bedeutung von „über einen Zyklus“
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-174 (3); REQ-MOD-10, REQ-MOD-05, REQ-FILE-03
+Problem:    Zyklische Einbindungen sind jetzt erlaubt; ein Fehler entsteht erst
+            beim Aufrufen einer Funktion, Struktur oder Variable über den
+            Zyklus. Der vorgegebene Fehlertext endet mitten im Satz: `[FEHLER]:
+            <Datei>:<Zeile>:<Spalte>: Eine <Funktion/Struktur/Variable> kann
+            nicht über einen Zyklus` und ist so übernommen. Nicht definiert ist,
+            welcher Aufruf „über den Zyklus“ geht: Nach REQ-MOD-05 ist
+            `A.B.<Name>` ohnehin ein Fehler, und jede Datei spricht nur selbst
+            eingebundene Module an. Offen ist auch die Kompilierreihenfolge der
+            Module in einem Zyklus.
+Frage(n):   1. Wie lautet der vollständige Fehlertext?
+            2. Welcher Aufruf ist gemeint?
+            3. In welcher Reihenfolge werden die Module eines Zyklus verarbeitet?
+Optionen:   Zu 2: (a) Datei `A` spricht über das eingebundene Modul `B` etwas
+            an, das in `A` selbst definiert ist.
+            (b) Gegenseitige Aufrufe zur Laufzeit (`A.f` ruft `B.g`, `B.g` ruft
+            `A.f`).
+            (c) Jeder qualifizierte Name mit mehr als einem Modul (`A.B.<Name>`),
+            wie schon in REQ-MOD-05.
+            Zu 3: (a) In der Reihenfolge der Kommandozeile.
+            (b) Ist dem Kompiler überlassen; die Reihenfolge hat keine sichtbare
+            Wirkung.
+Antwort:
+1) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Eine <Funktion/Struktur/Variable> kann nicht über einen Zyklus aufgerufen werden.`
+2) Option (c)
+3) Option (a)
+
+--------------------------------------------------------------------------------
+FF-178  Wortlaut der Meldung zum Wertebereich
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-174 (9), FF-160; REQ-SYN-01, REQ-SEM-06, Beispiel 17
+Problem:    Der vorgegebene Text ist wörtlich übernommen (Compile- und
+            Laufzeitfassung). Er nennt bei Ganzzahlen `'-2^{255}' bis
+            '-2^{255}'`, also zweimal die Untergrenze. Bei Gleitkommazahlen
+            steht `'2,48^{-78913}'`, vermutlich fehlt `× 10`. Die Auswahl in
+            spitzen Klammern ergibt für Gleitkommazahlen den Satz „Der
+            Wertebereich geht von Maximaler Gesamtwert … und Kleinster
+            normalisierter Wert …“. Der „kleinste normalisierte Wert“ deutet auf
+            einen Fehler bei zu kleinen Beträgen (Unterlauf) hin, den die
+            Spezifikation nicht kennt.
+Frage(n):   1. Wie lauten die beiden Meldungen (Ganzzahl, Gleitkommazahl) genau?
+            2. Ist ein Betrag unter dem kleinsten normalisierten Wert ein Fehler?
+Optionen:   Zu 2: (a) Nein, das Ergebnis wird `0,0`.
+            (b) Ja, derselbe Fehler wie beim Überlauf.
+Antwort:
+1) Während der Compilezeit deterministisch feststellbar bei Ganzzahlen: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Ganzzahlen geht von '<minimaler Wert für Ganzzahlen bei Ganzzahlen>' bis '<maximaler Wert bei Ganzzahlen>'.`
+Während der Compilezeit deterministisch feststellbar bei Gleitkommazahlen: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Gleitkommazahlen geht von '-<Maximaler Betrag>' bis '+<Maximaler Betrag>'.`
+Während der Compilezeit nicht deterministisch feststellbar bei Ganzzahlen (tritt während des ausführens des Programms auf): `[LAUFZEITFEHLER]: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Ganzzahlen geht von '<minimaler Wert für Ganzzahlen bei Ganzzahlen>' bis '<maximaler Wert bei Ganzzahlen>'.`
+Während der Compilezeit deterministisch feststellbar bei Gleitkommazahlen (tritt während des ausführens des Programms auf): `[LAUFZEITFEHLER]: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Gleitkommazahlen geht von '-<Maximaler Betrag>' bis '+<Maximaler Betrag>'.`
+2) Option (a)
+
+--------------------------------------------------------------------------------
+FF-179  Sprachlich schiefe Meldungstexte
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antworten FF-161, FF-163, FF-172 (3), FF-174 (4), FF-175;
+            REQ-SYN-01, REQ-SYN-07, REQ-SYN-08, REQ-SYN-13, REQ-FILE-02,
+            REQ-MOD-07
+Problem:    Wörtlich übernommen sind:
+            (1) `[FEHLER]: <Datei>:<Zeile>:<Spalte> Es wird versucht einen Wert
+            zugewiesen werden, jedoch fehlt der Wert.` (kein Doppelpunkt nach
+            `<Spalte>`, Satzbau);
+            (2) `[LAUFZEITFEHLER]: Es wird versucht einen, aus einer Liste der
+            nicht existenten Wert '<Wert>' herauszunehmen.`;
+            (3) `… Eine Variable, die keine Liste ist, sollte eine Liste
+            übergeben werden.` (vermutlich „Einer Variable“);
+            (4) `… Der Funktion <Funktionsname> sollten mehr Parameter übergeben
+            werden, als diese Funktion annimmt.` (gemeint wohl „wurden …
+            übergeben“);
+            (5) `… Es wird versucht eine Top-Level-Variable noch einmal zu
+            definieren.` (Komma fehlt);
+            (6) `[WARNUNG]: Die Datei <Dateiname> besitzt nicht die Endung '.deu'`
+            (ohne Punkt am Ende);
+            (7) der Text zu zwei gleichnamigen Bibliotheken schreibt „Compiler“,
+            sonst heißt es „Kompiler“, und nennt weder Datei- noch Modulnamen.
+            Die neuen Texte für das Herausnehmen nennen keinen `<Listennamen>`
+            mehr, der Text für das Löschen des letzten Werts auf einer leeren Liste
+            schon.
+Frage(n):   Sollen diese Texte korrigiert werden? Wenn ja, bitte je Nummer den
+            gewünschten Wortlaut angeben. Sollen die Listen-Meldungen
+            einheitlich mit oder ohne `<Listenname>` sein?
+Antwort:
+(1) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht '<Variablenname>' einen Wert zuzuweisen, jedoch fehlt der Wert.`
+(2) `[LAUFZEITFEHLER]: Es wird versucht, aus einer Liste den in der Liste nicht existenten Wert '<Wert>' herauszunehmen.`
+(3) Ja sollte so sein.
+(4) Ja sollte so sein.
+(5) Bitte Komma hinzufügen.
+(6) Bitte den Punkt hinzufügen.
+(7) Wenn sich auf den Compiler für die Programmiersprache bezogen wird, dann sollte `Kompiler` in der Spezifikation stehen, da sich `Kompiler` mehr nach der Deutschen Sprache anfühlt als `Compiler`, sonst die korrekte Schreibweise `Compiler`.
+Bei Laufzeitfehlern/Warnungen sollte kein `'<Listenname>'` vorkommen, da während dem Compeliervorgang die Namen nicht mehr so existieren, während dem Compilevorgang, sollten die Variablennamen, auch für Listen, schon genannt werden.
+
+--------------------------------------------------------------------------------
+FF-180  Liste der verbotenen Schlüsselwörter
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-148; REQ-LEX-01, REQ-LEX-01a, REQ-SYN-07
+Problem:    Wertnomen, Pronomen, Artikel und Schlüsselwörter sind als Namen
+            verboten, und automatische Parameternamen überspringen sie. Pronomen
+            und Artikel stehen in der EBNF (`pronoun`, `article`), für
+            „Schlüsselwörter“ gibt es keine abgeschlossene Liste. Für die
+            Verwendung eines verbotenen Namens gibt es keinen Meldungstext.
+Frage(n):   1. Welche Wörter gelten als Schlüsselwörter?
+            2. Wie lautet die Meldung?
+Optionen:   Zu 1: (a) Nur die Wörter, mit denen ein Satz beginnen kann (`Wenn`,
+            `Falls`, `Solange`, `Sofern`, `Anmerkung`, `Im`, `Das`, `Dieses` …).
+            (b) Zusätzlich alle Präpositionen und Verben aus den Phrasen (`Ab`,
+            `Zu`, `Am`, `Ist`, `Hat` …).
+            (c) Zusätzlich auch die Nomen aus den Phrasen (`Summe`, `Liste`,
+            `Modul`, `Feld`, `Zeile` …).
+Antwort:
+1) Es sollten alle Nomen verboten werden, die in den Dateien `Spezifikationen.md` und `Synonyme.md` für die Sprache als Schlüsselwörter definiert sind.
+2) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht das Schlüsselnomen '<Schlüsselnomen>' als Variable zu verwenden.`
+
+--------------------------------------------------------------------------------
+FF-181  `diese … Texte` in Funktionskörpern
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-167 (3); REQ-SYN-14, EBNF `parameter_ref`, Synonyme.md
+            Abschnitt 3
+Problem:    Bei `diese … Zahlen` werden Texte immer zu Zahlen; zum
+            Aneinanderhängen muss `Texte` dastehen. Die Grammatik kennt bisher
+            nur `diese … Zahlen`. Über zwölf wird die Anzahl in Ziffern
+            geschrieben (`diese 13 Zahlen`); die EBNF lässt damit formal auch
+            `diese 2 Zahlen` zu.
+Frage(n):   1. Soll es `addiert diese zwei Texte` / `zählt diese Texte zusammen`
+            geben?
+            2. Was geschieht dabei mit Zahlen unter den Parametern und Variablen?
+            3. Ist `diese 2 Zahlen` (Ziffern bis zwölf) gültig?
+Optionen:   Zu 2: (a) Zahlen werden zu Text und mit angehängt.
+            (b) Fehler, wenn nicht alle Texte sind.
+            Zu 3: (a) Ja.
+            (b) Nein, bis zwölf nur das Zahlwort.
+Antwort:
+1) Ja, bitte füge es der Spezifikation und Synonyme hinzu, und, falls sinnvoll, definiere in `Synonyme.md`, noch Alternativen, sonst füge dieser Spalte einfach `-` für `Es wäre nicht sinnvoll Synonyme für diese Anweisung hinzuzufügen`.
+2) Option (a)
+3) Option (a)
+
+--------------------------------------------------------------------------------
+FF-182  `ihre Liste` verschenken: Umfang der neuen Form
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-163; REQ-SYN-03, REQ-SYN-13, EBNF `list_operation`,
+            Synonyme.md Abschnitt 5
+Problem:    Die Form `Emma schenkt Flurina ihre Liste.` ist für `schenkt` mit
+            `ihre`/`seine Liste` aufgenommen. Die zwei Fehlertexte sind so
+            zugeordnet: „… sollte einer anderen Variable als Liste übergeben
+            werden.“ gilt, wenn die Quelle (`Emma`) keine Liste ist; „… sollte
+            eine Liste übergeben werden.“ gilt, wenn das Ziel (`Flurina`) eine
+            Variable ist, die keine Liste ist.
+Frage(n):   1. Stimmt die Zuordnung der beiden Fehlertexte?
+            2. Gilt die Form auch für `übergibt`, `kopiert` und die Synonyme
+            (`vermacht`, `vererbt`, `überreicht` …)?
+            3. Wird ein Ziel, das es noch nicht gibt, angelegt?
+Antwort:
+1) Wenn `Emma` keine Liste ist, dann sollte der Fehler so lauten: `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Eine Variable, die keine Liste ist, sollte einer anderen Variable als Liste übergeben werden.`, und der Wert von `Emma` an die Liste angehängt werden, sofern `Flurina eine Liste ist. Der andere Fehler passt so wie er ist.
+2) Ja.
+3) Ja.
+
+--------------------------------------------------------------------------------
+FF-183  `die zwei` ohne Treffer und `der Wert` bei Listen
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antworten FF-164, FF-173; REQ-LEX-09, REQ-SYN-01, REQ-SYN-13
+Problem:    Werden für `die zwei`/`beide` keine zwei Variablen gefunden, ist das
+            ein Fehler, „auf den Typ zugeschnitten“; „bei einer Liste wird der
+            Wert angehängt“. Beides steht wörtlich in REQ-LEX-09, ohne
+            Meldungstext und ohne dass klar ist, welcher Wert bei welcher
+            Anweisung angehängt wird. Nach FF-173 gibt `ist der Wert` der neuen
+            Variable den Typ des gelesenen Werts, auch bei Listen und
+            Strukturfeldern; die Phrase `ist der Wert, der … steht` gibt es aber
+            nur für Arrays.
+Frage(n):   1. Wie lauten die Fehlertexte je Typ (Zahl/Text, Array, Struktur)?
+            2. Was genau wird bei einer Liste angehängt?
+            3. Endet die Suche am Dateianfang oder am Blockanfang?
+            4. Wie lautet die Phrase mit `der Wert` für Listen und
+            Strukturfelder?
+Antwort:
+1) Für Zahl/Text: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es konnten keine zwei unterschiedlichen Variablen für das Plural-Subjekt 'die zwei' gefunden werden.`; für Array: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es konnten keine zwei unterschiedlichen Variablen für das Plural-Subjekt 'die zwei' gefunden werden.`; für Listen: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es konnten keine zwei unterschiedlichen Variablen für das Plural-Subjekt 'die zwei' gefunden werden.`
+2) Es wird entweder der Wert des Subjekts, oder der explizit angegeben Wert angehängt, und falls notwendig eine Umwandlung vorgenommen.
+3) Blockanfang
+4) Für Listen/Arrays: `X ist der Wert, der in der an der Position Y von der Liste/des Arrays Z steht.`; Für Strukturen: `X ist der Wert, der im Feld Y der Struktur Z steht.`
+
+--------------------------------------------------------------------------------
+FF-184  `Zahl`: was als erste Zuweisung zählt
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antworten FF-153, FF-150; REQ-SYN-01, REQ-SYN-07, Beispiele 21–25
+Problem:    Bei `Zahl` entscheidet die erste Zuweisung: Text oder Ganzzahl →
+            `int`, sonst `double`. Bei Parametern ist unklar, ob das beim Aufruf
+            übergebene Argument als erste Zuweisung zählt. In den Beispielen
+            21–25 (`nimmt zwei Zahlen`, Aufruf mit 2 und 3) sind die Parameter
+            unverändert `int`. Außerdem: `X ist "1,25".` ist nach FF-153 ein
+            Text und ergibt `int`, nach FF-150 hat der Text den Wert `1,25`.
+Frage(n):   1. Zählt bei Parametern das Argument des Aufrufs oder nur eine
+            Zuweisung im Funktionskörper?
+            2. Welchen Typ und Wert hat `X` nach `X ist "1,25".`?
+            3. Welchen Standardwert hat eine `Zahl` vor der ersten Zuweisung?
+Optionen:   Zu 1: (a) Das Argument des ersten Aufrufs im Quelltext zählt
+            (Beispiele 21–25 bleiben `int`).
+            (b) Nur der Funktionskörper zählt; ohne Zuweisung dort `double`.
+            Zu 2: (a) `double` mit `1,25` – ein Text, der ein Zahl-Literal ist,
+            zählt wie dieses Literal.
+            (b) `int`, mit Warnung auf `1` gerundet.
+            Zu 3: (a) `0`.
+            (b) `0,0`.
+Antwort:
+1) Option (b), aber mit dem Unterschied, dass der Defaultwert `string` ist, wenn keine Zuweisung statt gefunden hatte, und es nicht explizit eine Zahl ist.
+2) `String`, weil es in Anführungszeichen steht.
+3) Es wird von der ersten Zuweisung zurück zur Deklaration gegangen, und dann der Zahlenvariable dieser Wert vergeben. Falls keine eindeutige Zuweisung im Quellcode steht, dann ist es ein `double`.
+
+--------------------------------------------------------------------------------
+FF-185  Multiplikation mit einem Zahl-String
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antworten FF-150, FF-151; REQ-SYN-14
+Problem:    Ein String, der ein gültiges Zahl-Literal ist, wird bei Addition,
+            Subtraktion und Division zu dieser Zahl. Bei der Multiplikation wird
+            ein Text weiterhin wiederholt: `"22"` mal 3 ergibt `"222222"`.
+            `"+5"` ist nach der EBNF kein Zahl-Literal (nur `-` ist erlaubt) und
+            wird zur Byte-Summe.
+Frage(n):   1. Was ergibt `"22"` mal 3?
+            2. Ist `"+5"` die Zahl 5?
+Optionen:   Zu 1: (a) `"222222"` – bei der Multiplikation wird ein Text immer
+            wiederholt (jetziger Stand).
+            (b) `66` – ein Zahl-String zählt auch hier als Zahl.
+Antwort:
+1) Option (b), aber nur bei einem reinen Zahlenstring, bei einem gemischten String, zum Beispiel `"22b"`, dann sollte bei `"22b" mal 3` `"22b22b22b"` ergeben.
+2) Nein, da es in Anführungszeichen steht. Wenn es jedoch zu einer Rechnung kommt, dann gilt es wie die Zahl `5`.
+
+--------------------------------------------------------------------------------
+FF-186  Eingegebene Zahl außerhalb des Wertebereichs
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-160; REQ-SYN-01, REQ-SYN-18, Beispiel 17
+Problem:    In Beispiel 17 ist ergänzt: Liegt eine eingegebene Zahl außerhalb
+            des Wertebereichs, endet das Programm mit dem Laufzeitfehler zum
+            Wertebereich und Exit-Code `7`. Das folgt aus REQ-SYN-01 („Überlauf
+            … z. B. mit einem Wert aus einer Eingabe“), REQ-SYN-18 sagt es nicht
+            ausdrücklich. Als Zahl gilt bei der Eingabe nur ein gültiges
+            Zahl-Literal (`12,5`, `-3`); `1.5`, `1e5` oder ` 5` ergeben den
+            Hinweis und die Byte-Summe.
+Frage(n):   1. Ist eine zu große eingegebene Zahl ein Laufzeitfehler?
+            2. Stimmt die Zahl-Erkennung bei der Eingabe?
+Optionen:   Zu 1: (a) Ja, Laufzeitfehler mit Exit-Code `7` (so in Beispiel 17).
+            (b) Nein, sie wird wie ein Text behandelt (Hinweis und Byte-Summe).
+Antwort:
+1) Option (a)
+2) Bei der Eingabe von Zahlen sollten `12,5`, `-3` als gültig gelten. Führende und nachstehende Whitespaces sollten ignoriert werden, also sollte sowohl `   5` als auch `5   ` als `5` erkannt werden. Es gibt die mathematische Schreibweise `1e5` für `1*10^{5}`, wodurch ein kleines `e` und `E` in einer Zahl erlaubt sein darf, aber nicht als führende oder nachstehende Zahl. Bei allen anderen Schreibweisen, also `e5`, `5e`, `5.5`, `1s4` usw., sollte die UTF-8-Summe gebildet werden.
+
+--------------------------------------------------------------------------------
+FF-187  `wird um N erhöht` bei Listen und Strukturen; `ist minus`
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-171; REQ-SYN-14, REQ-SYN-16, EBNF `assignment`
+Problem:    `wird um N erhöht` behandelt einen String jetzt wie `befördert`. Ob
+            damit auch Listen und Strukturen elementweise erhöht werden (wie bei
+            `verliert`), ist nicht geregelt. Die neue Form `X ist minus 3.`
+            nimmt ein Zahl-Literal; formal wäre damit auch `X ist minus -3.`
+            möglich.
+Frage(n):   1. Erhöht `wird um N erhöht` bei einer Liste bzw. Struktur jedes
+            Element bzw. Zahlfeld?
+            2. Ist `X ist minus -3.` gültig, und was ergibt es?
+Antwort:
+1) Bei Listen muss die Position angegeben werden, die erhöht/vermindert werden sollte. Wenn diese Position nicht angegeben wurde, sollte es zu dem Fehler `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es sollte eine ganze Liste erhöht/vermindert werden. Es kann jedoch nicht die ganze Liste erhöht/vermindert werden. Gib bitte die Position an, die erhöht/vermindert werden sollte.` kommen. Es sollten die gleichen Regeln gelten wie bei normalen Strings, doubles und int, falls eine Umwandlung nötig sein sollte. Das gleiche gilt auch für Arrays, nur dass statt `Liste` `Array` da stehen sollte, und statt `Position` `Feld`. Bei Strukturen sollte das Feld erhöht/vermindert werden, welches angegeben wurde. Wenn keins angegeben wurde, sollte es zu dem Fehler `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Strukturvariable '<Name der Variable, die die Struktur ist>' vertritt die Struktur <Strukturname> und sollte als ganzes erhöht/vermindert werden, was nicht erlaubt ist, da nicht aufgeschlüsselt werden kann, was von der Struktur erhöht werden sollte.`
+2) `X ist minus -3.` ist gültig, und ist mathematisch `3 - (-3)` das gleiche wie `3 + 3`. Das gleiche Prinzip sollte auch in dieser Programmiersprache gelten, wodurch `X ist minus -3.` das gleiche sein sollte wie `X ist 3.`.
+
+--------------------------------------------------------------------------------
+FF-188  Zufallszahlen: schmale Bereiche, Zähler, Listenauswahl
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-159; REQ-SEM-03, Beispiele 31–33
+Problem:    (1) Bei sehr schmalen Bereichen endet die Grenzbehandlung nicht: Bei
+            `zwischen 5,85 und 5,9` ist 5 die einzige Ganzzahl, und die Formel
+            führt den Bruchteil gegen etwa 0,944, also immer über die
+            Obergrenze.
+            (2) Im Rechenbeispiel zur Obergrenze entsteht `10^{-71}`; dort steht
+            jetzt „Anteile, die kleiner als `10^{-70}` sind, fallen weg“
+            (abgeschnitten, nicht gerundet).
+            (3) Nicht festgelegt ist, ob Ganzzahl- und Gleitkomma-Tabelle einen
+            gemeinsamen Zähler haben; in Beispiel 32 werden Ganzzahl und
+            Bruchteil mit demselben Zählerstand gelesen, eine neue Ganzzahl mit
+            dem nächsten.
+            (4) Für `wählt ein … aus` nimmt Beispiel 33 einen Wert der Ganzzahl-
+            Tabelle modulo der Länge und zählt denselben Zähler weiter; das
+            steht nur in der Notiz, nicht in REQ-SEM-03. Die Auswahl aus einer
+            leeren Liste ist nicht geregelt.
+            (5) Für eine fehlende, unlesbare oder falsch lange Master-Tabelle
+            gibt es keine Meldung; für die Meldung „mehr als ein Zyklus“ fehlt
+            der Exit-Code.
+Frage(n):   1. Was gilt, wenn die Grenzformel den Bereich nicht erreicht?
+            2. Abschneiden oder runden?
+            3. Ein Zähler oder zwei, und passt die Lesart aus Beispiel 32?
+            4. Passt die Listenauswahl aus Beispiel 33, und was gilt bei einer
+            leeren Liste?
+            5. Meldungen und Exit-Code für fehlerhafte Master-Tabellen?
+Optionen:   Zu 1: (a) Nach einer festen Zahl von Versuchen wird ein Wert direkt
+            im Bereich berechnet (Untergrenze + Bruchteil × Breite).
+            (b) Ist der Bereich schmaler als eine festgelegte Breite, ist das
+            ein Fehler.
+            Zu 4 (leere Liste): (a) Laufzeitfehler.
+            (b) Es wird nichts ausgewählt, die Variable behält ihren Wert.
+Antwort:
+1) Wenn die Formel den Bereich nicht erreicht, und die Ganzzahl direkt an einem Ende der erwarteten Grenze liegt, und es möglich ist, eine andere Ganzzahl zu wählen, sollte eine neue Ganzzahl gewählt werden, und die gewählte, und berechnete Gleitkommazahl sollte dann mit der neuen Ganzzahl addiert werden. Es sollte jedoch davor zweimal die Formel angewendet werden.
+2) abschneiden
+3) zwei, eine für jede Tabelle. Nicht ganz, da es für die Ganzzahlen und die Gleitkommazahlen einen eigen Zeiger geben sollte.
+4) Die Leseart passt nicht ganz, da beim Compilevorgang beide erzeugten Array aus den Dateien (`Mastertabelle_Ganzzahlen.txt` und `Mastertabelle_Gleitkommazahlen.txt`) dem Programm übergeben werden sollten. Falls mit `Liste` das erzeugte Array für die Zufallszahlen gemeint ist, dann sollte es zum Fehler `[FEHLER]: Es konnte kein Array für die Zufallszahlen erzeugt werden.`, wenn mit `Liste` gemeint ist, dass die Dateien für die Zufallszahlen leer sind, dann sollte der Fehler `[FEHLER]: Die Dateien für die Zufallszahlen sind leer.`, bzw. die Tabelle für die Gleitkommazahlen/Ganzzahlen sollte genannt werden, wenn nur eine leer ist, aufkommen. Hier liegt der Fehler außerhalb des Quellcodes, weshalb auf keine Zeile gezeigt werden kann.
+5) Es sollte der Fehlercode `1` verwendet werden, da es sich um einen Fehler während dem Compilieren handelt. Der Kompiler sollte die Tabelle nicht stillschweigend ersetzen/ergänzen oder mit einer unvollständigen Tabelle fortfahren.
+
+--------------------------------------------------------------------------------
+FF-189  Leere Dateien, Hinweise und fehlende Parameter
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antworten FF-165, FF-174 (1), (2), (6); REQ-CLI-01, REQ-CLI-03,
+            REQ-FILE-08, REQ-MOD-03, REQ-SYN-18
+Problem:    (1) Leer ist eine Datei mit 0 Bytes oder nur Leerraum. Eine Datei
+            nur mit Anmerkungen (oder nur mit einem UTF-8-BOM) gilt nicht als
+            leer, enthält aber keine Anweisung; der Text „es wird mindestens
+            eine Anweisung erwartet“ passt dann, wird aber nicht ausgegeben.
+            (2) Im Hinweis `Bibliothek '<Bibliothek>' ist leer und wird nicht
+            eingebunden.` ist unklar, ob der Modulname oder der Dateiname
+            gemeint ist, und ob zusätzlich der Hinweis aus REQ-MOD-03 (nicht
+            eingebundene Bibliothek, bisher ohne Wortlaut) erscheint.
+            (3) Für „keine Parameter übergeben“ gibt es nur den Hilfetext und
+            Exit-Code `2`, keinen Meldungstext.
+            (4) Der Hinweis bei Dateiende einer Eingabe lautet `[HINWEIS]: Die
+            Datei <Dateiname> ist leer.`; unklar ist, was bei einer Eingabe von
+            der Tastatur oder aus einer Pipe für `<Dateiname>` steht. Der Text
+            ähnelt den Meldungen zu leeren Quelldateien.
+            (5) Offen ist, ob bei einem Dateifehler die übrigen,
+            intakten Dateien nur geprüft oder auch geparst werden.
+Frage(n):   Bitte zu (1) bis (5) entscheiden.
+Optionen:   Zu (1): (a) Eine Datei ohne Anweisung gilt ebenfalls als leer.
+            (b) Sie ist nicht leer und gültig.
+            Zu (5): (a) Nur die Dateiprüfungen laufen für alle Dateien.
+            (b) Intakte Dateien werden auch geparst, ihre Fehler mit ausgegeben.
+Antwort:
+(1) Eine Datei ohne Anweisung gilt ebenfalls als leer, wenn sie nur Anmerkungen oder einen UTF-8-BOM enthält. Für ein Hauptprogramm ist das ein Fehler; bei einer Bibliothek gelten die Regeln für leere Bibliotheken.
+(2) Die Meldung sollte den Dateinamen und den Modulnamen eindeutig unterscheiden: `[HINWEIS]: <Datei>:1:1: Bibliothek '<Modulname>' ist leer.` Wenn eine Bibliothek übergeben wurde, aber nirgends eingebunden ist, erscheint zusätzlich der Hinweis aus REQ-MOD-03. Die Hinweise haben unterschiedliche Ursachen und sollten daher nicht zusammengelegt werden.
+(3) Bei fehlenden Parametern wird der Hilfetext ausgegeben und der Kompiler endet mit Exit-Code 2. Eine zusätzliche Fehlermeldung ist nicht notwendig, da der Hilfetext den Aufruf erklärt.
+(4) Bei einer Eingabe von der Tastatur oder aus einer Pipe sollte statt eines Dateinamens ein eindeutiger Bezeichner verwendet werden: `[HINWEIS]: Die Eingabe ist leer.`
+(5) Option (b). Intakte Dateien werden auch geparst; ihre Fehler werden mit ausgegeben. Ein Dateifehler in einer anderen Datei sollte nicht verhindern, dass weitere unabhängig prüfbare Fehler gefunden werden. Es wird aber kein ausführbares Programm erzeugt, solange Fehler vorliegen.
+
+--------------------------------------------------------------------------------
+FF-190  Zahlen mit mehreren Kommas; Spalte bei kleinem Satzanfang
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antworten FF-174 (8), (10); REQ-LEX-03, REQ-LEX-01a, EBNF
+            `number_literal`
+Problem:    Die Warnung `'1,2,4' wird als '1,24' gespeichert.` steht nur für
+            genau dieses Beispiel. Die Meldung `[FEHLER]: <Datei>:<Zeile>:1: Der
+            Variablenname muss groß geschrieben werden.` hat die feste Spalte
+            `1`; ein Satz kann aber eingerückt sein oder als zweiter Satz in
+            einer Zeile stehen.
+Frage(n):   1. Wird die Warnung allgemein mit dem tatsächlichen Literal und der
+            gespeicherten Zahl gebildet, und gilt sie auch für `1,2,4,5` (→
+            `1,245`)?
+            2. Steht in der zweiten Meldung die tatsächliche Spalte?
+Antwort:
+1) Bei `1,2,4,5` sollte bei der Warnung noch erwänt werden, dass `1,2,4,5` zu `1,245` umgewandelt wird. Dieser Sache sollte an der Warnung mit `Die Zahl <Zahl mit mehreren Kommas>, wird in <Zahl mit nur einem Komma> umgewandelt` angehängt. Sonst gilt deine Vermutung.
+2) Ja, da sollte die tatsächliche Spalte stehen.
+
+--------------------------------------------------------------------------------
+FF-191  Pfade und Namen: Einzelfälle
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antworten FF-147, FF-152, FF-157; REQ-LEX-05, REQ-LEX-09,
+            REQ-SYN-07, Blacklist.txt
+Problem:    (1) Ein Leerzeichen im Pfad wird mit `\` geschrieben; unter Windows
+            ist `\` zugleich Pfadtrenner. (2) Neben `Paul` eine Variable `Pauls`
+            anzulegen ist ein Fehler, ohne Meldungstext; ob `Pauls` allein (ohne
+            `Paul`) ein gültiger Name ist, ist nicht entschieden. (3) Nicht
+            geregelt ist, ob der Vergleich mit `Blacklist.txt` Groß- und
+            Kleinschreibung beachtet.
+Frage(n):   1. Wie werden Windows-Pfade geschrieben?
+            2. Fehlertext für `Pauls` neben `Paul`; ist `Pauls` allein erlaubt?
+            3. Wird beim Vergleich mit `Blacklist.txt` die Groß- und
+            Kleinschreibung beachtet?
+Optionen:   Zu 1: (a) Pfade werden immer mit `/` geschrieben, auch unter
+            Windows.
+            (b) Unter Windows gilt `\` als Trenner; ein Leerzeichen wird dort
+            anders geschrieben.
+Antwort:
+1) Da Windows vorerst nicht behandelt wird, sollte dieses Thema nicht behandelt werden. Das wird behandelt, wenn ein Windows Port erarbeitet wird.
+2) Ja
+3) Der Vergleich mit Blacklist.txt beachtet Groß- und Kleinschreibung nicht. Dadurch wird verhindert, dass ein verbotenes Schlüsselwort durch bloße Änderung der Groß-/Kleinschreibung als Name verwendet werden kann. Der Abgleich sollte jedoch nur bei der automatischen Generierung der nicht benannten Variablen vorkommen, und nicht bei dem vom Benutzer benannten Variablen.
+
+--------------------------------------------------------------------------------
+FF-192  Fehlende Meldungstexte
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      NFR-03, NFR-04; REQ-SYN-07, REQ-SYN-13, REQ-SYN-14, REQ-SYN-16,
+            REQ-MOD-05
+Problem:    Für die folgenden Fälle steht nur die Schwere in der Spezifikation:
+            (1) `immer` außerhalb einer Schleife (Fehler);
+            (2) `gibt das Ergebnis zurück`, ohne dass gerechnet wurde, zur
+            Compile-Zeit und zur Laufzeit;
+            (3) Lesen eines Werts, der nicht in der Liste ist, zur Compile-Zeit
+            und zur Laufzeit;
+            (4) zu wenige Argumente beim Funktionsaufruf (auch die Regel fehlt);
+            (5) verbotener Name (Wertnomen, Pronomen, Artikel, Schlüsselwort).
+            Außerdem: Im Text zum Index außerhalb des Bereichs ist bei
+            zweidimensionalen Arrays offen, welche Länge (Zeilen oder Felder)
+            genannt wird; im Text zum Einzelwert für eine Struktur, ob
+            `<Struktur>` der Strukturname oder  der Variablenname ist. Die Texte
+            zum Namenskonflikt in REQ-MOD-05 sind uneinheitlich: der neue für
+            Variablen trägt `<Datei>:<Zeile>:<Spalte>:`, die für Funktion und
+            Struktur nicht.
+Frage(n):   Wie lauten die Meldungen (1) bis (5)? Was gilt bei zu wenigen
+            Argumenten? Bitte auch die drei Einzelfragen am Ende beantworten.
+Optionen:   Zu (4): (a) Fehler.
+            (b) Fehlende Parameter erhalten den Standardwert ihres Typs, mit
+            Warnung.
+Antwort:
+(1) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Anweisung 'immer' darf nur innerhalb einer Schleife verwendet werden.`
+(2) Compilezeit: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, ein Ergebnis zurückzugeben, obwohl in der Funktion kein Ergebnis berechnet wurde.` Laufzeit: `[LAUFZEITFEHLER]: Es wird versucht, ein Ergebnis zurückzugeben, obwohl in der Funktion kein Ergebnis berechnet wurde.`
+(3) Compilezeit: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Wert '<Wert>' ist nicht in der Liste '<Listenname>'/im Array <Arrayname>/in der Struktur <Strukturname> enthalten.` Laufzeit: `[LAUFZEITFEHLER]: Der Wert '<Wert>' ist nicht in der Liste/Array/Struktur enthalten.`
+(4) Option (a). Es ist ein Fehler. Fehlende Parameter erhalten nicht automatisch einen Standardwert, da dadurch ein gewolltes Verhalten, welches nicht ausgeführt wird, im Programmcode unbemerkt bleiben könnte. Meldung: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Funktion '<Funktionsname>' wurden zu wenige Parameter übergeben. Erwartet werden <Anzahl erwartet>, übergeben wurden <Anzahl übergeben>.`
+(5) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, das verbotene Schlüsselnomen '<Name>' als Variable zu verwenden.`
+
+================================================================================
+ Ende der Follow-up-Fragen (Iteration 18) – 16 offen
+================================================================================

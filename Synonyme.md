@@ -5,8 +5,9 @@ dieser Phase vollständig. Die Phrasen dieser Datei und der EBNF (Spezifikatione
 sind gegenseitig abgeglichen; Phrasen der EBNF ohne eigene Zeile in den Abschnitten 1–7 stehen in
 Abschnitt 11.
 
-Die Wertnomen dieser Datei (Abschnitt 8) sind reservierte Wörter und dürfen nicht als Variablen-, Struktur- oder
-Funktionsnamen verwendet werden (REQ-LEX-01).
+Die Wertnomen dieser Datei (Abschnitt 8) sowie Pronomen, Artikel und Schlüsselwörter sind reservierte Wörter und
+dürfen nicht als Variablen-, Struktur- oder Funktionsnamen verwendet werden (REQ-LEX-01). Automatisch vergebene
+Parameternamen überspringen sie (REQ-SYN-07).
 
 ## 0. Allgemeine Regeln
 
@@ -26,8 +27,8 @@ Funktionsnamen verwendet werden (REQ-LEX-01).
 |---|---|---|---|
 | Zuweisung einer Zahl | `ist` | `lautet`, `entspricht`, `beträgt`, `misst`, `beläuft sich auf` | Zahlzuweisung (`REQ-SYN-01`); ein String (Literal oder Wert einer String-Variable) wird mit Warnung in eine Zahl umgewandelt; das gilt auch bei Feldern von Strukturen und Arrays |
 | Zuweisung eines Texts | `heißt` | `ist benannt`, `wird genannt`, `trägt den Namen`, `hat den Namen`, `wird bezeichnet als`, `wird betitelt`, `trägt die Bezeichnung`, `nennt sich`, `ist bezeichnet als`, `hat den Text`, `enthält den Text`, `beinhaltet den Text`, `besteht aus dem Text` | Weist immer einen Text zu; eine Zahl wird mit Warnung („Die Zahl <Wert> wird bei „heißt“ in einen Text umgewandelt.“) in einen String umgewandelt (`Paul heißt Emma.` → `"22"`); ein Wert in Anführungszeichen ist schon ein String, ohne Warnung (`REQ-SYN-01`); `Paul heißt Emma + 2.` hängt als Text an (`"222"`), `Paul heißt <Emma + 2>.` rechnet zuerst (`"24"`); zum Anhängen sind `+` und `plus` zulässig; `und` hängt nicht an, sondern verbindet zwei Anweisungen |
-| Zuweisung (Typ aus dem Wert) | `hat den Wert`, `besitzt den Wert` | `erhält den Wert`, `bekommt den Wert`, `führt den Wert` | Der Typ ergibt sich aus dem Wert (Siehe `REQ-SYN-01`); die Bezeichnung ist nur eine Gruppierung; `von` danach ist optional, auch bei den Alternativen (`hat den Wert von Emma`, `besitzt den Wert von …`); eine Rechnung in Klammern wird zuerst gerechnet und dann zugewiesen (`hat den Wert von <Emma + 2>`), ohne Klammern wird zuerst zugewiesen und dann gerechnet (`hat den Wert von Emma + 2`) |
-| Deklaration ohne Wert | `ist ein Text`, `ist eine Zahl`, `ist eine Gleitkommazahl` | – | Legt nur den Typ fest; bis zur ersten Zuweisung gilt der Standardwert (`""`, `0`, `0,0`); Lesen davor mit Warnung „Die Variable <Name> hat hier noch keinen Wert.“ (`REQ-SYN-01`) |
+| Zuweisung (Typ aus dem Wert) | `hat den Wert`, `besitzt den Wert` | `erhält den Wert`, `bekommt den Wert`, `führt den Wert` | Der Typ ergibt sich aus dem Wert (Siehe `REQ-SYN-01`); die Bezeichnung ist nur eine Gruppierung; `von` danach ist optional, auch bei den Alternativen (`hat den Wert von Emma`, `besitzt den Wert von …`); eine Rechnung in Klammern wird zuerst gerechnet und dann zugewiesen (`hat den Wert von <Emma + 2>`), ohne Klammern wird zuerst zugewiesen und dann gerechnet (`hat den Wert von Emma + 2`); eine neue Variable erhält ihren Typ ohne Klammern aus der Zuweisung (`hat den Wert von Emma / 2` → `int`, gerundet mit Warnung), mit Klammern aus dem Ergebnis (`hat den Wert von <Emma / 2>` → `double`) |
+| Deklaration ohne Wert | `ist ein Text`, `ist eine Zahl`, `ist eine Gleitkommazahl` | – | Legt nur den Typ fest; bis zur ersten Zuweisung gilt der Standardwert (`""`, `0`, `0,0`); bei `ist eine Zahl` legt die erste Zuweisung fest, ob der Typ `int` (Text oder Ganzzahl) oder `double` (sonst) ist; Lesen davor mit Warnung „Die Variable <Name> hat hier noch keinen Wert.“ (`REQ-SYN-01`) |
 | Neuzuweisung | `wird nun der Wert … übergeben` | `wird nun der Wert … gegeben`, `wird nun der Wert … zugewiesen`, `wird nun der Wert … zugeteilt`, `wird nun der Wert … überreicht`, `wird nun der Wert … überlassen` | Überschreibt/weist neuen Wert zu |
 | Feld ändern | `hat … in … geändert` | `hat … in … umgeändert`, `hat … in … abgeändert`, `hat … in … verwandelt`, `hat … in … umgewandelt`, `hat … in … korrigiert` | - |
 | Eingabe einer Zahl | `fragt nach einer Zahl`, `fragt nach einem Alter`, `fragt nach einem Gewicht` | `bittet um eine Zahl`, `verlangt eine Zahl`, `erfragt eine Zahl`, `fordert eine Zahl`, `erbittet eine Zahl` | Typbestimmung siehe `REQ-SYN-18` |
@@ -51,13 +52,13 @@ Funktionsnamen verwendet werden (REQ-LEX-01).
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Reihenfolge / Semantik-Hinweis |
 |---|---|---|---|
-| Summe | `berechnet die Summe von … und …`, `berechnet die Summe von … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, auch in Funktionskörpern; `zählt … und … zusammen` ist zulässig, auch mit mehr als zwei Werten (`zählt A, B und C zusammen`); in Funktionskörpern sind `zählt diese zwei Zahlen zusammen` und `addiert diese zwei Zahlen` zulässig, statt `zwei` jedes Zahlwort bis `zwölf` passend zur Anzahl der Parameter und Variablen der Funktion, oder `diese Zahlen` für alle Parameter und Variablen der Funktion; `rechnet … und … zusammen` ist eine Addition |
+| Summe | `berechnet die Summe von … und …`, `berechnet die Summe von … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, auch in Funktionskörpern; `zählt … und … zusammen` ist zulässig, auch mit mehr als zwei Werten (`zählt A, B und C zusammen`); in Funktionskörpern sind `zählt diese zwei Zahlen zusammen` und `addiert diese zwei Zahlen` zulässig, statt `zwei` jedes Zahlwort bis `zwölf`, darüber die Anzahl in Ziffern (`diese 13 Zahlen`), passend zur Anzahl der Parameter und Variablen der Funktion und der dort sichtbaren Top-Level-Variablen, oder `diese Zahlen` für alle diese Parameter und Variablen; Texte werden bei `diese … Zahlen` immer mit Warnung in Zahlen umgewandelt (`REQ-SYN-14`); `rechnet … und … zusammen` ist eine Addition |
 | Differenz | `berechnet die Differenz von … und …`, `berechnet die Differenz von … und … aus`, `subtrahiert … und …` | `ermittelt die Differenz von … und …`, `bildet die Differenz von … und …`, `rechnet … minus …`, `zieht … ab` | `A - B` (bzw. eigener Wert bei `zieht … ab`); `zusammen` nach `subtrahiert` ist verboten, auch in Funktionskörpern; `subtrahiert diese zwei Zahlen` ist ungültig, da die Reihenfolge eine Rolle spielt |
 | Produkt | `berechnet das Produkt von … und …`, `berechnet das Produkt von … und … aus`, `multipliziert … und …` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …` | `A * B`; `zusammen` nach `multipliziert` ist verboten, auch in Funktionskörpern; in Funktionskörpern ist `multipliziert diese zwei Zahlen` zulässig; `berechnet das Produkt … und …` ohne `von` ist ungültig |
 | Quotient | `berechnet den Quotienten von … und …`, `berechnet den Quotienten von … und … aus`, `dividiert … durch …` | `ermittelt den Quotienten von … und …`, `bildet den Quotienten von … und …`, `rechnet … geteilt durch …`, `teilt … durch …` | `A / B` als `double`, Nullprüfung von `B` vor der eigentlichen Berechnung; `dividiert … und …` ist ungültig; `dividiert diese zwei Zahlen` ist ungültig |
 | Ausrechnen vor Antwort | `rechnet es aus` | `berechnet es`, `ermittelt es`, `errechnet es`, `rechnet es nach` | Vor `und antwortet:` |
-| Erhöhen | `befördert … um …`, `wird um … erhöht` | `bringt … um …`, `transportiert … um …`, `fährt … um …`, `trägt … um …` | Erhöht Zielwert/Variablenwert |
-| Vermindern | `verliert …` | `verbraucht …`, `büßt … ein`, `gibt … ab`, `opfert …` | Vermindert Zielwert/Variablenwert |
+| Erhöhen | `befördert … um …`, `wird um … erhöht` | `bringt … um …`, `transportiert … um …`, `fährt … um …`, `trägt … um …` | Erhöht Zielwert/Variablenwert; ein String wird dafür mit Warnung in eine Zahl umgewandelt, das Ergebnis wieder in einen String (`REQ-SYN-16`) |
+| Vermindern | `verliert …` | `verbraucht …`, `büßt … ein`, `gibt … ab`, `opfert …` | Vermindert Zielwert/Variablenwert; ein String (auch ein String-Feld einer Struktur) wird dafür mit Warnung in eine Zahl umgewandelt, das Ergebnis wieder in einen String (`REQ-SYN-16`) |
 
 ---
 
@@ -65,9 +66,9 @@ Funktionsnamen verwendet werden (REQ-LEX-01).
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Hinweis |
 |---|---|---|---|
-| Funktionsdefinition | `merkt sich folgende Schritte:`, `merkt sich:` | `lernt folgende Schritte:`, `speichert folgende Schritte:`, `behält folgende Schritte im Kopf:`, `kennt folgende Schritte:` | - |
+| Funktionsdefinition | `merkt sich folgende Schritte:`, `merkt sich:` | `lernt folgende Schritte:`, `speichert folgende Schritte:`, `behält folgende Schritte im Kopf:`, `kennt folgende Schritte:` | Nach dem Doppelpunkt steht ein Leerzeichen, dann das öffnende `'` |
 | Parameterdeklaration | `nimmt …`, `übernimmt …`, `nimmt … entgegen` | - | Im Funktionskörper (`REQ-SYN-07`); Arten siehe nächste Zeile |
-| Parameterarten | `Zahl`/`Zahlen`, `Gleitkommazahl`, `Text`/`Texte`, `Variable`/`Variablen`, `Parameter` | - | `Zahl` → `int`, `Gleitkommazahl` → `double`, `Text` → `str`, `Variable`/`Parameter` → Typ aus der ersten Zuweisung (`REQ-SYN-07`) |
+| Parameterarten | `Zahl`/`Zahlen`, `Gleitkommazahl`, `Text`/`Texte`, `Variable`/`Variablen`, `Parameter` | - | `Zahl` → `int` oder `double` nach der ersten Zuweisung (Text oder Ganzzahl → `int`, sonst `double`, `REQ-SYN-01`), `Gleitkommazahl` → `double`, `Text` → `str`, `Variable`/`Parameter` → Typ aus der ersten Zuweisung (`REQ-SYN-07`) |
 | Rückgabe | `gibt … zurück` | `liefert … zurück`, `reicht … zurück`, `meldet … zurück` | - |
 | Funktionsaufruf (mit Argumenten) | `werden die Zahlen … gegeben`, `… übergeben` | `… gereicht`, `… überreicht`, `… geliefert`, `… zugespielt`, `… mitgegeben` | Funktionsaufruf mit Argumenten |
 | Funktionsaufruf ohne Ergebnis (`0` Arg.) | `… wird ausgeführt` | `… läuft ab`, `… startet`, `… wird gestartet`, `… wird angestoßen`, `… wird durchgeführt` | Aufruf ohne Argumente, Ergebnis verworfen |
@@ -80,7 +81,7 @@ Funktionsnamen verwendet werden (REQ-LEX-01).
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Hinweis |
 |---|---|---|---|
-| Tiefe Kopie | `übergibt`, `kopiert`, `schenkt` | `überreicht`, `vermacht`, `überlässt`, `reicht weiter`, `vererbt` | Erzeugt tiefe Kopie; bei `schenkt`, `vermacht` und `vererbt` wird danach der ursprüngliche Inhalt gelöscht, sofern er in einer Variable steht (`REQ-SYN-03`) |
+| Tiefe Kopie | `übergibt`, `kopiert`, `schenkt` | `überreicht`, `vermacht`, `überlässt`, `reicht weiter`, `vererbt` | Erzeugt tiefe Kopie; bei `schenkt`, `vermacht` und `vererbt` wird danach die Quelle geleert, sofern sie eine Variable ist: Sie bleibt bestehen und enthält eine leere Liste bzw. den Standardwert (`REQ-SYN-03`) |
 | Referenz | `zeigt` | `verweist auf`, `teilt mit`, `zeigt auf`, `führt vor`, `präsentiert` | Erzeugt Referenz |
 | Element anhängen | `fügt der Liste … hinzu` | `ergänzt die Liste um …`, `hängt an die Liste … an`, `schreibt … auf die Liste`, `setzt … auf die Liste`, `nimmt … in die Liste auf` | Hängt Element an |
 | Letztes Element löschen | `löscht den letzten Wert der Liste` | `entfernt den letzten Wert der Liste`, `streicht den letzten Wert der Liste`, `tilgt den letzten Wert der Liste`, `verwirft den letzten Wert der Liste` | Entfernt letztes Element; statt `Wert` darf jedes Wertnomen aus Abschnitt 8 stehen: `die letzte Zahl` meint eine Liste aus Zahlen, `den letzten Text` eine Liste aus Texten, `den letzten Wert` passt bei jedem Typ |
@@ -97,8 +98,8 @@ Funktionsnamen verwendet werden (REQ-LEX-01).
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Hinweis |
 |---|---|---|---|
 | Bedingung | `Wenn`, `Falls` | `Sofern`, `Insofern`, `Wenn nun`, `Falls nun` | Verzweigung (`REQ-SEM-05`) |
-| Größer | `größer`, `älter`, `schwerer` | `höher`, `länger`, `weiter`, `stärker` | `größer` für Zahlen & Strings (bei Strings wird die UTF-8-Byte-Summe verglichen); `länger` für Zahlen & Strings (hier wird die Länge der Strings als Basis für den Vergleich verwendet); alle anderen nur für Zahlen |
-| Kleiner | `kleiner`, `jünger`, `leichter` | `niedriger`, `kürzer`, `geringer`, `schwächer` | `kleiner` für Zahlen & Strings (bei Strings wird die UTF-8-Byte-Summe verglichen); `kürzer` für Zahlen & Strings (hier wird die Länge der Strings als Basis für den Vergleich verwendet); alle anderen nur für Zahlen |
+| Größer | `größer`, `älter`, `schwerer` | `höher`, `länger`, `weiter`, `stärker` | Alle für Zahlen & Strings; ein String wird mit Warnung in eine Zahl umgewandelt (`"22"` → `22`, sonst UTF-8-Byte-Summe, `REQ-SYN-02`); Ausnahme `länger`: hier wird die Länge der Strings als Basis für den Vergleich verwendet, ohne Umwandlung und ohne Warnung (`REQ-SYN-15`) |
+| Kleiner | `kleiner`, `jünger`, `leichter` | `niedriger`, `kürzer`, `geringer`, `schwächer` | Alle für Zahlen & Strings; ein String wird mit Warnung in eine Zahl umgewandelt (`"22"` → `22`, sonst UTF-8-Byte-Summe, `REQ-SYN-02`); Ausnahme `kürzer`: hier wird die Länge der Strings als Basis für den Vergleich verwendet, ohne Umwandlung und ohne Warnung (`REQ-SYN-15`) |
 | Durchlauf überspringen | `wird dieser Schleifendurchgang übersprungen`, `wird dieser Schleifendurchgang abgebrochen` | `wird dieser Schleifendurchgang ausgelassen`, `wird dieser Schleifendurchgang beendet`, `wird dieser Schleifendurchgang verworfen`, `wird dieser Schleifendurchgang übergangen` | `continue` |
 | Schleife beenden | `wird diese Schleife abgebrochen`, `wird diese Schleife übersprungen` | `wird diese Schleife beendet`, `wird diese Schleife verlassen`, `wird diese Schleife gestoppt`, `wird diese Schleife aufgegeben`, `wird diese Schleife unterbrochen` | `break` |
 
@@ -172,15 +173,17 @@ gelten als bekannte Verben (REQ-LEX-01a). Zusätzliche Alternativen sind bisher 
 | Zuweisung mit Einheit und Wertnomen | `hat <Zahl> <Einheit> <Wertnomen>` | `assignment` | z. B. `Das Auto hat 100 km Reichweite.` |
 | Umbenennen | `hat … in … umbenannt` | `assignment` | wie `heißt` (`REQ-SYN-11`) |
 | Negation | `ist das Negative von …` | `negation` | `REQ-SYN-14` |
+| Negative Zahl | `ist minus <Zahl>` | `assignment` | `X ist minus 3.` weist `-3` zu (`REQ-SYN-14`) |
 | Liste aus Werten | `…, … und … sind …` | `assignment` | z. B. `"Äpfel" … und "Trauben" sind Obst.` |
 | Leere Liste | `ist eine Liste` | `list_operation` | `REQ-SYN-13` |
 | Liste übergeben | `übergibt … eine Liste, auf dieser stehen die Zahlen …`, `übergibt … eine Liste, auf der die Zahlen … stehen` | `list_operation` | Verben siehe Abschnitt 5 |
+| Bestehende Liste verschenken | `schenkt … ihre Liste`, `schenkt … seine Liste` | `list_operation` | Das Subjekt muss eine Liste sein und wird danach geleert (`REQ-SYN-13`) |
 | Liste teilen | `zeigt … diese Liste` | `list_operation` | Verben siehe Abschnitt 5 |
 | Strukturdefinition | `besteht aus` | `struct_def` | `REQ-SYN-11` |
 | Struktur anlegen | `ist ein …, …` / `ist eine …, …` | `struct_instantiation` | Felder mit `besitzt`, `<Pronomen> <Feld> ist`, `hat … von` |
 | Array anlegen | `besteht aus … Feldern`, `besteht aus … * … Feldern`, `…, wo … hineingeschrieben werden können` | `array_def` | `REQ-SYN-12` |
-| Array-Feld schreiben | `Im … Feld in der … Zeile vom … wird … hineingeschrieben`, `Das … Feld … vom … ist …` | `array_write` | `REQ-SYN-12` |
-| Array-Feld lesen | `ist der Wert, der im … Feld in der … Zeile vom … steht` | `array_read` | `REQ-SYN-12` |
+| Array-Feld schreiben | `Im … Feld in der … Zeile vom … wird … hineingeschrieben`, `Im … Feld vom … wird … hineingeschrieben`, `Das … Feld … vom … ist …` | `array_write` | `REQ-SYN-12`; ohne Zeilenangabe bei eindimensionalen Arrays |
+| Array-Feld lesen | `ist der Wert, der im … Feld in der … Zeile vom … steht`, `ist der Wert, der im … Feld vom … steht` | `array_read` | `REQ-SYN-12`; ohne Zeilenangabe bei eindimensionalen Arrays; eine neue Variable erhält den Typ des gelesenen Werts (`REQ-SYN-01`) |
 | Array-Feld ausgeben | `gibt das … Feld … aus` | `io_statement` | `REQ-SYN-12` |
 | Ergebnis ausgeben | `…, und sagt das Ergebnis` | `calculation_stmt` | `REQ-SYN-14` |
 | Ergebnis merken | `… und merkt sich das Ergebnis` | `calculation_stmt` | Beispiel 41 |
