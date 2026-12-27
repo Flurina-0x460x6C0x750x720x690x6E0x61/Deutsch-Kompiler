@@ -5,9 +5,10 @@ dieser Phase vollständig. Die Phrasen dieser Datei und der EBNF (Spezifikatione
 sind gegenseitig abgeglichen; Phrasen der EBNF ohne eigene Zeile in den Abschnitten 1–7 stehen in
 Abschnitt 11.
 
-Die Wertnomen dieser Datei (Abschnitt 8) sowie Pronomen, Artikel und Schlüsselwörter sind reservierte Wörter und
-dürfen nicht als Variablen-, Struktur- oder Funktionsnamen verwendet werden (REQ-LEX-01). Automatisch vergebene
-Parameternamen überspringen sie (REQ-SYN-07).
+Die Wertnomen dieser Datei (Abschnitt 8), alle Nomen, die in den Phrasen dieser Datei und von Spezifikationen.md
+vorkommen (Schlüsselnomen, z. B. `Summe`, `Liste`, `Modul`, `Feld`, `Zeile`), sowie Pronomen, Artikel und
+Schlüsselwörter sind reservierte Wörter und dürfen nicht als Variablen-, Struktur- oder Funktionsnamen verwendet
+werden (REQ-LEX-01). Automatisch vergebene Parameternamen überspringen sie (REQ-SYN-07).
 
 ## 0. Allgemeine Regeln
 
@@ -52,13 +53,14 @@ Parameternamen überspringen sie (REQ-SYN-07).
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Reihenfolge / Semantik-Hinweis |
 |---|---|---|---|
-| Summe | `berechnet die Summe von … und …`, `berechnet die Summe von … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, auch in Funktionskörpern; `zählt … und … zusammen` ist zulässig, auch mit mehr als zwei Werten (`zählt A, B und C zusammen`); in Funktionskörpern sind `zählt diese zwei Zahlen zusammen` und `addiert diese zwei Zahlen` zulässig, statt `zwei` jedes Zahlwort bis `zwölf`, darüber die Anzahl in Ziffern (`diese 13 Zahlen`), passend zur Anzahl der Parameter und Variablen der Funktion und der dort sichtbaren Top-Level-Variablen, oder `diese Zahlen` für alle diese Parameter und Variablen; Texte werden bei `diese … Zahlen` immer mit Warnung in Zahlen umgewandelt (`REQ-SYN-14`); `rechnet … und … zusammen` ist eine Addition |
+| Summe | `berechnet die Summe von … und …`, `berechnet die Summe von … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, auch in Funktionskörpern; `zählt … und … zusammen` ist zulässig, auch mit mehr als zwei Werten (`zählt A, B und C zusammen`); in Funktionskörpern sind `zählt diese zwei Zahlen zusammen` und `addiert diese zwei Zahlen` zulässig, statt `zwei` jedes Zahlwort bis `zwölf` oder die Anzahl in Ziffern (`diese 2 Zahlen`), über zwölf nur in Ziffern (`diese 13 Zahlen`), passend zur Anzahl der Parameter und Variablen der Funktion und der dort sichtbaren Top-Level-Variablen, oder `diese Zahlen` für alle diese Parameter und Variablen; Texte werden bei `diese … Zahlen` immer mit Warnung in Zahlen umgewandelt (`REQ-SYN-14`); `rechnet … und … zusammen` ist eine Addition |
+| Texte aneinanderhängen (in Funktionskörpern) | `addiert diese zwei Texte`, `zählt diese zwei Texte zusammen` | `summiert diese zwei Texte`, `rechnet diese zwei Texte zusammen` | Hängt die Werte aller Parameter und Variablen der Funktion und der dort sichtbaren Top-Level-Variablen aneinander; Zahlen werden in Texte umgewandelt und mit angehängt; Anzahl wie bei `diese … Zahlen` (Zahlwort bis `zwölf` oder Ziffern), oder `diese Texte` für alle (`REQ-SYN-14`) |
 | Differenz | `berechnet die Differenz von … und …`, `berechnet die Differenz von … und … aus`, `subtrahiert … und …` | `ermittelt die Differenz von … und …`, `bildet die Differenz von … und …`, `rechnet … minus …`, `zieht … ab` | `A - B` (bzw. eigener Wert bei `zieht … ab`); `zusammen` nach `subtrahiert` ist verboten, auch in Funktionskörpern; `subtrahiert diese zwei Zahlen` ist ungültig, da die Reihenfolge eine Rolle spielt |
 | Produkt | `berechnet das Produkt von … und …`, `berechnet das Produkt von … und … aus`, `multipliziert … und …` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …` | `A * B`; `zusammen` nach `multipliziert` ist verboten, auch in Funktionskörpern; in Funktionskörpern ist `multipliziert diese zwei Zahlen` zulässig; `berechnet das Produkt … und …` ohne `von` ist ungültig |
 | Quotient | `berechnet den Quotienten von … und …`, `berechnet den Quotienten von … und … aus`, `dividiert … durch …` | `ermittelt den Quotienten von … und …`, `bildet den Quotienten von … und …`, `rechnet … geteilt durch …`, `teilt … durch …` | `A / B` als `double`, Nullprüfung von `B` vor der eigentlichen Berechnung; `dividiert … und …` ist ungültig; `dividiert diese zwei Zahlen` ist ungültig |
 | Ausrechnen vor Antwort | `rechnet es aus` | `berechnet es`, `ermittelt es`, `errechnet es`, `rechnet es nach` | Vor `und antwortet:` |
-| Erhöhen | `befördert … um …`, `wird um … erhöht` | `bringt … um …`, `transportiert … um …`, `fährt … um …`, `trägt … um …` | Erhöht Zielwert/Variablenwert; ein String wird dafür mit Warnung in eine Zahl umgewandelt, das Ergebnis wieder in einen String (`REQ-SYN-16`) |
-| Vermindern | `verliert …` | `verbraucht …`, `büßt … ein`, `gibt … ab`, `opfert …` | Vermindert Zielwert/Variablenwert; ein String (auch ein String-Feld einer Struktur) wird dafür mit Warnung in eine Zahl umgewandelt, das Ergebnis wieder in einen String (`REQ-SYN-16`) |
+| Erhöhen | `befördert … um …`, `wird um … erhöht` | `bringt … um …`, `transportiert … um …`, `fährt … um …`, `trägt … um …` | Erhöht Zielwert/Variablenwert; ein String wird dafür mit Warnung in eine Zahl umgewandelt, das Ergebnis wieder in einen String; bei einer Liste muss die Position, bei einem Array und einer Struktur das Feld angegeben sein, sonst Fehler (`REQ-SYN-16`) |
+| Vermindern | `verliert …` | `verbraucht …`, `büßt … ein`, `gibt … ab`, `opfert …` | Vermindert Zielwert/Variablenwert; ein String (auch ein String-Feld einer Struktur) wird dafür mit Warnung in eine Zahl umgewandelt, das Ergebnis wieder in einen String; bei einer Liste muss die Position, bei einem Array und einer Struktur das Feld angegeben sein, sonst Fehler (`REQ-SYN-16`) |
 
 ---
 
@@ -68,7 +70,7 @@ Parameternamen überspringen sie (REQ-SYN-07).
 |---|---|---|---|
 | Funktionsdefinition | `merkt sich folgende Schritte:`, `merkt sich:` | `lernt folgende Schritte:`, `speichert folgende Schritte:`, `behält folgende Schritte im Kopf:`, `kennt folgende Schritte:` | Nach dem Doppelpunkt steht ein Leerzeichen, dann das öffnende `'` |
 | Parameterdeklaration | `nimmt …`, `übernimmt …`, `nimmt … entgegen` | - | Im Funktionskörper (`REQ-SYN-07`); Arten siehe nächste Zeile |
-| Parameterarten | `Zahl`/`Zahlen`, `Gleitkommazahl`, `Text`/`Texte`, `Variable`/`Variablen`, `Parameter` | - | `Zahl` → `int` oder `double` nach der ersten Zuweisung (Text oder Ganzzahl → `int`, sonst `double`, `REQ-SYN-01`), `Gleitkommazahl` → `double`, `Text` → `str`, `Variable`/`Parameter` → Typ aus der ersten Zuweisung (`REQ-SYN-07`) |
+| Parameterarten | `Zahl`/`Zahlen`, `Gleitkommazahl`, `Text`/`Texte`, `Variable`/`Variablen`, `Parameter` | - | `Zahl` → `int` oder `double` nach der ersten Zuweisung im Funktionskörper (Text oder Ganzzahl → `int`, sonst und ohne eindeutige Zuweisung `double`, `REQ-SYN-01`), `Gleitkommazahl` → `double`, `Text` → `str`, `Variable`/`Parameter` → Typ aus der ersten Zuweisung (`REQ-SYN-07`) |
 | Rückgabe | `gibt … zurück` | `liefert … zurück`, `reicht … zurück`, `meldet … zurück` | - |
 | Funktionsaufruf (mit Argumenten) | `werden die Zahlen … gegeben`, `… übergeben` | `… gereicht`, `… überreicht`, `… geliefert`, `… zugespielt`, `… mitgegeben` | Funktionsaufruf mit Argumenten |
 | Funktionsaufruf ohne Ergebnis (`0` Arg.) | `… wird ausgeführt` | `… läuft ab`, `… startet`, `… wird gestartet`, `… wird angestoßen`, `… wird durchgeführt` | Aufruf ohne Argumente, Ergebnis verworfen |
@@ -81,7 +83,7 @@ Parameternamen überspringen sie (REQ-SYN-07).
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Hinweis |
 |---|---|---|---|
-| Tiefe Kopie | `übergibt`, `kopiert`, `schenkt` | `überreicht`, `vermacht`, `überlässt`, `reicht weiter`, `vererbt` | Erzeugt tiefe Kopie; bei `schenkt`, `vermacht` und `vererbt` wird danach die Quelle geleert, sofern sie eine Variable ist: Sie bleibt bestehen und enthält eine leere Liste bzw. den Standardwert (`REQ-SYN-03`) |
+| Tiefe Kopie | `übergibt`, `kopiert`, `schenkt` | `überreicht`, `vermacht`, `überlässt`, `reicht weiter`, `vererbt` | Erzeugt tiefe Kopie; bei `schenkt`, `vermacht` und `vererbt` wird danach die Quelle geleert, sofern sie eine Variable ist: Sie bleibt bestehen und enthält eine leere Liste bzw. den Standardwert (`REQ-SYN-03`); alle Verben dieser Zeile gelten auch in der Form `… ihre Liste`/`… seine Liste` (`REQ-SYN-13`) |
 | Referenz | `zeigt` | `verweist auf`, `teilt mit`, `zeigt auf`, `führt vor`, `präsentiert` | Erzeugt Referenz |
 | Element anhängen | `fügt der Liste … hinzu` | `ergänzt die Liste um …`, `hängt an die Liste … an`, `schreibt … auf die Liste`, `setzt … auf die Liste`, `nimmt … in die Liste auf` | Hängt Element an |
 | Letztes Element löschen | `löscht den letzten Wert der Liste` | `entfernt den letzten Wert der Liste`, `streicht den letzten Wert der Liste`, `tilgt den letzten Wert der Liste`, `verwirft den letzten Wert der Liste` | Entfernt letztes Element; statt `Wert` darf jedes Wertnomen aus Abschnitt 8 stehen: `die letzte Zahl` meint eine Liste aus Zahlen, `den letzten Text` eine Liste aus Texten, `den letzten Wert` passt bei jedem Typ |
@@ -173,17 +175,19 @@ gelten als bekannte Verben (REQ-LEX-01a). Zusätzliche Alternativen sind bisher 
 | Zuweisung mit Einheit und Wertnomen | `hat <Zahl> <Einheit> <Wertnomen>` | `assignment` | z. B. `Das Auto hat 100 km Reichweite.` |
 | Umbenennen | `hat … in … umbenannt` | `assignment` | wie `heißt` (`REQ-SYN-11`) |
 | Negation | `ist das Negative von …` | `negation` | `REQ-SYN-14` |
-| Negative Zahl | `ist minus <Zahl>` | `assignment` | `X ist minus 3.` weist `-3` zu (`REQ-SYN-14`) |
+| Negative Zahl | `ist minus <Zahl>` | `assignment` | `X ist minus 3.` weist `-3` zu, `X ist minus -3.` weist `3` zu (`REQ-SYN-14`) |
 | Liste aus Werten | `…, … und … sind …` | `assignment` | z. B. `"Äpfel" … und "Trauben" sind Obst.` |
 | Leere Liste | `ist eine Liste` | `list_operation` | `REQ-SYN-13` |
 | Liste übergeben | `übergibt … eine Liste, auf dieser stehen die Zahlen …`, `übergibt … eine Liste, auf der die Zahlen … stehen` | `list_operation` | Verben siehe Abschnitt 5 |
-| Bestehende Liste verschenken | `schenkt … ihre Liste`, `schenkt … seine Liste` | `list_operation` | Das Subjekt muss eine Liste sein und wird danach geleert (`REQ-SYN-13`) |
+| Bestehende Liste weitergeben | `übergibt … ihre Liste`, `kopiert … ihre Liste`, `schenkt … ihre Liste` (auch mit `seine Liste`) | `list_operation` | Verben siehe Abschnitt 5; das Ziel wird bei Bedarf angelegt; nach `schenkt`, `vermacht` und `vererbt` wird das Subjekt geleert; ist das Subjekt keine Liste, wird sein Wert mit Warnung an die Liste des Ziels angehängt (`REQ-SYN-13`) |
 | Liste teilen | `zeigt … diese Liste` | `list_operation` | Verben siehe Abschnitt 5 |
 | Strukturdefinition | `besteht aus` | `struct_def` | `REQ-SYN-11` |
 | Struktur anlegen | `ist ein …, …` / `ist eine …, …` | `struct_instantiation` | Felder mit `besitzt`, `<Pronomen> <Feld> ist`, `hat … von` |
 | Array anlegen | `besteht aus … Feldern`, `besteht aus … * … Feldern`, `…, wo … hineingeschrieben werden können` | `array_def` | `REQ-SYN-12` |
 | Array-Feld schreiben | `Im … Feld in der … Zeile vom … wird … hineingeschrieben`, `Im … Feld vom … wird … hineingeschrieben`, `Das … Feld … vom … ist …` | `array_write` | `REQ-SYN-12`; ohne Zeilenangabe bei eindimensionalen Arrays |
 | Array-Feld lesen | `ist der Wert, der im … Feld in der … Zeile vom … steht`, `ist der Wert, der im … Feld vom … steht` | `array_read` | `REQ-SYN-12`; ohne Zeilenangabe bei eindimensionalen Arrays; eine neue Variable erhält den Typ des gelesenen Werts (`REQ-SYN-01`) |
+| Element mit `der Wert` lesen | `ist der Wert, der an der Position … von der Liste … steht`, `ist der Wert, der an der Position … des Arrays … steht` | `value_read` | `REQ-SYN-12`, `REQ-SYN-13`; Position ab 1; bei Arrays nur eindimensional; eine neue Variable erhält den Typ des gelesenen Werts (`REQ-SYN-01`) |
+| Strukturfeld mit `der Wert` lesen | `ist der Wert, der im Feld … der Struktur … steht` | `value_read` | `REQ-SYN-11`; eine neue Variable erhält den Typ des gelesenen Werts (`REQ-SYN-01`) |
 | Array-Feld ausgeben | `gibt das … Feld … aus` | `io_statement` | `REQ-SYN-12` |
 | Ergebnis ausgeben | `…, und sagt das Ergebnis` | `calculation_stmt` | `REQ-SYN-14` |
 | Ergebnis merken | `… und merkt sich das Ergebnis` | `calculation_stmt` | Beispiel 41 |

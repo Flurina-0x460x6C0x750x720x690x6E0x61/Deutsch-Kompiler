@@ -23,7 +23,7 @@
 ## 2. Präprozessierung & Datei-Validierung (Pre-Flight Pipeline)
 Bevor der Lexer den Quelltext verarbeitet, durchläuft jede Eingabedatei eine strikte Validierungs-Pipeline.
 
-**Compiler-Aufrufe:**
+**Kompiler-Aufrufe:**
 Kompilierung:
 ```bash
 deutsch <Hauptprogramm.deu> [<Bibliothek1.deu> ... <BibliothekN.deu>] [--Ziel, -z <Zielordner>] [--Name, -n <Name>]
@@ -47,9 +47,9 @@ deutsch -v
 
 ### 2.0 Kommandozeile
 
-* REQ-CLI-01 (Reihenfolge der Dateien): Die erste übergebene Datei ist immer das Hauptprogramm. Alle weiteren Dateien sind Bibliotheken; ihre Reihenfolge auf der Kommandozeile ist nicht relevant.
+* REQ-CLI-01 (Reihenfolge der Dateien): Die erste übergebene Datei ist immer das Hauptprogramm. Alle weiteren Dateien sind Bibliotheken; ihre Reihenfolge auf der Kommandozeile ist nicht relevant, außer für die Verarbeitung der Module eines Zyklus (REQ-MOD-10).
   * Relative Pfade, die dem Kompiler auf der Kommandozeile übergeben werden (Hauptprogramm, Bibliotheken, `--Ziel`/`-z`), gelten ab dem Arbeitsverzeichnis, in dem der Kompiler aufgerufen wird.
-  * Das Hauptprogramm fehlt nur dann, wenn dem Kompiler gar keine Parameter übergeben werden; sonst zählt immer die erste übergebene Datei als Hauptprogramm. Werden keine Parameter übergeben, ist das der Fehler, dass keine Parameter übergeben wurden (fehlende Argumente, REQ-CLI-03).
+  * Das Hauptprogramm fehlt nur dann, wenn dem Kompiler gar keine Parameter übergeben werden; sonst zählt immer die erste übergebene Datei als Hauptprogramm. Werden keine Parameter übergeben, gilt das als fehlende Argumente: Der Hilfetext wird ausgegeben, und der Kompiler endet mit dem Exit-Code `2` (REQ-CLI-03).
 * REQ-CLI-02 (Optionen): Optionen sind case-sensitiv und werden exakt in der angegebenen Schreibweise erkannt: `--Hilfe`/`-h`, `--Version`/`-v`, `--Ziel`/`-z <Zielordner>`, `--Name`/`-n <Name>`.
 * REQ-CLI-03 (Hilfetext): Bei `--Hilfe`, `-h` sowie bei falschen oder fehlenden Argumenten wird folgender Text ausgegeben:
 ```text
@@ -71,7 +71,7 @@ deutsch --Version
 
 deutsch -v
 ```
-  * Bei falschen oder fehlenden Argumenten endet der Kompiler mit dem Exit-Code `2` (CLI- und Aufruffehler, NFR-04).
+  * Bei falschen oder fehlenden Argumenten endet der Kompiler mit dem Exit-Code `2` (CLI- und Aufruffehler, NFR-04). Werden dem Kompiler keine Parameter übergeben, wird außer dem Hilfetext keine Meldung ausgegeben, da der Hilfetext den Aufruf erklärt.
   * Bei ausdrücklichem `--Hilfe`/`-h` liegt kein Fehler vor; der Kompiler endet mit dem Exit-Code `0`.
 * REQ-CLI-04 (Versionsausgabe): `--Version` und `-v` geben ausschließlich die Versionsnummer in der Form `<Major Update>.<Minor Update>.<Bugfix>` aus.
 * REQ-CLI-05 (Ausgabe): Der Kompiler erzeugt genau ein ausführbares Programm (in Version 1.0.0 keine Bibliotheken).
@@ -81,13 +81,13 @@ deutsch -v
 ### 2.1 Dateiendungs-Prüfung & Modul-Reihenfolge
 * REQ-FILE-01 (Endung .deu): Der Kompiler prüft, ob die Zieldatei die Dateiendung .deu besitzt. Die Groß-/Kleinschreibung der Endung ist irrelevant (`.deu`, `.DEU`, `.Deu` sind gültig).
 * REQ-FILE-02 (Fallback für Fremdendungen): Besitzt eine Datei eine abweichende Endung oder keine Endung, wird geprüft, ob es sich um eine valide UTF-8-kodierte Textdatei handelt.
-  * Ergebnis: Ausgabe der Warnung `[WARNUNG]: Die Datei <Dateiname> besitzt nicht die Endung '.deu'` und Fortsetzung der Kompilierung. Die Warnung hängt nicht von einer Zeile ab, da die Endung zum Dateinamen gehört; der Dateiname steht deshalb im Text (NFR-03).
-* REQ-FILE-03 (Abhängigkeitsgraph): Über `Das Modul <Modulname> wird eingebunden.` bzw. `Das Modul <Modulname> wird aufgerufen.` (und die Synonyme aus `Synonyme.md`) definierte Abhängigkeiten werden als gerichteter Graph erfasst. Enthält der Graph keinen Zyklus, ergibt seine topologische Sortierung die Kompilierreihenfolge. Zyklische Einbindungen sind erlaubt (REQ-MOD-10).
+  * Ergebnis: Ausgabe der Warnung `[WARNUNG]: Die Datei <Dateiname> besitzt nicht die Endung '.deu'.` und Fortsetzung der Kompilierung. Die Warnung hängt nicht von einer Zeile ab, da die Endung zum Dateinamen gehört; der Dateiname steht deshalb im Text (NFR-03).
+* REQ-FILE-03 (Abhängigkeitsgraph): Über `Das Modul <Modulname> wird eingebunden.` bzw. `Das Modul <Modulname> wird aufgerufen.` (und die Synonyme aus `Synonyme.md`) definierte Abhängigkeiten werden als gerichteter Graph erfasst. Enthält der Graph keinen Zyklus, ergibt seine topologische Sortierung die Kompilierreihenfolge. Zyklische Einbindungen sind erlaubt (REQ-MOD-10); die Module eines Zyklus werden in der Reihenfolge verarbeitet, in der sie auf der Kommandozeile stehen.
 
 ### 2.2 Integritäts- und Codierungsprüfung
 
 * REQ-FILE-04 (Zeichenkodierung): Dateien, die nicht im UTF-8-Format vorliegen, sind ein Fehler – unabhängig von ihrer Endung. UTF-16, UTF-32 und andere Kodierungen gelten als falsche Codierung. Der Kompiler beendet sich ordnungsgemäß (alle geöffneten Dateien werden geschlossen) und gibt vorher eine Meldung mit dem Dateinamen aus.
-  * Abbruch bei Dateifehlern: Ein Dateifehler (REQ-FILE-04 bis REQ-FILE-08) bricht den Kompiler nicht sofort ab. Es werden alle übergebenen Dateien geprüft und ihre Fehler gesammelt (NFR-03); erst danach bricht der Kompiler ab, und es wird kein ausführbares Programm erzeugt.
+  * Abbruch bei Dateifehlern: Ein Dateifehler (REQ-FILE-04 bis REQ-FILE-08) bricht den Kompiler nicht sofort ab. Es werden alle übergebenen Dateien geprüft und ihre Fehler gesammelt (NFR-03). Dateien ohne Dateifehler werden auch geparst; ihre Fehler werden mit ausgegeben, damit ein Dateifehler in einer anderen Datei nicht verhindert, dass weitere, unabhängig prüfbare Fehler gefunden werden. Erst danach bricht der Kompiler ab; solange Fehler vorliegen, wird kein ausführbares Programm erzeugt.
   * Fehlerausgabe: Falsche Codierung (mit Dateinamen). Die Angabe der erkannten Codierung ist nicht vorgeschrieben. Text: `[FEHLER]: <Datei>: Die Datei ist nicht in UTF-8 codiert.` (Format für Meldungen ohne Stelle im Quelltext, NFR-03)
   * Das gilt für das Hauptprogramm und für jede übergebene Bibliothek, auch wenn sie von keiner anderen Datei eingebunden wird.
 * REQ-FILE-05 (Mime-Type / Binärschutz): Die Binärprüfung erfolgt **vor** der UTF-8-Prüfung.
@@ -107,9 +107,10 @@ deutsch -v
   * Eine übergebene Datei, die wegen fehlender Leserechte nicht gelesen werden kann, ist ein Fehler – beim Hauptprogramm wie bei jeder Bibliothek, auch wenn die Bibliothek von keiner anderen Datei eingebunden wird: `[FEHLER]: <Datei>: Die Datei kann durch fehlende Leserechte nicht gelesen werden.`
   * Fehlende Schreibrechte auf Quelldateien (Hauptprogramm und Bibliotheken) werden ignoriert, da der Kompiler die Quelldateien nur liest.
 * REQ-FILE-08 (Leere Dateien):
-  * Eine Datei ist leer, wenn sie 0 Bytes groß ist oder nur Leerraum enthält.
+  * Eine Datei ist leer, wenn sie 0 Bytes groß ist oder nur Leerraum enthält. Eine Datei ohne Anweisung, die nur Anmerkungen (REQ-LEX-07) oder nur einen UTF-8-BOM (REQ-FILE-06) enthält, gilt ebenfalls als leer.
   * Eine leere Bibliothek ist für sich kein Fehler. Ein Fehler entsteht erst, wenn auf eine Funktion oder Struktur verwiesen wird, die in dieser Datei existieren müsste. Allgemein gilt: Jeder Verweis auf eine nicht existierende Funktion oder Struktur ist ein Fehler.
-  * Eine leere Bibliothek, die von keiner anderen Datei eingebunden wird, erzeugt einen Hinweis; die Kompilierung wird fortgesetzt. Text: `[HINWEIS]: <Datei>:1:1: Bibliothek '<Bibliothek>' ist leer und wird nicht eingebunden.`
+  * Eine leere Bibliothek erzeugt einen Hinweis; die Kompilierung wird fortgesetzt. Text: `[HINWEIS]: <Datei>:1:1: Bibliothek '<Modulname>' ist leer.` `<Datei>` ist der Dateiname, `<Modulname>` der Modulname der Bibliothek (REQ-MOD-01).
+  * Wird die leere Bibliothek übergeben, aber nirgends eingebunden, erscheint zusätzlich der Hinweis aus REQ-MOD-03. Die beiden Hinweise haben unterschiedliche Ursachen und werden nicht zusammengelegt.
   * Ein leeres Hauptprogramm ist ein Fehler; es wird kein ausführbares Programm erzeugt. Text: `[FEHLER]: <Datei>:1:1: Hauptprogramm ist leer; es wird mindestens eine Anweisung erwartet.` Da ein leeres Hauptprogramm eine leere Datei ist, ist das ein Dateifehler; der Kompiler endet mit dem Exit-Code `3` (NFR-04).
 
 ### 2.3 Module und Bibliotheken
@@ -120,7 +121,7 @@ deutsch -v
     ```text
     [FEHLER]: Die Bibliothek <Bibliothekname> aus der Zeile <Zeilennummer der Einbindung> wurde für die Kompilierung nicht übergeben, und kann dadurch nicht gefunden werden.
     ```
-* REQ-MOD-03 (Nicht verwendete Bibliothek): Wird eine Bibliothek übergeben, aber nirgends eingebunden, gibt der Kompiler einen Hinweis aus und verfährt so, als wäre sie nicht übergeben worden.
+* REQ-MOD-03 (Nicht verwendete Bibliothek): Wird eine Bibliothek übergeben, aber nirgends eingebunden, gibt der Kompiler einen Hinweis aus und verfährt so, als wäre sie nicht übergeben worden. Ist die Bibliothek außerdem leer, erscheint dieser Hinweis zusätzlich zum Hinweis aus REQ-FILE-08.
 * REQ-MOD-04 (Mehrfache Einbindung):
   * Wird dasselbe Modul in mehreren Dateien eingebunden, stellt der Kompiler (nach dem Prinzip von Include-Guards in C/C++) unsichtbar für den Benutzer sicher, dass seine Definitionen nur einmal im Programm vorhanden sind.
   * Wird dasselbe Modul in derselben Datei mehrfach eingebunden, ist nur die erste Einbindung gültig. Zu jeder weiteren Einbindung wird ein Hinweis ausgegeben; bezieht sie sich eindeutig auf dieselbe Datei, hat sie keine weitere Auswirkung auf die Kompilierung.
@@ -129,7 +130,7 @@ deutsch -v
   * Exportierte Namen werden nicht in den globalen Namensraum importiert, sondern qualifiziert angesprochen: `<Modulname>.<Funktions-, Struktur- oder Variablenname>` (Punkt ohne Whitespace).
   * Funktionen anderer Module werden ausschließlich mit dem voll qualifizierten Namen angesprochen, auch am Ende von `… welches <Funktion> zurückgibt` (Beispiel 25: `Emma übergibt Multiplikation.Flurina …`).
   * Funktionen des eigenen Moduls werden unqualifiziert aufgerufen (in `Multiplikation.deu`: `Paul übergibt Flurina …`).
-  * Jede Datei spricht nur Module an, die sie selbst einbindet, und immer über `<Modulname>.<Name>`. Bindet das Hauptprogramm `A` ein und `A` bindet `B` ein, erreicht das Hauptprogramm eine Funktion aus `B` nur, wenn es `B` selbst einbindet, und dann über `B.<Funktionsname>`. `A.B.<Funktionsname>` ist ein Fehler.
+  * Jede Datei spricht nur Module an, die sie selbst einbindet, und immer über `<Modulname>.<Name>`. Bindet das Hauptprogramm `A` ein und `A` bindet `B` ein, erreicht das Hauptprogramm eine Funktion aus `B` nur, wenn es `B` selbst einbindet, und dann über `B.<Funktionsname>`. `A.B.<Funktionsname>` ist ein Fehler (Meldung bei zyklischen Einbindungen: REQ-MOD-10).
   * Lexikalische Unterscheidung zu Dateinamen: Eine Folge `<Modulname>.<Funktions-, Struktur- oder Variablenname>` ist ein qualifizierter Name (REQ-LEX-05). Eine Datei wie `Multiplikation.txt` bei eingebundenem Modul `Multiplikation` ist zulässig und führt zu keiner Meldung, da die Endung sie eindeutig vom qualifizierten Namen unterscheidet.
   * Namenskonflikt: Ergibt ein im Quelltext fest angegebener Dateiname `<Dateiname>.<Endung>` denselben Text wie `<Modul>.<Funktion>`, `<Modul>.<Struktur>` oder `<Modul>.<Variablenname>` eines eingebundenen Moduls (z. B. Datei `Multiplikation.Flurina`, wenn das Modul `Multiplikation` die Funktion oder Struktur `Flurina` besitzt), ist das ein Fehler zur Compilezeit (Namenskonflikt). Voraussetzung ist, dass der Teil vor dem Punkt dem Modulnamen gleicht. Meldungstexte:
     * Funktion: `[FEHLER]: Der Dateiname <Dateiname> ist gleich wie die Funktion <Funktionsname> des Moduls <Modulname>.`
@@ -141,13 +142,15 @@ deutsch -v
 * REQ-MOD-06 (Marker und Export): Funktionen, Strukturen und Top-Level-Variablen, die nach dem Marker `Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.` definiert werden, werden nicht an einbindende Programme weitergegeben. Wird die Datei als Bibliothek verwendet, wird der Code nach dem Marker nicht kompiliert (er erscheint nicht im erzeugten Programm).
 * REQ-MOD-07 (Namenskollisionen und doppelte Übergabe):
   * Durch die Qualifizierung kollidieren Funktionen, Strukturen und Top-Level-Variablen einer Bibliothek nicht mit gleichnamigen Variablen oder Funktionen des einbindenden Programms (z. B. `A.Flurina` und eine Funktion `Flurina` im Hauptprogramm mit gleichen Parametern).
-  * Jede übergebene Datei ist ein eigenes Modul. Haben zwei übergebene Dateien denselben Modulnamen, ist das immer ein Fehler, auch wenn das Modul nirgends eingebunden wird: `[FEHLER]: Es wurden dem Compiler zwei Bibliotheken übergeben, die gleich heißen. Es kann nicht aufgelöst werden, welche die gültige ist.` Der Fehler betrifft keine einzelne Datei und steht deshalb ohne Dateinamen (NFR-03).
+  * Jede übergebene Datei ist ein eigenes Modul. Haben zwei übergebene Dateien denselben Modulnamen, ist das immer ein Fehler, auch wenn das Modul nirgends eingebunden wird: `[FEHLER]: Es wurden dem Kompiler zwei Bibliotheken übergeben, die gleich heißen. Es kann nicht aufgelöst werden, welche die gültige ist.` Der Fehler betrifft keine einzelne Datei und steht deshalb ohne Dateinamen (NFR-03).
     * Das gilt auch, wenn dieselbe Datei mehrfach übergeben wird (auch einmal mit relativem und einmal mit absolutem Pfad): Fehler in der Art von `Das Modul <Modulname> wurde dem Kompiler doppelt übergeben.`
     * Wird das Modul eingebunden, ist das ein Fehler in der Art von `Das Modul <Modulname> konnte nicht aufgelöst werden, da das Modul mit zwei unterschiedlichen Pfaden dem Kompiler übergeben wurde.`; Datei, Zeile und Spalte der Einbindung stehen vor dem Text (NFR-03).
 * REQ-MOD-08 (Ausführung): Ausgeführt wird ausschließlich der Top-Level-Code des Hauptprogramms (der ersten übergebenen Datei), vor und nach dem optionalen Marker `Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.`. Top-Level-Code von Bibliotheken wird nie ausgeführt; Bibliotheken liefern Funktionen, Strukturen und Top-Level-Variablen (REQ-MOD-05). Beispiel 24: Bei `deutsch Hauptprogramm.deu Multiplikation.deu` wird nur `Emma übergibt …` ausgeführt, bei `deutsch Multiplikation.deu Hauptprogramm.deu` nur `Paul übergibt …`. Nach dem Marker dürfen auch Funktions- und Strukturdefinitionen stehen. Diese werden jedoch nicht dem Hauptprogramm übergeben. Wert der Top-Level-Variablen einer Bibliothek: REQ-SYN-08.
 * REQ-MOD-09 (Gesamtprogramm): Der Kompiler analysiert zuerst das Hauptprogramm (eingebundene Bibliotheken, verwendete Funktionen), danach jede Bibliothek, und erzeugt aus allen Teilen eine einzige ausführbare Binärdatei. Funktionsaufrufe werden zu Sprüngen bzw. Aufrufen innerhalb dieser Binärdatei. Einzelne Bibliotheken dürfen intern als Objektdateien vorgehalten werden (NFR-01).
 * REQ-MOD-10 (Zyklische Einbindungen): Zyklische Einbindungen sind erlaubt (z. B. `A` bindet `B` ein und `B` bindet `A` ein), da `A` Funktionen aus `B` benötigen kann und umgekehrt; das gilt für Bibliotheken wie für das Hauptprogramm. Die Einbindung selbst führt zu keiner Meldung.
-  * Ein Fehler entsteht erst, wenn eine Funktion, Struktur oder Variable über den Zyklus aufgerufen wird: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Eine <Funktion/Struktur/Variable> kann nicht über einen Zyklus`
+  * Ein Fehler entsteht erst, wenn eine Funktion, Struktur oder Variable über den Zyklus aufgerufen wird: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Eine <Funktion/Struktur/Variable> kann nicht über einen Zyklus aufgerufen werden.`
+  * Über den Zyklus geht jeder qualifizierte Name mit mehr als einem Modul (`A.B.<Name>`, REQ-MOD-05).
+  * Die Module eines Zyklus werden in der Reihenfolge verarbeitet, in der sie auf der Kommandozeile stehen (REQ-FILE-03).
   * Der Fehler lässt sich vermeiden, indem die Funktion direkt aufgerufen wird, ohne über das andere Modul zu gehen.
 
 ---
@@ -157,13 +160,13 @@ deutsch -v
 ### 3.1 Lexer-Regeln
 * REQ-LEX-01 (Identifikation von Variablen/Entitäten durch Großschreibung): Ein Token wird vom Lexer nur dann als Bezeichner (Identifier) erkannt, wenn es mit einem Großbuchstaben beginnt. Klein geschriebene Wörter (z. B. ist, heißt, sagt, und, wenn) werden strikt als Schlüsselwörter, Verben oder Operatoren klassifiziert.
   * Regulärer Ausdruck: `[A-ZÄÖÜẞ][a-zäöüß0-9_]*`. Großbuchstaben sind nur als erstes Zeichen erlaubt, der Unterstrich nicht als erstes Zeichen. Es gelten nur deutsche Buchstaben; andere Buchstaben (é, ñ …) sind nicht zulässig. Es erfolgt keine Unicode-Normalisierung. Der Unterstrich ist an jeder Stelle außer der ersten erlaubt (`Max_muster_2`). Die Regel gilt auch für automatisch erzeugte Parameternamen (REQ-SYN-07).
-  * Reservierte Wörter: Die Wertnomen aus `Synonyme.md` und aus dieser Spezifikation sowie Pronomen, Artikel und Schlüsselwörter (mit großem Anfangsbuchstaben, z. B. `Er`, `Sie`, `Der`, `Eine`, `Wenn`, `Solange`, `Im`) dürfen nicht als Variablen-, Struktur- oder Funktionsnamen verwendet werden. Andere Wörter sind als Namen nicht verboten; das gilt auch für die Namen aus den Beispielen (z. B. `Emma`, `Auto`, `Obst`). Strukturfelder dürfen Wertnomen als Namen tragen (z. B. Feld `Alter`, Beispiel 30). Ausgeschriebene Währungsnamen (z. B. `Euro`) sind gewöhnliche Bezeichner (REQ-SYN-02).
+  * Reservierte Wörter: Die Wertnomen aus `Synonyme.md` und aus dieser Spezifikation, alle Nomen, die in dieser Spezifikation und in `Synonyme.md` als Teil einer Phrase der Sprache festgelegt sind (Schlüsselnomen, z. B. `Summe`, `Liste`, `Modul`, `Feld`, `Zeile`), sowie Pronomen, Artikel und Schlüsselwörter (mit großem Anfangsbuchstaben, z. B. `Er`, `Sie`, `Der`, `Eine`, `Wenn`, `Solange`, `Im`) dürfen nicht als Variablen-, Struktur- oder Funktionsnamen verwendet werden. Wird ein reserviertes Wort als Name verwendet, ist das ein Fehler. Meldung: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, das verbotene Schlüsselnomen '<Name>' als Variable zu verwenden.` Andere Wörter sind als Namen nicht verboten; das gilt auch für die Namen aus den Beispielen (z. B. `Emma`, `Auto`, `Obst`). Strukturfelder dürfen Wertnomen als Namen tragen (z. B. Feld `Alter`, Beispiel 30). Ausgeschriebene Währungsnamen (z. B. `Euro`) sind gewöhnliche Bezeichner (REQ-SYN-02).
 * REQ-LEX-01a (Satzanfang): Am Satzanfang großgeschriebene Schlüsselwörter, Artikel und Pronomen (`Wenn`, `Falls`, `Solange`, `Das`, `Der`, `Eine`, `Ein`, `Im`, `Dieses`, `Er`, `Sie` …) werden nicht als Bezeichner erkannt; sie sind als Namen verboten (REQ-LEX-01).
   * Verfahren: Es wird gezählt, wie viele großgeschriebene Wörter vor dem Zuweisungsverb stehen. Steht mehr als ein großgeschriebenes Wort davor, gilt das erste als Satzanfang, und der erste Buchstabe des Satzes wird für die Analyse in einen Kleinbuchstaben umgewandelt (`Das Auto ist 5.`: `Das` ist ein Artikel, `Auto` der Bezeichner). Steht nur ein großgeschriebenes Wort davor, ist es der Bezeichner.
   * Zuweisungsverben sind alle Phrasen aus `Synonyme.md`, Abschnitt 1. Sätze ohne Zuweisungsverb werden anhand der übrigen Phrasen aus `Synonyme.md` behandelt.
   * Passt ein Satz zu keiner Grammatikregel, ist das ein Syntaxfehler (Familie „Syntax und Grammatik“, NFR-04), unabhängig davon, ob er ein bekanntes Verb enthält, z. B. bei einem Tippfehler im Verb selbst oder daneben (`Flurina berechnet den Qutienten …`). Jeder Satz außerhalb von Anmerkungen und Strings muss eine Anweisung sein.
   * Bekannte Verben sind alle Phrasen der EBNF (Abschnitt 3.2) und alle Phrasen aus `Synonyme.md` einschließlich ihrer Pluralformen (REQ-LEX-09), z. B. auch `besteht aus`, `hineingeschrieben`, `sind`, `ist das Negative von`. EBNF und `Synonyme.md` sind gegenseitig abgeglichen; Phrasen der EBNF ohne eigene Zeile in den Abschnitten 1–7 stehen in `Synonyme.md`, Abschnitt 11.
-  * Ist der erste Buchstabe eines Satzes kleingeschrieben, wird eine Warnung ausgegeben (für den Kompiler irrelevant, im Deutschen aber ein Fehler). Das gilt für jeden Satz, auch innerhalb von Blöcken. Steht das Verb an zweiter Stelle und wird am Satzanfang eine Variable erwartet, ist ein kleingeschriebener Satzanfang dagegen ein Fehler (`anna ist 5.`). Meldung: `[FEHLER]: <Datei>:<Zeile>:1: Der Variablenname muss groß geschrieben werden.`
+  * Ist der erste Buchstabe eines Satzes kleingeschrieben, wird eine Warnung ausgegeben (für den Kompiler irrelevant, im Deutschen aber ein Fehler). Das gilt für jeden Satz, auch innerhalb von Blöcken. Steht das Verb an zweiter Stelle und wird am Satzanfang eine Variable erwartet, ist ein kleingeschriebener Satzanfang dagegen ein Fehler (`anna ist 5.`). Meldung: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Variablenname muss groß geschrieben werden.` `<Spalte>` ist die tatsächliche Spalte des kleingeschriebenen Wortes, auch wenn der Satz eingerückt ist oder als zweiter Satz in einer Zeile steht.
   * Jeder Block beginnt mit einem Satzanfang, auch wenn er auf `, ` (Komma und Leerzeichen) folgt: Sein erstes Wort wird wie jeder andere Satzanfang behandelt, und die Inversionsstellung ist dort nicht erlaubt (`Solange Anna größer als 2 ist, "Anna verliert den Wert 2.".`).
 * REQ-LEX-02 (Pronomen & Irrelevante Füllwörter / Whitespace):
   * Pronomen (z. B. ihr, ihren, seinen, sein, er, sie, es, sich) werden vom Lexer als eigene Token geliefert. Der Parser verwendet sie dort, wo die Grammatik sie vorschreibt, und überspringt sie überall sonst wie Whitespace. Feste Phrasen, die ein Pronomen enthalten (z. B. `merkt sich`, `rechnet es aus`, `wenn es aufgerufen wird`), haben Vorrang.
@@ -187,7 +190,7 @@ deutsch -v
   * Der leere String (`""`, `''`) enthält kein Zeichen und hat die Länge 0. Beim Verketten addieren sich die Längen (`""` + `"5"` → `"5"`, Länge 1; `""` + `""` → `""`, Länge 0).
   * Ein nicht geschlossenes Anführungszeichen ist ein Fehler, der an der Position des öffnenden Anführungszeichens gemeldet wird.
   * Zahlen (Ganzzahlen und Gleitkommazahlen) werden als numerische Literale erkannt. Dezimaltrenner ist ausschließlich das Komma; es ist nur dann Dezimaltrenner, wenn unmittelbar davor und danach eine Ziffer steht. Ein Komma gefolgt von Whitespace trennt Listenelemente. Der Punkt ist kein Dezimaltrenner.
-  * Weitere Kommas: Eine Zahl enthält höchstens ein Dezimalkomma. Folgt in einer Zahl nach dem Dezimalkomma ein weiteres Komma ohne Leerzeichen (`1,2,4`), wird eine Warnung ausgegeben; die Zahl wird ohne das weitere Komma gespeichert (`1,24`). Meldung: `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: '1,2,4' wird als '1,24' gespeichert.`
+  * Weitere Kommas: Eine Zahl enthält höchstens ein Dezimalkomma. Folgen in einer Zahl nach dem Dezimalkomma weitere Kommas ohne Leerzeichen (`1,2,4`, `1,2,4,5`), wird eine Warnung ausgegeben; die Zahl wird ohne die weiteren Kommas gespeichert (`1,24`, `1,245`). Meldung: `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: '<Zahl mit mehreren Kommas>' wird als '<Zahl mit nur einem Komma>' gespeichert.`, mit dem tatsächlichen Literal und der gespeicherten Zahl (z. B. `'1,2,4' wird als '1,24' gespeichert.`). Enthält die Zahl mehr als zwei Kommas (`1,2,4,5`), wird an die Warnung angehängt: `Die Zahl <Zahl mit mehreren Kommas>, wird in <Zahl mit nur einem Komma> umgewandelt`
   * Zahlwörter: `eins` bis `zwölf` werden als Zahlen erkannt, aber nur außerhalb von Anführungszeichen; in Anführungszeichen sind sie Teil eines Strings.
   * Sonderfall Blöcke: `'...'` dient als Block-Delimiter für Funktionskörper (siehe function_def). Die Kontextregel aus Abschnitt 3.3 (Anweisungsanfang → Block, nach Kommunikations- und Zuweisungsverben → String) gilt für alle Anführungszeichenarten, auch auf oberster Ebene.
 * REQ-LEX-04 (Statement-Terminator): Ein Punkt `.` gilt nur dann als Statement-Terminator, wenn ihm unmittelbar ein Whitespace-Zeichen (Leerzeichen, Tab, Zeilenumbruch) oder das Dateiende folgt. Andernfalls ist der Punkt Teil eines Tokens (z. B. Dateiname `Emma.txt`, qualifizierter Name `Multiplikation.Flurina`).
@@ -213,8 +216,8 @@ deutsch -v
 * REQ-LEX-09 (Flexion):
   * Ordinalzahlen werden in allen Flexionsformen akzeptiert (`erste`, `ersten`, `erster`, `erstes` … `zwölfte`, `zwölften` …). Ab 13 werden Ordinalzahlen als Ziffern mit Endung geschrieben (`13te`, `13ten`, `13ter`, `13tes` …), bis zur Grenze des Ganzzahlbereichs.
   * Bezeichner werden nicht auf eine Grundform zurückgeführt (Feld `Namen` bleibt `Namen`). Genus und Kasus von Artikeln werden nicht geprüft.
-  * Genitiv: Der Genitiv eines Bezeichners wird durch Anhängen eines `s` gebildet (`Pauls Alter`); `Paul` und `Pauls` beziehen sich auf dieselbe Variable. Neben einer Variable `Paul` eine eigene Variable `Pauls` anzulegen ist ein Fehler. Einen Genitiv mit Apostroph gibt es nicht: Bezeichner, die auf `s`, `ß`, `x` oder `z` enden, verwenden `von` (`das Alter von Max`, REQ-SYN-11).
-  * Plural-Subjekte gehören zum Umfang vor `1.0.0`. Zulässige Formen: `die zwei`, `beide`, `<Bezeichner 1> und <Bezeichner 2>`. Zunächst gelten sie nur für zwei Variablen; die Implementierung muss für mehr Variablen erweiterbar sein. `die zwei` und `beide` beziehen sich auf die Variablen der Bedingung desselben Satzes (Beispiel 36). Enthält der Satz keine zwei unterschiedlichen Variablen, wird Satz für Satz zurückgegangen, bis zwei unterschiedliche Variablen gefunden sind; diese sind gemeint. Werden bis zum Dateianfang bzw. Blockanfang keine zwei unterschiedlichen Variablen gefunden, ist das ein Fehler. Der Fehler ist auf den Typ der gefundenen Variable zugeschnitten, da sich z. B. ein Array anders verhält als eine Struktur. Bei einer Liste wird der Wert angehängt.
+  * Genitiv: Der Genitiv eines Bezeichners wird durch Anhängen eines `s` gebildet (`Pauls Alter`); `Paul` und `Pauls` beziehen sich auf dieselbe Variable. Neben einer Variable `Paul` eine eigene Variable `Pauls` anzulegen ist ein Fehler. Gibt es keine Variable `Paul`, ist `Pauls` ein gültiger Name. Einen Genitiv mit Apostroph gibt es nicht: Bezeichner, die auf `s`, `ß`, `x` oder `z` enden, verwenden `von` (`das Alter von Max`, REQ-SYN-11).
+  * Plural-Subjekte gehören zum Umfang vor `1.0.0`. Zulässige Formen: `die zwei`, `beide`, `<Bezeichner 1> und <Bezeichner 2>`. Zunächst gelten sie nur für zwei Variablen; die Implementierung muss für mehr Variablen erweiterbar sein. `die zwei` und `beide` beziehen sich auf die Variablen der Bedingung desselben Satzes (Beispiel 36). Enthält der Satz keine zwei unterschiedlichen Variablen, wird Satz für Satz zurückgegangen, bis zwei unterschiedliche Variablen gefunden sind; diese sind gemeint. Die Suche endet am Anfang des Blocks, in dem die Anweisung steht, außerhalb eines Blocks am Dateianfang. Werden bis dahin keine zwei unterschiedlichen Variablen gefunden, ist das ein Fehler, bei jedem Typ der gefundenen Variable (Zahl, Text, Array, Liste, Struktur) mit demselben Text: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es konnten keine zwei unterschiedlichen Variablen für das Plural-Subjekt 'die zwei' gefunden werden.` Bei einer Liste wird der Wert angehängt: der Wert des Subjekts oder der ausdrücklich angegebene Wert, bei Bedarf nach REQ-SYN-02 umgewandelt.
   * Eine Anweisung mit Plural-Subjekt wird immer einmal ausgeführt, nicht je Subjekt (Beispiel 36: `Wir sind gleich groß.` erscheint einmal).
   * Verbformen: Es gelten die Pluralformen (3. Person Plural) aller Verben aus `Synonyme.md`, z. B. `sagen`, `geben … aus`, `rufen`, `flüstern` (`Synonyme.md`, Abschnitt 0).
   * Wertausgabe: Eine Wertausgabe mit Plural-Subjekt gibt die Werte aller Subjekte in einer Zeile aus, getrennt wie bei Listen (REQ-SYN-13): `Anna und Paula sagen ihren Wert.` gibt bei den Werten 55 und 26 `55 und 26` aus; bei mehr Subjekten (spätere Erweiterung) z. B. `1, 2 und 3`.
@@ -252,6 +255,7 @@ simple_statement  ::= module_import
                     | array_def
                     | array_write
                     | array_read
+                    | value_read
                     | function_def
                     | function_param_decl
                     | function_arith
@@ -358,10 +362,11 @@ plural_subject    ::= "die zwei" | "beide" | identifier "und" identifier ;
                          Bedingung desselben Satzes; enthält der Satz keine
                          zwei unterschiedlichen Variablen, wird Satz für
                          Satz zurückgegangen, bis zwei unterschiedliche
-                         Variablen gefunden sind; werden bis zum
-                         Dateianfang bzw. Blockanfang keine zwei
-                         gefunden, ist das ein Fehler (bei einer Liste
-                         wird der Wert angehängt); Anweisung wird einmal
+                         Variablen gefunden sind; die Suche endet am
+                         Blockanfang (außerhalb eines Blocks am
+                         Dateianfang); werden keine zwei gefunden, ist
+                         das ein Fehler (bei einer Liste wird der Wert
+                         angehängt); Anweisung wird einmal
                          ausgeführt, Verben im Plural; Wertausgabe
                          in einer Zeile wie bei Listen ("55 und 26").
                          In allen Anweisungen darf an der Stelle des
@@ -419,7 +424,8 @@ assignment        ::= [ article ] identifier ( "heißt" | "ist" )
                         ( literal | identifier ) "übergeben"
                     | [ article ] identifier "ist" negation
                     | [ article ] identifier "ist" "minus" number_literal
-                        (* "X ist minus 3." weist -3 zu, REQ-SYN-14 *)
+                        (* "X ist minus 3." weist -3 zu, "X ist minus -3."
+                           weist 3 zu, REQ-SYN-14 *)
                     | identifier "hat" pronoun "in"
                         ( identifier | string_literal ) "umbenannt"
                         (* wie "heißt", REQ-SYN-11 *)
@@ -502,6 +508,19 @@ array_read        ::= identifier "ist der Wert, der im" ordinal
                          eine neue Variable den Typ des gelesenen Werts
                          (REQ-SYN-01) *)
 
+value_read        ::= identifier "ist der Wert, der an der Position"
+                        list_position
+                        ( "von der Liste" | "des Arrays" ) identifier
+                        "steht"
+                    | identifier "ist der Wert, der im Feld" identifier
+                        "der Struktur" identifier "steht" ;
+                      (* Lesen mit "der Wert" aus einer Liste, einem
+                         eindimensionalen Array oder einem Feld einer
+                         Strukturvariable; Positionen ab 1; eine neue
+                         Variable erhält den Typ des gelesenen Werts
+                         (REQ-SYN-01, REQ-SYN-11, REQ-SYN-12,
+                         REQ-SYN-13) *)
+
 (* --- 3. Berechnungen & Zufall --- *)
 (* Rechenphrasen und Synonyme: Synonyme.md, Abschnitt 3:
    - "zusammen" ist bei "addiert", "subtrahiert", "multipliziert" und "dividiert"
@@ -540,6 +559,9 @@ calc_phrase       ::= "berechnet" calc_noun "von" argument "und" argument
                         (* nur in Funktionskörpern; nicht bei
                            "subtrahiert" und "dividiert", da dort die
                            Reihenfolge eine Rolle spielt *)
+                    | "addiert" text_ref
+                        (* nur in Funktionskörpern; hängt die Werte
+                           als Texte aneinander (REQ-SYN-14) *)
                     | ( "zählt" | "rechnet" ) argument "und" argument
                         "zusammen"
                         (* Summe *)
@@ -710,8 +732,10 @@ param_type        ::= "Zahl" | "Gleitkommazahl" | "Text" | "Referenz"
 
 parameter_ref     ::= "diese" ( number_word | number_literal ) "Zahlen"
                     | "diese Zahlen" ;
-                      (* number_word ohne "eins"; über zwölf steht die
-                         Anzahl in Ziffern ("diese 13 Zahlen"). Die Anzahl
+                      (* number_word ohne "eins"; bis zwölf steht die
+                         Anzahl als Zahlwort oder in Ziffern ("diese 2
+                         Zahlen"), über zwölf in Ziffern ("diese 13
+                         Zahlen"). Die Anzahl
                          muss der Anzahl aller Parameter, aller bis dahin
                          in der Funktion definierten Variablen und aller
                          dort sichtbaren Top-Level-Variablen entsprechen,
@@ -719,9 +743,17 @@ parameter_ref     ::= "diese" ( number_word | number_literal ) "Zahlen"
                          Parameter und Variablen; Texte werden immer mit
                          Warnung in Zahlen umgewandelt (REQ-SYN-14) *)
 
+text_ref          ::= "diese" ( number_word | number_literal ) "Texte"
+                    | "diese Texte" ;
+                      (* Anzahl wie bei parameter_ref; die Werte aller
+                         dieser Parameter und Variablen werden
+                         aneinandergehängt; Zahlen werden in Texte
+                         umgewandelt und mit angehängt (REQ-SYN-14) *)
+
 function_arith    ::= identifier "zählt" ( argument | parameter_ref )
                         { [ "," | "und" ] ( argument | parameter_ref ) }
-                        "zusammen" ;
+                        "zusammen"
+                    | identifier "zählt" text_ref "zusammen" ;
                       (* "addiert"/"subtrahiert"/"multipliziert"/
                          "dividiert … und … zusammen" ist ungültig:
                          "zusammen" ist bei diesen Verben auch in
@@ -733,7 +765,9 @@ function_arith    ::= identifier "zählt" ( argument | parameter_ref )
                          Zahlen zusammen" ist zulässig (Beispiele 21, 22);
                          "diese zwei Zahlen" steht für die Parameter
                          und Variablen der Funktion und die dort
-                         sichtbaren Top-Level-Variablen (REQ-SYN-14). *)
+                         sichtbaren Top-Level-Variablen (REQ-SYN-14).
+                         "zählt diese zwei Texte zusammen" hängt die
+                         Werte als Texte aneinander (text_ref). *)
 
 return_stmt       ::= identifier "gibt" return_value "zurück" ;
 return_value      ::= "das Ergebnis" | "das Produkt" | "die Summe"
@@ -798,13 +832,17 @@ list_operation    ::= identifier ( "übergibt" | "kopiert" | "schenkt" )
                           list_literal
                         | "eine Liste, auf der die Zahlen" list_literal
                           "stehen" )
-                    | identifier "schenkt" identifier
-                        ( "ihre" | "seine" ) "Liste"
-                        (* bestehende Liste verschenken: Das Subjekt
-                           muss eine Liste sein; das Ziel erhält eine
-                           tiefe Kopie, danach wird das Subjekt geleert
-                           und bleibt bestehen (REQ-SYN-03,
-                           REQ-SYN-13) *)
+                    | identifier ( "übergibt" | "kopiert" | "schenkt" )
+                        identifier ( "ihre" | "seine" ) "Liste"
+                        (* bestehende Liste weitergeben: Das Ziel
+                           erhält eine tiefe Kopie und wird angelegt,
+                           wenn es noch nicht besteht; bei "schenkt",
+                           "vermacht" und "vererbt" wird das Subjekt
+                           danach geleert und bleibt bestehen. Ist das
+                           Subjekt keine Liste: Warnung, sein Wert wird
+                           an die Liste des Ziels angehängt; ist das
+                           Ziel eine Variable, die keine Liste ist:
+                           Fehler (REQ-SYN-03, REQ-SYN-13) *)
                     | identifier "zeigt" identifier
                         "diese Liste"
                     | identifier "löscht" list_last "der Liste"
@@ -866,6 +904,9 @@ movement_stmt     ::= [ article ] identifier "befördert" identifier
                         "erhöht"
                         (* aus Synonyme.md, Abschnitt 3 ("Erhöhen"),
                            z. B. "Anna wird um 5 erhöht." (REQ-SYN-07) *)
+                        (* Liste oder Array ohne Angabe der Position bzw.
+                           des Felds und Struktur ohne Angabe des Felds:
+                           Fehler (REQ-SYN-16) *)
                     ;
 
 (* --- 9. Dateien --- *)
@@ -903,9 +944,9 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
 * REQ-SYN-01 (Statische Typinferenz):
   * Bei Erstzuweisung erhält ein Bezeichner einen festen Typ (`int`, `double`, `str`, `list<T>`, `array`, `struct`).
   * Ganzzahlen belegen 256 Bit mit Vorzeichen. Liegt das Ergebnis einer Rechnung außerhalb des Wertebereichs (Überlauf), ist das ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Ergebnis der Ganzzahlrechnung liegt außerhalb des Wertebereichs.`
-  * Gleitkommazahlen verwenden das Format IEEE 754 binary256 (Software-Implementierung). Überschreitet der Betrag eines Ergebnisses (nach dem Runden) den größten darstellbaren Wert von binary256 (≈ `1,61 * 10^{78913}`), würde nach IEEE 754 ±Unendlich entstehen; das ist ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Ergebnis der Kommazahlrechnung liegt außerhalb des Wertebereichs und würde ±Unendlich werden.` NaN kann nicht entstehen.
-  * Ein Zahl-Literal außerhalb des darstellbaren Bereichs ist ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich geht von <'-2^{255}' bis '-2^{255}' (bei Ganzzahlen)/Maximaler Gesamtwert '± 1,61 × 10^{78913}' und Kleinster normalisierter Wert '2,48^{-78913}' (bei Gleitkommazahlen)>.` Der Teil in spitzen Klammern richtet sich danach, ob die Zahl eine Ganzzahl oder eine Gleitkommazahl ist.
-  * Zeitpunkt: Steht beim Kompilieren deterministisch fest, dass ein Wert außerhalb des Wertebereichs liegt, ist das ein Fehler des Kompilers mit den obigen Texten. Entsteht der Überlauf erst während der Ausführung (z. B. mit einem Wert aus einer Eingabe), ist er ein Laufzeitfehler (REQ-SEM-06): `[LAUFZEITFEHLER]: Zahlenwert liegt außerhalb des gültigen Wertebereichs. Der Wertebereich geht von <'-2^{255}' bis '-2^{255}' (bei Ganzzahlen)/Maximaler Gesamtwert '± 1,61 × 10^{78913}' und Kleinster normalisierter Wert '2,48^{-78913}' (bei Gleitkommazahlen)>.` In beiden Fällen ist der Exit-Code `7` (Typen und Semantik, NFR-04).
+  * Gleitkommazahlen verwenden das Format IEEE 754 binary256 (Software-Implementierung). Überschreitet der Betrag eines Ergebnisses (nach dem Runden) den größten darstellbaren Wert von binary256 (≈ `1,61 * 10^{78913}`), würde nach IEEE 754 ±Unendlich entstehen; das ist ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Ergebnis der Kommazahlrechnung liegt außerhalb des Wertebereichs und würde ±Unendlich werden.` NaN kann nicht entstehen. Ein Betrag unter dem kleinsten normalisierten Wert von binary256 ist kein Fehler; das Ergebnis ist `0,0`.
+  * Ein Zahl-Literal außerhalb des darstellbaren Bereichs ist ein Fehler. Bei einer Ganzzahl: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Ganzzahlen geht von '<minimaler Wert für Ganzzahlen bei Ganzzahlen>' bis '<maximaler Wert bei Ganzzahlen>'.` Bei einer Gleitkommazahl: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Gleitkommazahlen geht von '-<Maximaler Betrag>' bis '+<Maximaler Betrag>'.` Für die Platzhalter stehen die Grenzen des Wertebereichs: bei Ganzzahlen `-2^{255}` und `2^{255} - 1`, bei Gleitkommazahlen der größte darstellbare Betrag von binary256 (≈ `1,61 * 10^{78913}`).
+  * Zeitpunkt: Steht beim Kompilieren deterministisch fest, dass ein Wert außerhalb des Wertebereichs liegt, ist das ein Fehler des Kompilers mit den obigen Texten. Entsteht der Überlauf erst während der Ausführung (z. B. mit einem Wert aus einer Eingabe), ist er ein Laufzeitfehler (REQ-SEM-06). Bei einer Ganzzahl: `[LAUFZEITFEHLER]: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Ganzzahlen geht von '<minimaler Wert für Ganzzahlen bei Ganzzahlen>' bis '<maximaler Wert bei Ganzzahlen>'.` Bei einer Gleitkommazahl: `[LAUFZEITFEHLER]: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Gleitkommazahlen geht von '-<Maximaler Betrag>' bis '+<Maximaler Betrag>'.` `<Literal>` ist dabei die Zahl, die außerhalb des Wertebereichs liegt (z. B. die eingegebene Zahl). In beiden Fällen ist der Exit-Code `7` (Typen und Semantik, NFR-04).
   * Gemischte Listen: Direkt nach dem Anlegen werden die Werte bei Bedarf in Richtung `int` → `double` → `str` konvertiert:
     * `int` und `double` gemischt → alle Werte werden `double` (Beispiel 27: `list<double>`).
     * `int` und `str` gemischt → alle Werte werden `str`.
@@ -924,7 +965,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
     * `Paul heißt <Emma + 2>.` → Zuerst wird `Emma + 2` gerechnet (`24`), dann wird das Ergebnis in einen Text umgewandelt: `Paul` ist der String `"24"`.
     * `Paul heißt Emma + 2.` → Ohne Klammern wird nicht gerechnet: `Emma` wird in einen Text umgewandelt und `2` als Text angehängt; `Paul` ist der String `"222"`. Ist `Emma` ein String (`Emma heißt "Anna".`), wird ebenso angehängt: `"Anna2"`. Ist `Emma` eine Zahl, gibt es für den ganzen Satz eine einzige Warnung, da das Ergebnis eine Umwandlung ist; für `<Wert>` steht das Ergebnis: `Die Zahl 222 wird bei „heißt“ in einen Text umgewandelt.`. Statt `+` ist auch `plus` zulässig (`Paul heißt Emma plus 2.`). Mit `und` wird nicht angehängt: `und` verbindet auch nach `heißt` nur zwei Anweisungen (`Paul heißt Emma und Anna sagt ihren Namen.` sind die Anweisungen `Paul heißt Emma.` und `Anna sagt ihren Namen.`).
   * Rechnen mit Texten: siehe REQ-SYN-14.
-  * Ein Platzhalter ohne Anführungszeichen (`<Emma>`, `[Emma]`) ist überall zulässig, wo ein Variablenname als Wert stehen darf, und bedeutet dasselbe wie der Name. Ausnahme Zuweisungen an eine andere Variable: Dort steht statt `<Emma>` der Name selbst (`Paul hat den Wert von Emma.`); ein Platzhalter ohne Anführungszeichen ist dort nur mit einer Rechnung zulässig (`Paul hat den Wert von <Emma + 2>.`, `Paul heißt <Emma + 2>.`). Ein Platzhalter ohne Rechnung (`Paul hat den Wert von <Emma>.`) ist dort ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte> Es wird versucht einen Wert zugewiesen werden, jedoch fehlt der Wert.` (EBNF `placeholder`, `calc_placeholder`, `assignment`).
+  * Ein Platzhalter ohne Anführungszeichen (`<Emma>`, `[Emma]`) ist überall zulässig, wo ein Variablenname als Wert stehen darf, und bedeutet dasselbe wie der Name. Ausnahme Zuweisungen an eine andere Variable: Dort steht statt `<Emma>` der Name selbst (`Paul hat den Wert von Emma.`); ein Platzhalter ohne Anführungszeichen ist dort nur mit einer Rechnung zulässig (`Paul hat den Wert von <Emma + 2>.`, `Paul heißt <Emma + 2>.`). Ein Platzhalter ohne Rechnung (`Paul hat den Wert von <Emma>.`) ist dort ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht '<Variablenname>' einen Wert zuzuweisen, jedoch fehlt der Wert.` (EBNF `placeholder`, `calc_placeholder`, `assignment`).
   * Rechnung in einer Zuweisung: Bei Zahlen wird immer gerechnet, mit und ohne Klammern; verschieden ist nur die Reihenfolge. `Paul hat den Wert von <Emma + 2>.` rechnet zuerst und weist das Ergebnis zu (wie `Paul = Emma + 2`). `Paul hat den Wert von Emma + 2.` weist zuerst den Wert von `Emma` zu und rechnet dann mit `Paul` weiter (wie `Paul = Emma`, dann `Paul += 2`). Das gilt ebenso für `ist` (`Paul ist Emma + 2.`) und für die Synonyme beider Verben; für die Rechnung gilt REQ-SYN-14. Erhält `Paul` dabei seinen Typ, richtet er sich nach dieser Reihenfolge. Beispiel mit `Emma ist 5.`: Bei `Paul hat den Wert von Emma / 2.` wird `Paul` mit der Zuweisung ein `int`, und das Ergebnis der Division (`2,5`) wird nach REQ-SYN-02 mit Warnung gerundet (`2`). Bei `Paul hat den Wert von <Emma / 2>.` wird zuerst gerechnet, und `Paul` ist ein `double` (`2,5`). Bei `heißt` und seinen Synonymen wird ohne Klammern nicht gerechnet, sondern als Text angehängt (siehe oben).
   * `hat den Wert von` ist gleichbedeutend mit `hat den Wert`, auch bei den Synonymen (`besitzt den Wert von` …).
   * Ausnahme `ist` und seine Synonyme („Zuweisung einer Zahl“, `Synonyme.md`, Abschnitt 1): Ein String-Wert wird mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt (`X ist "Apfel".`). Das gilt auch für den Wert einer String-Variable (`Paul heißt "Paul". X ist Paul.` → `X` erhält die UTF-8-Byte-Summe von `"Paul"`).
@@ -935,11 +976,14 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
     * `Anna ist der Wert, der im ersten Feld in der ersten Zeile vom Spielbrett steht.`: Der Zusatz `der Wert` unterscheidet diese Form vom einfachen `ist`: Das einfache `ist` weist eine Zahl zu, mit `der Wert` erhält die Variable den Typ des Werts, der ihr zugewiesen wird. Erhält `Anna` dabei ihren Typ, ist es der Typ des gelesenen Werts (`int`, `double` oder `str` wie das Feld), ohne Umwandlung. Das gilt für jeden Wert, der mit `der Wert` aus einer Liste, einem Array oder einem Feld einer Struktur gelesen wird. Hat `Anna` bereits einen anderen Typ, behält sie ihn, und der Wert wird mit Warnung nach REQ-SYN-02 umgewandelt.
   * Eine Variable wechselt ihren Typ nie: Bei jeder späteren Zuweisung mit `ist` (und allen anderen Zuweisungsformen) wird der Wert nach REQ-SYN-02 in den bereits festgelegten Typ umgewandelt. Wird eine bestehende Variable mit einem anderen Typ deklariert (`Anna ist 25. Anna ist ein Text.`, EBNF `type_declaration`), ist das ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht eine bestehende Variable mit dem Typ <Typ der Variable> in einen anderen Typ umzuwandeln <Typ, in den die Variable konvertiert werden sollte>.`
   * Typen von Strukturfeldern werden bei der ersten Zuweisung an das Feld festgelegt (per Backtracking über die Quelltextreihenfolge), und zwar innerhalb der Bibliothek, in der die Struktur definiert ist. Ist dort keine Typzuweisung möglich, ist der Feldtyp `str`; spätere Zuweisungen anderer Typen (z. B. aus dem Hauptprogramm) werden nach REQ-SYN-02 konvertiert.
-  * `Zahl`: Ist etwas als `Zahl` angegeben (`Emma ist eine Zahl.`, Parameterart `Zahl`/`Zahlen` in REQ-SYN-07, ein Feld, das eine Zahl ist), legt die erste Zuweisung fest, ob der Typ `int` oder `double` ist: Wird ein Text oder eine Ganzzahl zugewiesen, ist der Typ `int`. Wird eine Gleitkommazahl zugewiesen oder lässt sich der Typ nicht deterministisch bestimmen, ist er `double`.
+  * `Zahl`: Ist etwas als `Zahl` angegeben (`Emma ist eine Zahl.`, Parameterart `Zahl`/`Zahlen` in REQ-SYN-07, ein Feld, das eine Zahl ist), legt die erste Zuweisung fest, ob der Typ `int` oder `double` ist: Wird ein Text oder eine Ganzzahl zugewiesen, ist der Typ `int`. Wird eine Gleitkommazahl zugewiesen oder steht im Quelltext keine eindeutige Zuweisung, ist er `double`.
+    * Der Typ wird von der ersten Zuweisung zurück zur Deklaration bestimmt (Backtracking). Die Variable hat ihn ab ihrer Deklaration und bis zur ersten Zuweisung den Standardwert dieses Typs (`0` bzw. `0,0`).
+    * Ein Wert in Anführungszeichen ist ein String, auch wenn er ein Zahl-Literal ist: `Emma ist eine Zahl. Emma ist "1,25".` weist einen Text zu, `Emma` ist ein `int`. Der Wert wird nach REQ-SYN-02 umgewandelt (`1,25`, mit Warnung gerundet auf `1`).
+    * Bei der Parameterart `Zahl`/`Zahlen` zählt nur eine Zuweisung im Funktionskörper; das beim Aufruf übergebene Argument zählt nicht. Steht im Funktionskörper keine eindeutige Zuweisung an den Parameter, ist er ein `double` (Beispiele 21–25).
   * Standardwerte: String `""` (leerer String, Länge 0), Int `0`, Double `0,0`. Eine Variable kann ohne Wert deklariert werden (`Anna ist ein Text.`, `Emma ist eine Zahl.`, `Lena ist eine Gleitkommazahl.`, EBNF `type_declaration`). Bis zu ihrer ersten Eingabe oder Zuweisung hat sie den Standardwert ihres Typs (`""`, `0`, `0,0`). Wird sie vorher gelesen, gibt es die Warnung `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Variable <Name> hat hier noch keinen Wert.`. Beispiel: `Anna ist ein Text. Max heißt Anna + "3". Anna hat den Wert "52".` → `Max` ist `"3"`, mit dieser Warnung in der zweiten Zeile. (Statt `+` ist auch `plus` zulässig: `Max heißt Anna plus "3".`)
 * REQ-SYN-02 (Deterministische Typkonvertierung):
   * Zahl $\rightarrow$ String: Konvertierung in Dezimaldarstellung (`2` $\rightarrow$ `"2"`); Gleitkommazahlen mit Komma (`1,25`).
-  * String $\rightarrow$ Zahl: Ist der String ein gültiges Zahl-Literal (EBNF `number_literal`), wird er in diese Zahl umgewandelt (`"22"` → `22`, `"1,25"` → `1,25`, `"-5"` → `-5`). Jeder andere String, also ein Text (`"Anna"` → `382`) oder ein String mit gemischtem Inhalt (z. B. `"Anna22"`), wird durch Aufsummierung seiner vorzeichenlosen UTF-8-Bytes (nicht Codepoints) umgewandelt. Das gilt überall, wo ein String in eine Zahl umgewandelt wird, auch bei Subtraktion, Division und Vergleichen (REQ-SYN-14, REQ-SYN-15). In einer Rechnung gilt die Umwandlung nur während der Rechnung: Wird das Ergebnis in einer String-Variable gespeichert, wird es vorher wieder in einen String umgewandelt (REQ-SYN-16). In allen Fällen wird bei jeder impliziten Konvertierung eine Warnung inkl. Zeilennummer ausgegeben: bei der Byte-Summe `[WARNUNG]: String wird implizit in eine Zahl konvertiert (UTF-8-Byte-Summe).`, bei einem Zahl-Literal `[WARNUNG]: String wird implizit in eine Zahl konvertiert.` (Datei, Zeile und Spalte nach NFR-03)
+  * String $\rightarrow$ Zahl: Ist der String ein gültiges Zahl-Literal (EBNF `number_literal`), wird er in diese Zahl umgewandelt (`"22"` → `22`, `"1,25"` → `1,25`, `"-5"` → `-5`); ein solcher String heißt Zahl-String. In einer Rechnung (REQ-SYN-14) zählt auch ein Zahl-String mit führendem `+` wie die Zahl (`"+5"` → `5`); als Wert ist `"+5"` ein Text. Jeder andere String, also ein Text (`"Anna"` → `382`) oder ein String mit gemischtem Inhalt (z. B. `"Anna22"`), wird durch Aufsummierung seiner vorzeichenlosen UTF-8-Bytes (nicht Codepoints) umgewandelt. Das gilt überall, wo ein String in eine Zahl umgewandelt wird, auch bei Subtraktion, Division und Vergleichen (REQ-SYN-14, REQ-SYN-15). In einer Rechnung gilt die Umwandlung nur während der Rechnung: Wird das Ergebnis in einer String-Variable gespeichert, wird es vorher wieder in einen String umgewandelt (REQ-SYN-16). In allen Fällen wird bei jeder impliziten Konvertierung eine Warnung inkl. Zeilennummer ausgegeben: bei der Byte-Summe `[WARNUNG]: String wird implizit in eine Zahl konvertiert (UTF-8-Byte-Summe).`, bei einem Zahl-Literal `[WARNUNG]: String wird implizit in eine Zahl konvertiert.` (Datei, Zeile und Spalte nach NFR-03)
   * String $\rightarrow$ Double: Der String wird nach obiger Regel in eine Zahl umgewandelt; ist sie eine Ganzzahl, wird sie danach in einen `double` umgewandelt.
   * Int $\rightarrow$ Double: implizit, ohne Warnung. Ausnahme: beim Anlegen einer gemischten Liste und beim Hinzufügen zu einer Liste mit Warnung (REQ-SYN-01).
   * Double $\rightarrow$ Int: Es wird mathematisch zur geraden Zahl gerundet (Banker's Rounding: `2,5` → `2`, `3,5` → `4`, `-2,5` → `-2`). Bei jeder solchen Umwandlung wird eine Warnung ausgegeben.
@@ -975,7 +1019,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
 * REQ-SYN-07 (Funktionsparameter und Rückgabe):
   * Parameter werden im Funktionskörper mit einer Parameter-Phrase deklariert (EBNF `function_param_decl`), z. B. `Flurina nimmt zwei Zahlen, wobei die erste Zahl "Emma" und die zweite Zahl "Gelgia" heißen.`, `Auto übernimmt 2 Texte.`, `Rad nimmt eine Variable.`, `Seilbahn nimmt zwei Texte entgegen.`, `Rad übernimmt eine Zahl, wobei diese "Anna" heißt.`, `Flurina übernimmt einen Text, welcher "Anna" heißt.` (`welcher`/`welche`/`welches` je nach Parameterart, z. B. `Rad übernimmt eine Zahl, welche "Anna" heißt.`)
   * Eine Funktion ohne Parameter-Phrase hat 0 Parameter.
-  * Parametertypen werden entweder in der Phrase deklariert (`Zahl`/`Zahlen` → `int` oder `double` nach der ersten Zuweisung, REQ-SYN-01; `Gleitkommazahl` → `double`, `Text`/`Texte` → `str`, Struktur) oder per Backtracking aus der ersten Zuweisung im Funktionskörper ermittelt. Findet keine Zuweisung statt, ist der Typ `str`. Beispiel:
+  * Parametertypen werden entweder in der Phrase deklariert (`Zahl`/`Zahlen` → `int` oder `double` nach der ersten Zuweisung im Funktionskörper, ohne eindeutige Zuweisung dort `double`, REQ-SYN-01; `Gleitkommazahl` → `double`, `Text`/`Texte` → `str`, Struktur) oder per Backtracking aus der ersten Zuweisung im Funktionskörper ermittelt. Findet bei einem Parameter ohne Typangabe (`Variable`, `Parameter`) keine Zuweisung statt, ist der Typ `str`. Beispiel:
     ```text
     Emma merkt sich: 'Emma nimmt vier Parameter, wobei die erste "Anna" heißt und eine Zahl ist, die zweite Variable "Auto" heißt, die dritte Variable eine Gleitkommazahl ist und "Haus" heißt, und die vierte "Baum" heißt.
     Anna wird um 5 erhöht.
@@ -986,14 +1030,15 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * Unbenannte Parameter werden automatisch nach dem Alphabet benannt: `A` bis `Z`, dann `Ä`, `Ö`, `Ü`, `ẞ` (30 Namen). Diese Reihenfolge (Umlaute und `ẞ` nach `Z`) gilt für alle Längen.
   * Die Namen werden nur an unbenannte Parameter vergeben, der Reihe nach: Bei `Lisa übernimmt drei Zahlen, wobei die erste "Geschwindigkeit" heißt …, und die zweite heißt "Auto".` heißt der dritte Parameter `A`.
   * Auch automatisch erzeugte Namen müssen REQ-LEX-01 entsprechen; Namen aus zwei Großbuchstaben (`AA`, `AB` …) sind daher nicht zulässig.
-  * Ab dem 31. unbenannten Parameter: `Aa`, `Ab`, … `Az`, `Aä`, `Aö`, `Aü`, `Aß`, dann `Ba`, `Bb`, … nach demselben Schema. Übersprungen werden die Namen aus der Begleitdatei `Blacklist.txt` (ein Name je Zeile). Diese Liste gilt nur für die automatische Vergabe: Wer einen dieser Namen selbst vergibt, darf das.
-  * Übersprungen werden außerdem alle Namen, die als Namen verboten sind (REQ-LEX-01): Wertnomen (z. B. `Wert`, `Zahl`, `Name`) sowie Pronomen, Artikel und Schlüsselwörter (z. B. `Er`, `Es`, `Im`, `Am`).
+  * Ab dem 31. unbenannten Parameter: `Aa`, `Ab`, … `Az`, `Aä`, `Aö`, `Aü`, `Aß`, dann `Ba`, `Bb`, … nach demselben Schema. Übersprungen werden die Namen aus der Begleitdatei `Blacklist.txt` (ein Name je Zeile); der Vergleich beachtet die Groß- und Kleinschreibung nicht. Diese Liste gilt nur für die automatische Vergabe; vom Benutzer vergebene Namen werden nicht mit ihr abgeglichen: Wer einen dieser Namen selbst vergibt, darf das.
+  * Übersprungen werden außerdem alle Namen, die als Namen verboten sind (REQ-LEX-01): Wertnomen (z. B. `Wert`, `Zahl`, `Name`), Schlüsselnomen (z. B. `Feld`, `Kopf`) sowie Pronomen, Artikel und Schlüsselwörter (z. B. `Er`, `Es`, `Im`, `Am`).
   * Die Anzahl unbenannter Parameter ist (zumindest in der Theorie) unbegrenzt. Sind alle Namen einer Länge vergeben, wird ein Buchstabe mehr verwendet. Auch längere Namen enthalten die Umlaute und `ß`, jeweils nach `z` (`a` … `z`, `ä`, `ö`, `ü`, `ß`; am Anfang `A` … `Z`, `Ä`, `Ö`, `Ü`, `ẞ`): `Aaa`, `Aab`, … `Aaz`, `Aaä`, `Aaö`, `Aaü`, `Aaß`, `Aba`, … bis `ẞßß`, danach `Aaaa`, ….
   * Die Namen werden auch bei gemischt benannten und unbenannten Parametern der Reihe nach an die unbenannten vergeben: Bei `Zug übernimmt vier Texte, wobei der erste "Paul" und der dritte "Anna" heißen.` heißen der zweite und vierte Parameter `A` und `B`; bei `… wobei der erste "Paul" und der zweite "Anna" heißen.` der dritte und vierte; bei `… wobei der dritte "Paul" und der vierte "Anna" heißen.` der erste und zweite.
   * Argumente werden den Parametern nach Typen zugeordnet: Das n-te Argument eines Typs wird dem n-ten Parameter desselben Typs übergeben (Beispiel: Parametertypen `int, int, double, string, int, string`, Argumenttypen `int, int, int, double, string, string` → die drei `int`-Argumente gehen der Reihe nach an die drei `int`-Parameter, der `double` an den `double`, die beiden Strings der Reihe nach an die beiden String-Parameter).
   * Reihenfolge der Zuordnung: zuerst die benannten Argumente an die gleichnamigen Parameter, dann die übrigen Argumente nach Typen (wie oben), dann die danach noch übrigen Argumente der Reihe nach an die noch freien Parameter, mit Umwandlung und Warnung.
   * Passt der Typ eines Arguments nicht zum Typ des Parameters, dem es zugeordnet wird, wird es immer nach REQ-SYN-02 umgewandelt. Bei dieser Umwandlung wird eine Warnung ausgegeben: `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Übergabewert '<Wert>' für Parameter '<Parametername>' wird implizit von <Typ des Übergabewerts> nach <Typ des Parameters> umgewandelt.`
   * Werden einer Funktion mehr Argumente übergeben, als sie Parameter annimmt, ist das ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Funktion <Funktionsname> sollten mehr Parameter übergeben werden, als diese Funktion annimmt.`
+  * Werden einer Funktion weniger Argumente übergeben, als sie Parameter annimmt, ist das ebenfalls ein Fehler; fehlende Parameter erhalten keinen Standardwert: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Funktion '<Funktionsname>' wurden zu wenige Parameter übergeben. Erwartet werden <Anzahl erwartet>, übergeben wurden <Anzahl übergeben>.`
   * Als Parameter ist jeder Typ zulässig, sofern er vor der Funktion deklariert und definiert wurde (eine Struktur, die erst nach der Funktion definiert wird, ist in der Funktion unbekannt → Fehler).
   * Eine Funktion hat genau einen Rückgabewert; mehrere Werte werden über eine Struktur zurückgegeben. Der Rückgabetyp ist der Typ des zurückgegebenen Werts; ohne Rückgabe ist er `void`.
   * Ein Aufruf ohne Verwendung des Rückgabewerts ist erlaubt. Wird das Ergebnis einer Funktion ohne Rückgabewert einer Variable zugewiesen, ist das ein Fehler.
@@ -1012,7 +1057,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * Die Bedingung einer do-while-Schleife darf Variablen verwenden, die erst in ihrem Schleifenkörper definiert werden; die Bedingung einer while-Schleife nicht.
   * Funktionen und Strukturen folgen REQ-MOD-05 bis REQ-MOD-07.
   * Eine Funktion sieht nur Top-Level-Variablen, die vor ihr definiert wurden.
-  * Ein Parameter mit dem Namen einer Top-Level-Variable ist ein Fehler. Dasselbe gilt für eine Variable, die in einem Block (Funktion, Schleife oder Verzweigung) definiert wird und den Namen einer Top-Level-Variable trägt. Meldung in beiden Fällen: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht eine Top-Level-Variable noch einmal zu definieren.` Eine Zuweisung an eine dort sichtbare Top-Level-Variable definiert keine Variable, sondern ändert die Top-Level-Variable (keine Verdeckung). Bei einer Variable in einem Block tritt der Fehler daher nur auf, wenn die Top-Level-Variable dort nicht sichtbar ist (z. B. weil sie erst nach der Funktion definiert wird) oder wenn die Variable ausdrücklich deklariert wird (`Anna ist eine Zahl.`).
+  * Ein Parameter mit dem Namen einer Top-Level-Variable ist ein Fehler. Dasselbe gilt für eine Variable, die in einem Block (Funktion, Schleife oder Verzweigung) definiert wird und den Namen einer Top-Level-Variable trägt. Meldung in beiden Fällen: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, eine Top-Level-Variable noch einmal zu definieren.` Eine Zuweisung an eine dort sichtbare Top-Level-Variable definiert keine Variable, sondern ändert die Top-Level-Variable (keine Verdeckung). Bei einer Variable in einem Block tritt der Fehler daher nur auf, wenn die Top-Level-Variable dort nicht sichtbar ist (z. B. weil sie erst nach der Funktion definiert wird) oder wenn die Variable ausdrücklich deklariert wird (`Anna ist eine Zahl.`).
   * Bibliotheken geben neben Funktionen und Strukturen auch ihre Top-Level-Variablen weiter (REQ-MOD-05, REQ-MOD-06).
   * Da Top-Level-Code einer Bibliothek nie ausgeführt wird (REQ-MOD-08), hat eine exportierte Top-Level-Variable einer Bibliothek den Standardwert ihres Typs (REQ-SYN-01), bis ihr zum ersten Mal ein Wert zugewiesen wird – egal in welcher Datei diese Zuweisung steht (in einer Funktion des Moduls, im Hauptprogramm oder in einer anderen Bibliothek, die das Modul einbindet). Beispiel: Steht in der Bibliothek auf oberster Ebene `Anna ist 5.`, ist `Anna` eine Ganzzahl mit dem Wert `0`, bis diese erste Zuweisung ausgeführt wird.
   * Eine Top-Level-Variable eines eingebundenen Moduls wird wie dessen Funktionen und Strukturen mit `<Modulname>.<Variablenname>` angesprochen, im eigenen Modul unqualifiziert. Zuweisung und Verwendung sind dieselben wie bei jeder anderen Variable.
@@ -1033,6 +1078,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * Nicht initialisierte Felder erhalten den Standardwert ihres Typs (REQ-SYN-01) mit Warnung.
   * Ein Feld `Name` oder `Namen` erhält, falls die Struktur es besitzt und es nicht initialisiert wird, standardmäßig den Namen der Variable (Beispiel 30). Für andere Felder gilt das nicht.
   * Feldzugriff: `<Variablenname im Genitiv> <Feldname>` (z. B. `Pauls Alter`, Genitiv nach REQ-LEX-09) oder `<Feldname> von <Variablenname>`.
+  * Lesen eines Feldes in eine Variable: `Anna ist der Wert, der im Feld Alter der Struktur Paul steht.` (EBNF `value_read`; `Paul` ist die Strukturvariable). Typ einer neuen Variable: Typ des gelesenen Werts (REQ-SYN-01).
   * Die Zuweisung eines Einzelwerts an eine Strukturvariable ist ein Fehler, bei jeder Zuweisungsform, auch bei `<Variable> heißt "…"` und `… hat sie in … umbenannt`: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Einzelwert kann nicht für Struktur '<Struktur>' verwendet werden; Felder werden erwartet.` Einzelwerte werden nur einzelnen Feldern zugewiesen.
   * `… hat sie in … umbenannt` ist bei Variablen, die keine Struktur sind, gleichbedeutend mit `heißt` (REQ-SYN-01).
   * Bei der Übergabe wird eine tiefe Kopie erstellt.
@@ -1045,10 +1091,11 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * Initialwerte: `""` (leerer String, REQ-SYN-01) bei Strings und Buchstaben, `0` bei Int, `0,0` bei Double.
   * Ausgabe eines Feldes, gleichbedeutende Formen: `Das Spielbrett gibt das erste Feld in der ersten Zeile aus.`, `Das Spielbrett gibt das Feld 1 von der ersten Zeile aus.`, `Das Spielbrett gibt das Feld 1 von der Zeile 1 aus.`
   * Lesen in eine Variable: `Anna ist der Wert, der im ersten Feld in der ersten Zeile vom Spielbrett steht.` (Typ einer neuen Variable: Typ des gelesenen Werts, REQ-SYN-01) Schreiben aus einer Variable: `Das erste Feld von der ersten Zeile vom Spielbrett ist Anna.`
+  * Bei eindimensionalen Arrays ist zum Lesen auch `Anna ist der Wert, der an der Position 1 des Arrays Regal steht.` zulässig (EBNF `value_read`), gleichbedeutend mit `Anna ist der Wert, der im ersten Feld vom Regal steht.`
   * Bereichsprüfung: Ein Zugriff außerhalb der Grenzen mit im Quelltext festen Indizes ist ein Fehler des Parsers: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Listenindex/Arrayindex <Index> liegt außerhalb des gültigen Bereichs. Der Bereich geht von 1 bis <Länge der Liste/des Arrays>.` Ergibt er sich erst zur Laufzeit (z. B. aus einer Eingabe), ist er ein Laufzeitfehler (REQ-SEM-06): `[LAUFZEITFEHLER]: Listenindex/Arrayindex <Index> liegt außerhalb des gültigen Bereichs. Der Bereich geht von 1 bis <Länge der Liste/des Arrays>.` Bei einem Array steht `Arrayindex` und die Länge des Arrays, bei einer Liste `Listenindex` und die Länge der Liste (REQ-SYN-13).
 * REQ-SYN-13 (Listen):
   * Bei `Lisa übergibt Flurina eine Liste …` werden beide Variablen erzeugt; `Flurina` erhält eine tiefe Kopie.
-  * Bestehende Liste verschenken: `Emma schenkt Flurina ihre Liste.` (bzw. `seine Liste`; EBNF `list_operation`) ist zulässig, sofern `Emma` eine Liste ist. `Flurina` erhält eine tiefe Kopie; danach wird `Emma` geleert und bleibt als leere Liste bestehen (REQ-SYN-03). Ist `Emma` keine Liste, ist das ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Eine Variable, die keine Liste ist, sollte einer anderen Variable als Liste übergeben werden.` Ist `Flurina` eine Variable, die keine Liste ist, lautet der Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Eine Variable, die keine Liste ist, sollte eine Liste übergeben werden.`
+  * Bestehende Liste weitergeben: `Emma schenkt Flurina ihre Liste.` (bzw. `seine Liste`; EBNF `list_operation`). Die Form gilt für `übergibt`, `kopiert`, `schenkt` und alle Synonyme der Zeile „Tiefe Kopie“ (`Synonyme.md`, Abschnitt 5). `Flurina` erhält eine tiefe Kopie der Liste von `Emma`; gibt es `Flurina` noch nicht, wird sie als Liste angelegt. Bei `schenkt`, `vermacht` und `vererbt` wird `Emma` danach geleert und bleibt als leere Liste bestehen (REQ-SYN-03). Ist `Emma` keine Liste, gibt es die Warnung `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Eine Variable, die keine Liste ist, sollte einer anderen Variable als Liste übergeben werden.`, und der Wert von `Emma` wird an die Liste `Flurina` angehängt, sofern `Flurina` eine Liste ist. Ist `Flurina` eine Variable, die keine Liste ist, ist das ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Eine Variable, die keine Liste ist, sollte eine Liste übergeben werden.`
   * Eine leere Liste ist erlaubt (wie in Python) und wird mit `Lisa ist eine Liste.` angelegt. Ihr Typ ergibt sich per Backtracking aus dem ersten zugeordneten Wert. Nur wenn sich der Typ nicht deterministisch ermitteln lässt, ist er `list<str>`.
   * Ausgabe: Die Elemente werden durch `, ` getrennt, die letzten beiden durch ` und ` (Liste mit 1, 2 und 3 → `1, 2 und 3`). Bei einer leeren Liste wird nur der Zeilenumbruch ausgegeben (eine leere Zeile, REQ-SYN-18).
   * Zugriff auf einzelne Elemente (Phrasen und Synonyme: `Synonyme.md`, Abschnitt 5; EBNF `list_operation`):
@@ -1056,14 +1103,15 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
     * Element an einer Position herausnehmen: `Flurina nimmt aus sich an Position 2 heraus.` entfernt das Element an der angegebenen Position.
     * Element lesen: `Anna liest aus Flurina die Zahl 55.` liest das erste Vorkommen dieses Werts; `Anna` erhält den Wert, die Liste bleibt unverändert.
     * Element an einer Stelle lesen: `Anna liest aus Flurina die Stelle 2.` liest das Element an der angegebenen Stelle; `Anna` erhält den Wert, die Liste bleibt unverändert.
+    * Element an einer Position mit `der Wert` lesen: `Anna ist der Wert, der an der Position 2 von der Liste Flurina steht.` (EBNF `value_read`) liest wie `Anna liest aus Flurina die Stelle 2.` das Element an der angegebenen Position; `Anna` erhält den Wert, die Liste bleibt unverändert.
     * Positionen und Stellen werden wie bei Arrays ab 1 gezählt (REQ-SYN-12) und als Zahl oder Bezeichner angegeben.
     * Beim Lesen wird das Subjekt bei der ersten Verwendung deklariert (REQ-SYN-09) und erhält den Elementtyp der Liste. Hat es bereits einen anderen Typ, behält es ihn, und der Wert wird mit Warnung nach REQ-SYN-02 umgewandelt (wie beim Lesen aus einem Array, REQ-SYN-01).
     * Wertnomen: Statt `die Zahl` darf bei `nimmt … heraus` und `liest aus …` jedes Wertnomen aus `Synonyme.md`, Abschnitt 8 mit Artikel stehen, also auch die Wertnomen für Texte und für jeden Typ (`Flurina nimmt aus sich den Namen "Anna" heraus.`, `Anna liest aus Flurina den Wert 55.`). Das gilt auch für die Synonyme dieser Phrasen. Passt das Wertnomen nicht zum Elementtyp der Liste, gilt REQ-SYN-10.
-    * Bereichsprüfung (wie bei Arrays in REQ-SYN-12): Steht beim Kompilieren deterministisch fest, dass ein Zugriff nicht möglich ist – die Position bzw. Stelle liegt außerhalb der Liste oder der Wert ist nicht in der Liste –, ist das ein Fehler des Kompilers. Liegt die Position bzw. Stelle außerhalb der Liste, lautet er `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Listenindex/Arrayindex <Index> liegt außerhalb des gültigen Bereichs. Der Bereich geht von 1 bis <Länge der Liste/des Arrays>.` (bei einer Liste mit `Listenindex` und der Länge der Liste). Ergibt es sich erst zur Laufzeit (z. B. aus einer Eingabe), gilt:
+    * Bereichsprüfung (wie bei Arrays in REQ-SYN-12): Steht beim Kompilieren deterministisch fest, dass ein Zugriff nicht möglich ist – die Position bzw. Stelle liegt außerhalb der Liste oder der Wert ist nicht in der Liste –, ist das ein Fehler des Kompilers. Liegt die Position bzw. Stelle außerhalb der Liste, lautet er `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Listenindex/Arrayindex <Index> liegt außerhalb des gültigen Bereichs. Der Bereich geht von 1 bis <Länge der Liste/des Arrays>.` (bei einer Liste mit `Listenindex` und der Länge der Liste). Wird ein Wert gelesen, der nicht in der Liste ist, lautet er `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Wert '<Wert>' ist nicht in der Liste '<Listenname>'/im Array <Arrayname>/in der Struktur <Strukturname> enthalten.` (bei einer Liste mit `in der Liste '<Listenname>'`). Ergibt es sich erst zur Laufzeit (z. B. aus einer Eingabe), gilt:
       * Position bzw. Stelle außerhalb der Liste (auch bei einer leeren Liste): Laufzeitfehler (REQ-SEM-06): `[LAUFZEITFEHLER]: Listenindex/Arrayindex <Index> liegt außerhalb des gültigen Bereichs. Der Bereich geht von 1 bis <Länge der Liste/des Arrays>.` (bei einer Liste mit `Listenindex` und der Länge der Liste).
-      * Lesen eines Werts, der nicht in der Liste ist: Laufzeitfehler (REQ-SEM-06).
-      * Herausnehmen eines Werts, der nicht in der Liste ist: Laufzeitfehler (REQ-SEM-06). Ist die Liste nicht leer, lautet die Meldung `[LAUFZEITFEHLER]: Es wird versucht einen, aus einer Liste der nicht existenten Wert '<Wert>' herauszunehmen.`; ist die Liste leer, lautet sie `[LAUFZEITFEHLER]: Es wird versucht, aus einer leeren Liste den Wert '<Wert>' herauszunehmen.`
-  * Letztes Element löschen: `Emma löscht den letzten Wert der Liste.` entfernt das letzte Element. Statt `Wert` darf jedes Wertnomen aus `Synonyme.md`, Abschnitt 8 stehen: `die letzte Zahl` meint eine Liste aus Zahlen, `den letzten Text` eine Liste aus Texten, `den letzten Wert` passt bei jedem Typ. Passt das Wertnomen nicht zum Elementtyp der Liste, gilt REQ-SYN-10. Auf einer leeren Liste führt das Löschen zu einem Laufzeitfehler (REQ-SEM-06): `[LAUFZEITFEHLER]: Es wird versucht aus der leeren Liste <Listenname> einen Wert herauszunehmen.`
+      * Lesen eines Werts, der nicht in der Liste ist: Laufzeitfehler (REQ-SEM-06): `[LAUFZEITFEHLER]: Der Wert '<Wert>' ist nicht in der Liste/Array/Struktur enthalten.` (bei einer Liste mit `in der Liste`).
+      * Herausnehmen eines Werts, der nicht in der Liste ist: Laufzeitfehler (REQ-SEM-06). Ist die Liste nicht leer, lautet die Meldung `[LAUFZEITFEHLER]: Es wird versucht, aus einer Liste den in der Liste nicht existenten Wert '<Wert>' herauszunehmen.`; ist die Liste leer, lautet sie `[LAUFZEITFEHLER]: Es wird versucht, aus einer leeren Liste den Wert '<Wert>' herauszunehmen.`
+  * Letztes Element löschen: `Emma löscht den letzten Wert der Liste.` entfernt das letzte Element. Statt `Wert` darf jedes Wertnomen aus `Synonyme.md`, Abschnitt 8 stehen: `die letzte Zahl` meint eine Liste aus Zahlen, `den letzten Text` eine Liste aus Texten, `den letzten Wert` passt bei jedem Typ. Passt das Wertnomen nicht zum Elementtyp der Liste, gilt REQ-SYN-10. Auf einer leeren Liste führt das Löschen zu einem Laufzeitfehler (REQ-SEM-06): `[LAUFZEITFEHLER]: Es wird versucht aus der leeren Liste einen Wert herauszunehmen.`
 * REQ-SYN-14 (Rechnungen):
   * Operanden sind Zahlen oder Bezeichner (`argument`). Die Reihenfolge ist wie geschrieben: `X subtrahiert A und B` → `A - B`, Quotient analog `A / B`.
   * Kommen in einer Rechnung mehrere Operationen vor, haben Multiplikation und Division Vorrang vor Addition und Subtraktion (Punkt vor Strich); gleichrangige Operationen werden in der geschriebenen Reihenfolge ausgeführt.
@@ -1071,28 +1119,29 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * Das Subjekt erhält das Ergebnis. `, und sagt das Ergebnis` gibt anschließend den Wert des Subjekts aus. `… aus und merkt sich das Ergebnis` (Beispiel 41) speichert das Ergebnis ebenfalls im Subjekt.
   * `X zählt A dazu` erhöht den eigenen Wert von X um A; `X zieht A ab` vermindert ihn um A (`Synonyme.md`, Abschnitt 3).
   * Negation: `X ist das Negative von Y` weist X den negierten Wert von Y zu.
-  * `X ist minus 3.` weist X die Zahl `-3` zu.
+  * `X ist minus 3.` weist X die Zahl `-3` zu. `X ist minus -3.` ist gültig und weist X die Zahl `3` zu (wie `X ist 3.`).
   * `, und dividiert <A> durch diese Summe` (Beispiel 42) dividiert A durch das Ergebnis der vorangehenden Rechnung; das Subjekt erhält das Ergebnis.
-  * Rechnen mit Texten: Das Ergebnis einer Rechnung ist eine Zahl. Nur bei der Addition von lauter Texten und bei der Multiplikation mit mindestens einem Text ist es ein Text. Erhält das Subjekt dabei seinen Typ, ist es der Typ des Ergebnisses: Nach `X addiert "Anna" und 3.` ist `X` eine Zahl, nach `Y addiert "Anna" und "3".` ist `Y` ein Text. Hat das Subjekt schon einen Typ, behält es ihn (REQ-SYN-01).
+  * Rechnen mit Texten: Das Ergebnis einer Rechnung ist eine Zahl. Nur bei der Addition von lauter Texten und bei der Multiplikation mit mindestens einem Text, der kein Zahl-String ist (REQ-SYN-02), ist es ein Text. Erhält das Subjekt dabei seinen Typ, ist es der Typ des Ergebnisses: Nach `X addiert "Anna" und 3.` ist `X` eine Zahl, nach `Y addiert "Anna" und "3".` ist `Y` ein Text. Hat das Subjekt schon einen Typ, behält es ihn (REQ-SYN-01).
     * Addition: Sind alle Operanden Texte, werden sie ohne Leerzeichen aneinandergehängt; das Ergebnis ist ein Text (`X addiert "Anna" und "Paul".` → `"AnnaPaul"`). Ist ein Operand eine Zahl, wird jeder Text mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt, und das Ergebnis ist eine Zahl (`X addiert "Anna" und 2.` → `382 + 2` → `384`; `X addiert 3 und "3".` → `3 + 3` → `6`).
     * Subtraktion und Division mit mindestens einem Text: Jeder Text wird mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt (ein Zahl-Literal in diese Zahl, jeder andere Text in seine UTF-8-Byte-Summe), die Zahlen werden in der geschriebenen Reihenfolge verrechnet, und das Ergebnis ist eine Zahl (`"Paul"` − `"Anna"` → `402 − 382` → `20`; `X subtrahiert "Anna" und 3.` → `379`; `X subtrahiert "22" und 2.` → `22 − 2` → `20`).
-    * Multiplikation: Der Text wird so oft hintereinander geschrieben, wie der andere Operand angibt, auch wenn die Zahl zuerst steht (`X multipliziert "Anna" und 3.` und `X multipliziert 3 und "Anna".` → `"AnnaAnnaAnna"`). Sind beide Operanden Texte, wird der erste nach REQ-SYN-02 in eine Zahl umgewandelt und der zweite so oft hintereinander geschrieben (`"Anna"` mal `"Paul"` → `"Paul"` 382-mal).
+    * Multiplikation: Ein Zahl-String (REQ-SYN-02) zählt als Zahl und wird mit Warnung nach REQ-SYN-02 umgewandelt (`X multipliziert "22" und 3.` → `66`). Jeder andere Text, auch ein String mit gemischtem Inhalt, wird so oft hintereinander geschrieben, wie der andere Operand angibt, auch wenn die Zahl zuerst steht (`X multipliziert "Anna" und 3.` und `X multipliziert 3 und "Anna".` → `"AnnaAnnaAnna"`; `X multipliziert "22b" und 3.` → `"22b22b22b"`). Sind beide Operanden Texte, die keine Zahl-Strings sind, wird der erste nach REQ-SYN-02 in eine Zahl umgewandelt und der zweite so oft hintereinander geschrieben (`"Anna"` mal `"Paul"` → `"Paul"` 382-mal).
       * Mit `0` oder `""` (Byte-Summe `0`) entsteht `""`; eine Gleitkommazahl wird nach REQ-SYN-02 zur geraden Zahl gerundet (`2,5` → `2`).
       * Mit einer negativen Zahl ist das ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht einen Text weniger als null mal auszugeben.`. Steht die Zahl erst zur Laufzeit fest (z. B. nach einer Eingabe) und ist sie bei der Multiplikation negativ, endet das Programm mit einem Laufzeitfehler (Exit-Code `8`, REQ-SEM-06): `[LAUFZEITFEHLER]: Es wird versucht einen Text weniger als null mal auszugeben.`. Maßgeblich ist der Wert der Zahl zum Zeitpunkt der Multiplikation; was danach mit der Variable geschieht, spielt keine Rolle. Beispiele:
         * `Anna ist -5. Max rechnet Anna mal "Ich" und merkt sich das Ergebnis. Anna ist 6.` → Fehler (der Wert steht beim Kompilieren fest).
         * `Anna ist 5. Max rechnet Anna mal "Ich" und merkt sich das Ergebnis. Anna ist -6.` → `Max` ist `"IchIchIchIchIch"`.
     * Bei der Multiplikation mit Texten wird eine Warnung ausgegeben: `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird mit Texten multipliziert.` Bei Subtraktion und Division mit Texten erscheint nur die Warnung der Umwandlung nach REQ-SYN-02.
-    * Bei `diese … Zahlen` gelten diese Regeln nicht: Dort wird jeder Text in eine Zahl umgewandelt (siehe unten).
+    * Bei `diese … Zahlen` und `diese … Texte` gelten diese Regeln nicht: Bei `diese … Zahlen` wird jeder Text in eine Zahl umgewandelt, bei `diese … Texte` jede Zahl in einen Text (siehe unten).
   * Ganzzahl / Ganzzahl ergibt einen `double`, auch wenn die Division aufgeht (`4 / 2` → `2,0`). Wird das Ergebnis direkt ausgegeben, wird die Gleitkommazahl ausgegeben. Erhält eine Variable mit dem Ergebnis ihre erste Zuweisung, ist sie ein `double` (Rechnung ohne Klammern in einer Zuweisung: REQ-SYN-01). Gerundet wird nur, wenn das Ergebnis in einem `int` gespeichert wird, nach REQ-SYN-02 mit Warnung (Beispiel 41: `1,25` → `1`).
   * Division durch 0: Steht zur Compile-Zeit deterministisch fest, dass durch 0 dividiert wird, ist das ein Compile-Fehler (`[FEHLER]`). Sonst – z. B. wenn der Divisor aus einer Eingabe stammt – wird vor jeder Division geprüft, ob der Divisor 0 ist; in diesem Fall endet das Programm mit einem Laufzeitfehler. Meldung zur Laufzeit: `[LAUFZEITFEHLER]: Du hast versucht durch 0 zu teilen` (REQ-SEM-06; Beispiele 14, 41, 42). Meldung des Compile-Fehlers: `[FEHLER]: Hier wird durch 0 geteilt.`; Datei, Zeile und Spalte stehen nach NFR-03 vor dem Text, die Datei immer.
   * In Funktionen: `zählt … zusammen` summiert alle Werte zwischen `zählt` und `zusammen`. Das Verbot von `zusammen` bei `addiert`, `subtrahiert` und `multipliziert` gilt auch in Funktionskörpern; dort gelten für diese Verben dieselben Formen wie außerhalb (EBNF `calculation_stmt`).
   * `dividiert A und B` ist ungültig; gültig ist `dividiert A durch B`.
-  * `das Ergebnis` ist der zuletzt berechnete Wert der Funktion. `das Produkt`, `die Summe`, `die Differenz`, `den Quotienten` sind der zuletzt berechnete Wert dieser Operation (Beispiele 23, 24). Wurde davor nichts bzw. keine Rechnung dieser Art ausgeführt, bricht der Kompiler mit einem Fehler ab: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht auf das Ergebnis einer Rechnung zuzugreifen, wo noch keine Rechnung ausgeführt wurde.`
-    * Steht die Rechnung nur in einem Zweig einer Verzweigung oder in einer Schleife, gilt: Steht beim Kompilieren deterministisch fest, dass sie vor der Rückgabe nie ausgeführt wird, ist das derselbe Fehler des Kompilers. Steht es nicht deterministisch fest (z. B. weil die Bedingung von einer Eingabe abhängt), wird zur Laufzeit geprüft: Wurde tatsächlich nichts gerechnet, endet das Programm mit einem Laufzeitfehler (REQ-SEM-06).
+  * `das Ergebnis` ist der zuletzt berechnete Wert der Funktion. `das Produkt`, `die Summe`, `die Differenz`, `den Quotienten` sind der zuletzt berechnete Wert dieser Operation (Beispiele 23, 24). Wurde davor nichts bzw. keine Rechnung dieser Art ausgeführt, bricht der Kompiler mit einem Fehler ab. Bei der Rückgabe (`gibt … zurück`, EBNF `return_stmt`) lautet er `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, ein Ergebnis zurückzugeben, obwohl in der Funktion kein Ergebnis berechnet wurde.`, bei jedem anderen Zugriff `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht auf das Ergebnis einer Rechnung zuzugreifen, wo noch keine Rechnung ausgeführt wurde.`
+    * Steht die Rechnung nur in einem Zweig einer Verzweigung oder in einer Schleife, gilt: Steht beim Kompilieren deterministisch fest, dass sie vor der Rückgabe nie ausgeführt wird, ist das der Fehler des Kompilers für die Rückgabe. Steht es nicht deterministisch fest (z. B. weil die Bedingung von einer Eingabe abhängt), wird zur Laufzeit geprüft: Wurde tatsächlich nichts gerechnet, endet das Programm mit einem Laufzeitfehler (REQ-SEM-06): `[LAUFZEITFEHLER]: Es wird versucht, ein Ergebnis zurückzugeben, obwohl in der Funktion kein Ergebnis berechnet wurde.`
   * In Funktionskörpern darf bei `addiert` und `multipliziert` `diese zwei Zahlen` (EBNF `parameter_ref`) für die Parameter und Variablen der Funktion und die dort sichtbaren Top-Level-Variablen stehen (`Flurina addiert diese zwei Zahlen.`); bei `subtrahiert` und `dividiert` nicht, da dort die Reihenfolge eine Rolle spielt.
-    * Statt `zwei` ist jedes Zahlwort bis `zwölf` zulässig (`diese drei Zahlen` …); über zwölf wird die Anzahl in Ziffern geschrieben (`diese 13 Zahlen`, `diese 102 Zahlen`). Die Anzahl muss der Anzahl aller Parameter, aller bis zu dieser Anweisung in der Funktion definierten Variablen und aller in der Funktion sichtbaren Top-Level-Variablen (REQ-SYN-08) entsprechen; sonst ist das ein Fehler (`Flurina addiert diese zwei Zahlen.` bei drei Parametern, bei zwei Parametern und einer Variable oder bei zwei Parametern und einer sichtbaren Top-Level-Variable).
+    * Statt `zwei` ist jedes Zahlwort bis `zwölf` zulässig (`diese drei Zahlen` …) oder die Anzahl in Ziffern (`diese 2 Zahlen`); über zwölf wird die Anzahl nur in Ziffern geschrieben (`diese 13 Zahlen`, `diese 102 Zahlen`). Die Anzahl muss der Anzahl aller Parameter, aller bis zu dieser Anweisung in der Funktion definierten Variablen und aller in der Funktion sichtbaren Top-Level-Variablen (REQ-SYN-08) entsprechen; sonst ist das ein Fehler (`Flurina addiert diese zwei Zahlen.` bei drei Parametern, bei zwei Parametern und einer Variable oder bei zwei Parametern und einer sichtbaren Top-Level-Variable).
     * `diese Zahlen` ohne Anzahl steht ebenfalls für alle Parameter, alle bis zu dieser Anweisung in der Funktion definierten Variablen und alle in der Funktion sichtbaren Top-Level-Variablen.
     * Texte (Parameter und Variablen) gehören ebenfalls dazu. Da ausdrücklich `Zahlen` dasteht, wird jeder Text mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt, auch wenn alle Werte Texte sind (`addiert diese Zahlen` hängt Texte nicht aneinander). Zum Aneinanderhängen muss `Texte` dastehen.
+    * `diese zwei Texte` (EBNF `text_ref`) steht bei `addiert` und bei `zählt … zusammen` für dieselben Parameter und Variablen und hängt ihre Werte aneinander (`Flurina addiert diese zwei Texte.`, `Flurina zählt diese Texte zusammen.`). Zahlen unter den Parametern und Variablen werden nach REQ-SYN-02 in Texte umgewandelt und mit angehängt; das Ergebnis ist ein Text. Für die Anzahl gilt dasselbe wie bei `diese … Zahlen` (Zahlwort oder Ziffern, `diese Texte` ohne Anzahl für alle).
   * Bei `… und merkt sich die Zahl …, welches <Funktion> zurückgibt` ist das Subjekt die Zielvariable.
   * `das Ergebnis` ist außerhalb der Funktion nur verwendbar, wenn es zurückgegeben und einer Variable zugewiesen wurde.
 * REQ-SYN-15 (Vergleiche):
@@ -1108,9 +1157,12 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * `X befördert Y um N <Einheit>` erhöht den Wert von Y um N. Ist Y ein String, wird er mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt, um N erhöht, und das Ergebnis wird wieder in einen String umgewandelt (`"Anna"` um 2 → `382 + 2` → `"384"`). Zwischen `int` und `double` wird der Betrag in den Typ von Y umgewandelt (Double→Int nach REQ-SYN-02).
   * `X verliert N <Einheit> [Wertnomen]` bzw. `X verliert den Wert N` vermindert den Wert von X um N (Beispiele 9, 45).
   * `X wird um N [Einheit] erhöht` erhöht den Wert von X um N (`Synonyme.md`, Abschnitt 3, „Erhöhen“). Ist X ein String, wird er wie bei `befördert` mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt, um N erhöht, und das Ergebnis wird wieder in einen String umgewandelt (`"Anna"` wird um 2 erhöht → `"384"`).
-  * Ist X ein String, wird er bei `verliert` mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt, um N vermindert, und das Ergebnis wird wieder in einen String umgewandelt (`"Anna"` verliert 2 → `382 − 2` → `"380"`). Das gilt auch für jedes Element einer Liste mit Strings und für jedes String-Feld einer Struktur, das vermindert wird. Ist X eine Zahl und N ein String, wird N nach REQ-SYN-02 in eine Zahl umgewandelt. Ist X eine Liste, werden alle Elemente vermindert; ist X eine Struktur, werden alle Felder vermindert (String-Felder wie Strings), sofern kein bestimmtes Feld (Wertnomen) angesprochen wird.
-  * `immer` in `und verliert dabei immer N <Einheit>` bedeutet, dass der Wert in jedem Schleifendurchlauf um N vermindert wird. `immer` außerhalb einer Schleife ist ein Fehler. Ohne `immer` (`und verliert dabei N <Einheit>`) wird er in einer Schleife nur beim ersten Schleifendurchlauf um N vermindert; wird die Schleife später erneut betreten (z. B. in einer äußeren Schleife), wird beim ersten Durchlauf wieder einmal vermindert.
-  * Bei Strukturen bezeichnet das Wertnomen das gleichnamige Feld.
+  * Ist X ein String, wird er bei `verliert` mit Warnung nach REQ-SYN-02 in eine Zahl umgewandelt, um N vermindert, und das Ergebnis wird wieder in einen String umgewandelt (`"Anna"` verliert 2 → `382 − 2` → `"380"`). Ist X eine Zahl und N ein String, wird N nach REQ-SYN-02 in eine Zahl umgewandelt.
+  * Listen und Arrays: Erhöht oder vermindert wird nur ein einzelnes Element. Bei einer Liste muss die Position angegeben werden, die erhöht oder vermindert wird, bei einem Array das Feld. Für das Element gelten dieselben Regeln wie für eine einzelne Variable (String, `int` oder `double`, bei Bedarf mit Umwandlung nach REQ-SYN-02). Fehlt die Angabe, ist das ein Fehler:
+    * bei einer Liste: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es sollte eine ganze Liste erhöht/vermindert werden. Es kann jedoch nicht die ganze Liste erhöht/vermindert werden. Gib bitte die Position an, die erhöht/vermindert werden sollte.`
+    * bei einem Array: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es sollte ein ganzes Array erhöht/vermindert werden. Es kann jedoch nicht das ganze Array erhöht/vermindert werden. Gib bitte das Feld an, das erhöht/vermindert werden sollte.`
+  * Strukturen: Erhöht oder vermindert wird das angegebene Feld (ein String-Feld wie ein String); das Wertnomen bezeichnet das gleichnamige Feld. Ist kein Feld angegeben, ist das ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Strukturvariable '<Name der Variable, die die Struktur ist>' vertritt die Struktur <Strukturname> und sollte als ganzes erhöht/vermindert werden, was nicht erlaubt ist, da nicht aufgeschlüsselt werden kann, was von der Struktur erhöht werden sollte.`
+  * `immer` in `und verliert dabei immer N <Einheit>` bedeutet, dass der Wert in jedem Schleifendurchlauf um N vermindert wird. `immer` außerhalb einer Schleife ist ein Fehler: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Anweisung 'immer' darf nur innerhalb einer Schleife verwendet werden.` Ohne `immer` (`und verliert dabei N <Einheit>`) wird er in einer Schleife nur beim ersten Schleifendurchlauf um N vermindert; wird die Schleife später erneut betreten (z. B. in einer äußeren Schleife), wird beim ersten Durchlauf wieder einmal vermindert.
 * REQ-SYN-17 (Einheiten): Einheiten werden geparst und im AST gespeichert, aber nicht geprüft und haben – außer Währungen (REQ-SYN-02) – keinen Einfluss auf Typ oder Ausgabe. Der Lexer trennt ein Währungssymbol von einer direkt vorangehenden Zahl (`5000€`).
 * REQ-SYN-18 (Ein- und Ausgabe):
   * `gibt … aus` und `sagt` sind gleichwertig. `X sagt: "<Text>"` gibt den Text aus. `X sagt.` ohne Wertnomen oder Text ist ungültig. Bei der Ausgabe eines Textes muss vor dem öffnenden Anführungszeichen ein Doppelpunkt gefolgt von einem Leerzeichen stehen; sonst ist die Ausgabe ein Syntaxfehler. Das gilt auch in Inversionsstellung (`sagt Anna: "gleich"`) und mit Plural-Subjekt (`sagen die zwei: "…"`).
@@ -1119,9 +1171,11 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * Programmausgaben erfolgen auf stdout in UTF-8.
   * Eingabe: Es wird genau eine Zeile gelesen; der Zeilenumbruch bestätigt die Eingabe. Wird ein mehrzeiliger Text eingefügt, wird nur die erste Zeile übernommen und der Rest des Eingabepuffers verworfen.
   * Leere Eingabe (nur Enter): `0` bei `int`, `0,0` bei `double`, bei Strings `""` (leerer String, Länge 0).
-  * Dateiende (EOF): Wie in C++ erhält die Variable den Wert einer leeren Eingabe (`0`, `0,0` bzw. `""`), und das Programm läuft weiter. Zusätzlich gibt das Programm einen Hinweis aus, dass die Datei leer ist: `[HINWEIS]: Die Datei <Dateiname> ist leer.` Er erscheint wie der Hinweis bei einer Zahlenabfrage auf stdout und enthält nur diesen Text, ohne Zeile und Spalte (NFR-03).
+  * Dateiende (EOF): Wie in C++ erhält die Variable den Wert einer leeren Eingabe (`0`, `0,0` bzw. `""`), und das Programm läuft weiter. Zusätzlich gibt das Programm einen Hinweis aus. Stammt die Eingabe aus einer Datei: `[HINWEIS]: Die Datei <Dateiname> ist leer.` Stammt sie von der Tastatur oder aus einer Pipe: `[HINWEIS]: Die Eingabe ist leer.` Er erscheint wie der Hinweis bei einer Zahlenabfrage auf stdout und enthält nur diesen Text, ohne Zeile und Spalte (NFR-03).
   * Typ bei der Erstzuweisung durch eine Eingabe: Maßgeblich ist die erste Zuweisung an die Variable nach der Eingabe. Legt sie den Typ nicht eindeutig fest, wird die nächste Zuweisung geprüft, danach die übernächste, bis zur letzten Zuweisung. Legt auch die letzte den Typ nicht eindeutig fest, ergibt eine Zahl-Eingabe („Eingabe einer Zahl“, `Synonyme.md`, Abschnitt 1) `double` und eine Wert-Eingabe („Eingabe eines Werts“) `str`. Lässt sich nicht zwischen Zahl und Wert unterscheiden, ist der Typ `str`.
   * Ist der Typ bereits festgelegt und wird bei einer Zahlenabfrage ein Buchstabe oder Text eingegeben, wird er nach REQ-SYN-02 umgewandelt. Dabei gibt das Programm einen Hinweis aus. Er erscheint auf stdout, beginnt mit dem Präfix `[HINWEIS]:` und enthält nur den Text, ohne Datei, Zeile und Spalte (NFR-03). Text: `[HINWEIS]: Die Eingabe "<Eingabe>" ist keine Zahl und wird in die Zahl <Wert> umgewandelt.`
+  * Zahl-Erkennung bei einer Zahlenabfrage: Führender und nachstehender Leerraum wird ignoriert (`   5` und `5   ` → `5`). Als Zahl gelten ein gültiges Zahl-Literal (`12,5`, `-3`) und die Schreibweise mit `e` oder `E` (`1e5` für `1 * 10^{5}`); das `e` bzw. `E` darf dabei nicht am Anfang und nicht am Ende stehen. Jede andere Eingabe (`e5`, `5e`, `5.5`, `1s4`) ist keine Zahl und wird mit dem Hinweis in ihre UTF-8-Byte-Summe umgewandelt.
+  * Liegt eine eingegebene Zahl außerhalb des Wertebereichs, endet das Programm mit einem Laufzeitfehler (Exit-Code `7`; Text: REQ-SYN-01; REQ-SEM-06).
   * Eine Eingabe wird nie als Platzhalter ausgewertet: Spitze oder eckige Klammern in einer Eingabe bleiben unverändert (sie werden automatisch escaped), da der Benutzer des Programms dessen Variablen nicht kennt. Gibt der Benutzer bei `Anna fragt nach einem Namen: "Wie heißt du?"` den Text `<Paul>` ein, ist der Wert von `Anna` `<Paul>`: Die Länge ist 6, umgewandelt wird die Byte-Summe von `<Paul>`, `Anna` ist gleich dem Literal `"\<Paul\>"` (das eine wörtliche Klammer schreibt), in eine Datei wird `<Paul>` geschrieben, und die Ausgabe ist `<Paul>`. Bei einer Zahlenabfrage wird jedes Zeichen der Eingabe (auch die Klammern) nach REQ-SYN-02 umgewandelt.
   * Platzhalter werden nur einmal ausgewertet, und zwar im String-Literal des Quelltexts; Werte aus Variablen und Eingaben werden nie erneut ausgewertet.
 
@@ -1167,15 +1221,16 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * Compile-Fehler bei leerem effektiven Intervall:
     * Ganzzahlen: `B - A < 2` (d. h. `A+1 > B-1`).
     * Gleitkommazahlen: `B - A <= 2 * 10^{-70}`.
-  * Konstante Faltung (nur Ganzzahlen): Ist `B - A == 2`, so ist der einzige gültige Wert `A+1 = B-1`; der Compiler ersetzt den Ausdruck durch dieses konstante Literal (z. B. `zwischen 5 und 7` $\rightarrow$ `6`).
+  * Konstante Faltung (nur Ganzzahlen): Ist `B - A == 2`, so ist der einzige gültige Wert `A+1 = B-1`; der Kompiler ersetzt den Ausdruck durch dieses konstante Literal (z. B. `zwischen 5 und 7` $\rightarrow$ `6`).
   * Bereichsabbildung für Ganzzahlen: `min_eff + (r_int mod (max_eff - min_eff + 1))`.
   * Gleitkommazahlen: Zuerst wird aus der Ganzzahl-Tabelle eine Ganzzahl im ganzzahligen Teil des Bereichs gewählt (bei `zwischen 5 und 10,1`, effektiv `[5 + 10^{-70}, 10,1 - 10^{-70}]`, eine Zahl von 5 bis 10) und zu `double` umgewandelt. Dann wird ein Bruchteil aus der Gleitkomma-Tabelle (Werte im Intervall `(0, 1)`) gewählt und addiert.
     * Ist die Summe aus Ganzzahl und Bruchteil kleiner als die Untergrenze (z. B. bei `zwischen 5,1 und 10,1` die Ganzzahl 5 und ein Bruchteil bis 0,1), wird der Bruchteil angepasst: `(<Bruchteil> / 10) + <Bruchteil der Untergrenze>`; das Ergebnis wird zur Ganzzahl addiert. Untergrenze ist die effektive Untergrenze. Beispiel: `zwischen 5,1 und 10,1` (effektive Untergrenze `5,1 + 10^{-70}`), Ganzzahl 5, Bruchteil 0,08 → `(0,08 / 10) + (0,1 + 10^{-70}) = 0,108 + 10^{-70}` → Zufallszahl `5,108 + 10^{-70}`.
     * Liegt die Ganzzahl innerhalb des Bereichs (z. B. 8), bleibt der Bruchteil unverändert.
+    * Anteile eines berechneten Bruchteils, die kleiner als `10^{-70}` sind, werden abgeschnitten, nicht gerundet.
     * Obere Grenze: Liegt die Summe über der Obergrenze, gilt dieselbe Formel `(<Bruchteil> / 10) + <Bruchteil der Untergrenze>`. Ablauf:
       1. Die Formel wird auf den gewählten Bruchteil angewendet.
       2. Liegt die Summe noch immer über der Obergrenze, wird die Formel ein zweites Mal angewendet, und zwar auf das Ergebnis der ersten Anwendung (kein neuer Bruchteil aus der Tabelle).
-      3. Liegt die Summe auch dann über der Obergrenze oder ist die angegebene Obergrenze eine ganze Zahl (z. B. `10,0`), wird eine neue Ganzzahl gewählt; der zuletzt berechnete Bruchteil wird beibehalten und zur neuen Ganzzahl addiert. Für diese Summe gelten wieder die Regeln dieses Abschnitts.
+      3. Liegt die Summe auch dann über der Obergrenze oder ist die angegebene Obergrenze eine ganze Zahl (z. B. `10,0`), wird eine neue Ganzzahl gewählt, sofern der ganzzahlige Teil des Bereichs eine andere Ganzzahl enthält; der zuletzt berechnete Bruchteil wird beibehalten und zur neuen Ganzzahl addiert. Für diese Summe gelten wieder die Regeln dieses Abschnitts.
     * Beispiel: `zwischen 5,8 und 10,2`, effektiv `[5,8 + 10^{-70}, 10,2 - 10^{-70}]`; Ganzzahl 10, Bruchteil 0,75. Der Bruchteil der Untergrenze ist `0,8 + 10^{-70}`.
       1. `(0,75 / 10) + (0,8 + 10^{-70}) = 0,875 + 10^{-70}` → `10,875 + 10^{-70}` liegt über der Obergrenze.
       2. `((0,875 + 10^{-70}) / 10) + (0,8 + 10^{-70}) = 0,8875 + 10^{-70}` (Anteile, die kleiner als `10^{-70}` sind, fallen weg) → `10,8875 + 10^{-70}` liegt über der Obergrenze.
@@ -1188,8 +1243,12 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
     2. Der Wert an diesem Index wird in eine 256-Bit-Zahl umgewandelt und an den Anfang des Werte-Arrays geschrieben.
     3. Der Kompiler springt zum angegebenen Sprung-Index und schreibt dessen Wert als nächsten Wert in das Array; dies wird wiederholt, bis der Sprung-Index des aktuellen Index der Startindex ist.
     4. Ein Hilfsarray mit 250 001 Einträgen, mit `-1` initialisiert, merkt sich die besuchten Indizes, damit kein Index doppelt besucht wird. Am Ende müssen alle Indizes besucht worden sein; ein fehlender Index ist damit erkennbar. Bilden die Sprung-Indizes einer Master-Tabelle mehr als einen Zyklus, ist das ein Fehler: `[FEHLER]: Die Mastertabelle 'Mastertabelle_<Ganzzahl/Gleitkommazahl>.txt' enthält mehr als nur einen Zyklus, erwartet wird jedoch nur ein Zyklus durch alle Einträge.`
-    5. Das Hilfsarray wird nach der Kompilierung verworfen. Im erzeugten Programm wird nur das Werte-Array gespeichert, nicht die ganze Tabelle.
-  * Laufzeit: Jeder Programmstart desselben Kompilats verwendet dasselbe Werte-Array. Bei der ersten Zufallszahl leitet das erzeugte Programm den Index in das Array aus der Systemzeit ab, analog zu `srand(time(NULL))` in C (vergleichbar mit Schritt 1). Für jede weitere Zufallszahl im selben Programmlauf wird ein Zähler um 1 erhöht; der Eintrag mit dem Index 250 000 wird noch verwendet, danach springt der Zähler auf 0. Index und Sprung-Index der Master-Tabellen werden im erzeugten Programm nicht gespeichert.
+    5. Das Hilfsarray wird nach der Kompilierung verworfen. Dem erzeugten Programm werden beide Werte-Arrays übergeben (je eines aus `Mastertabelle_Ganzzahl.txt` und `Mastertabelle_Gleitkommazahl.txt`), auch wenn es nur eine Art von Zufallszahlen verwendet; die Master-Tabellen selbst werden nicht im erzeugten Programm gespeichert.
+  * Fehler bei den Master-Tabellen sind Fehler beim Kompilieren; der Kompiler endet mit dem Exit-Code `1` (NFR-04). Der Fehler liegt außerhalb des Quellcodes; die Meldungen nennen deshalb keine Quelldatei, keine Zeile und keine Spalte. Der Kompiler ersetzt oder ergänzt eine Master-Tabelle nie stillschweigend und fährt nicht mit einer unvollständigen Tabelle fort.
+    * Kann ein Werte-Array nicht erzeugt werden (eine Master-Tabelle fehlt, ist nicht lesbar oder hat nicht 250 001 Einträge): `[FEHLER]: Es konnte kein Array für die Zufallszahlen erzeugt werden.`
+    * Sind beide Master-Tabellen leer: `[FEHLER]: Die Dateien für die Zufallszahlen sind leer.` Ist nur eine der beiden Master-Tabellen leer, nennt die Meldung diese Tabelle (Ganzzahlen bzw. Gleitkommazahlen).
+    * Bilden die Sprung-Indizes mehr als einen Zyklus, gilt die Meldung aus Schritt 4.
+  * Laufzeit: Jeder Programmstart desselben Kompilats verwendet dieselben Werte-Arrays. Jedes der beiden Werte-Arrays (Ganzzahlen, Gleitkommazahlen) hat einen eigenen Zähler. Beim ersten Wert, der aus einem Werte-Array gelesen wird, leitet das erzeugte Programm den Index in dieses Array aus der Systemzeit ab, analog zu `srand(time(NULL))` in C (vergleichbar mit Schritt 1). Für jeden weiteren Wert aus demselben Werte-Array im selben Programmlauf wird dessen Zähler um 1 erhöht; der Eintrag mit dem Index 250 000 wird noch verwendet, danach springt der Zähler auf 0. Index und Sprung-Index der Master-Tabellen werden im erzeugten Programm nicht gespeichert.
   * Der erste Index hängt nur von der Systemzeit ab, nicht von einem gesetzten Seed. Es gibt keine Umgebungsvariable und keine andere Einstellung für einen Seed, auch nicht für Tests und nicht für den Startindex bei der Kompilierung.
 * REQ-SEM-04 (Nachgestellte Bedingung): `, wenn dies …` ist bei allen Ausgabeanweisungen zulässig; `dies` bezeichnet das, was die Anweisung ausgibt (in `Flurina sagt sein Alter, wenn dies kleiner als 0 ist.` das Alter), nicht die Variable, die als Subjekt des Satzes steht. In `X sagt …, wenn dies … ist solange, bis …` ist `solange, bis …` eine Schleife um die bedingte Ausgabe (mit Erhöhung am Ende jedes Durchlaufs), `wenn dies …` eine Bedingung vor der Ausgabe.
 * REQ-SEM-05 (Verzweigungen):
@@ -1202,7 +1261,8 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
   * Ausnahme Dateifehler (Datei kann nicht angelegt werden, keine Rechte, ungültiges UTF-8 beim Lesen): Das Programm endet mit dem Exit-Code `3` (Dateifehler, NFR-04); die internen Fehlercodes liegen im Bereich 200–299 (REQ-SYN-06). Texte: REQ-SYN-06.
   * Ausnahme Überlauf (Zahlenwert außerhalb des Wertebereichs, REQ-SYN-01): Das Programm endet mit dem Exit-Code `7` (Typen und Semantik, NFR-04); die internen Fehlercodes liegen im Bereich 600–699. Text: REQ-SYN-01.
   * Die internen Fehlercodes der übrigen Laufzeitfehler liegen im Bereich 700–799 (NFR-04).
-  * Texte der Laufzeitfehler beim Löschen und Herausnehmen aus Listen: REQ-SYN-13; bei einem Index außerhalb der Liste bzw. des Arrays: REQ-SYN-12, REQ-SYN-13.
+  * Laufzeitfehler und Warnungen zur Laufzeit nennen keine Namen von Variablen oder Listen, da diese Namen im erzeugten Programm nicht mehr vorhanden sind. Meldungen des Kompilers nennen die Namen der Variablen, auch von Listen.
+  * Texte der Laufzeitfehler beim Lesen, Löschen und Herausnehmen aus Listen: REQ-SYN-13; bei der Rückgabe eines Ergebnisses ohne Rechnung: REQ-SYN-14; bei einem Index außerhalb der Liste bzw. des Arrays: REQ-SYN-12, REQ-SYN-13.
   * Alle Laufzeitfehler beginnen mit dem Präfix `[LAUFZEITFEHLER]:`, auch die Division durch 0.
   * Bei normalem Programmende ist der Exit-Code `0`.
   * Die Meldung erscheint auf stderr und enthält keine Zeilennummer im `.deu`-Quelltext.
@@ -1224,7 +1284,7 @@ Einfache Anführungszeichen (`'...'`) als Funktionskörper
 * NFR-03 (Meldungen):
   * Format: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: <Text>` für Fehler, `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: <Text>` für Warnungen und `[HINWEIS]: <Datei>:<Zeile>:<Spalte>: <Text>` für Hinweise. Hinweise haben dieselbe Schwere wie Warnungen.
     * Das Format gilt für alle Meldungen des Kompilers. Nach dem Präfix steht immer ein Doppelpunkt.
-    * Der Dateiname steht immer in der Meldung, auch wenn nur eine Datei übergeben wird. Ausnahme: der Fehler bei zwei gleichnamigen Bibliotheken (REQ-MOD-07), der keine einzelne Datei betrifft.
+    * Der Dateiname steht immer in der Meldung, auch wenn nur eine Datei übergeben wird. Ausnahmen: der Fehler bei zwei gleichnamigen Bibliotheken (REQ-MOD-07), der keine einzelne Datei betrifft, und die Fehler bei den Master-Tabellen (REQ-SEM-03), die außerhalb des Quellcodes liegen.
     * Angaben wie „In der Zeile <Zeilennummer>“ oder „an der Position <Position>“ stehen nicht in den Texten dieser Spezifikation, da Zeile und Spalte vor dem Text stehen. Verweist ein Text auf eine andere Stelle als die der Meldung (z. B. die Zeile der Einbindung in REQ-MOD-02 oder Aufrufe in anderen Bibliotheken in REQ-SYN-08), bleibt diese Angabe im Text.
     * Meldungen ohne Stelle im Quelltext (z. B. falsche Codierung, fehlende Datei, REQ-FILE-04 und REQ-FILE-07) enthalten nur den Dateinamen statt Datei, Zeile und Spalte: `[FEHLER]: <Datei>: <Text>`, entsprechend `[WARNUNG]: <Datei>: <Text>`.
       * Bei der Warnung zur Dateiendung (REQ-FILE-02) und beim falschen Dateityp (REQ-FILE-05) steht der Dateiname im Text statt davor.
@@ -1763,7 +1823,7 @@ int main() {
 ```
 
 ### Beispiel 17
-> Die Eingabe ist die erste Zuweisung, und `Flurina` wird danach kein Typ zugewiesen: Typ `double` (REQ-SYN-18). Es wird genau eine Zeile gelesen; leere Eingabe und Dateiende (EOF) ergeben `0,0`, bei Dateiende mit dem Hinweis `[HINWEIS]: Die Datei <Dateiname> ist leer.` (REQ-SYN-18; `<Dateiname>` steht in den Äquivalenten für den Namen der Datei), ein Text wird mit einem Hinweis (`[HINWEIS]:`) in die UTF-8-Byte-Summe umgewandelt (REQ-SYN-02). Text des Hinweises: `[HINWEIS]: Die Eingabe "<Eingabe>" ist keine Zahl und wird in die Zahl <Wert> umgewandelt.`; `<Wert>` ist eine Gleitkommazahl und wird mit Dezimalkomma ausgegeben (REQ-SYN-18). Als Zahl gilt nur ein gültiges Zahl-Literal (REQ-SYN-02); `1.5` oder `1e5` sind Texte. Liegt die eingegebene Zahl außerhalb des Wertebereichs, endet das Programm mit einem Laufzeitfehler (Exit-Code `7`, Meldung auf stderr; REQ-SYN-01, REQ-SEM-06); die Äquivalente prüfen dafür die Grenze ihres eigenen `float` bzw. `double`.
+> Die Eingabe ist die erste Zuweisung, und `Flurina` wird danach kein Typ zugewiesen: Typ `double` (REQ-SYN-18). Es wird genau eine Zeile gelesen; leere Eingabe und Dateiende (EOF) ergeben `0,0`, bei Dateiende mit dem Hinweis `[HINWEIS]: Die Eingabe ist leer.` (Tastatur oder Pipe) bzw. `[HINWEIS]: Die Datei <Dateiname> ist leer.` (Eingabe aus einer Datei; REQ-SYN-18; `<Dateiname>` steht in den Äquivalenten für den Namen der Datei), ein Text wird mit einem Hinweis (`[HINWEIS]:`) in die UTF-8-Byte-Summe umgewandelt (REQ-SYN-02). Text des Hinweises: `[HINWEIS]: Die Eingabe "<Eingabe>" ist keine Zahl und wird in die Zahl <Wert> umgewandelt.`; `<Wert>` ist eine Gleitkommazahl und wird mit Dezimalkomma ausgegeben (REQ-SYN-18). Führender und nachstehender Leerraum wird ignoriert; als Zahl gelten ein gültiges Zahl-Literal (`12,5`, `-3`) und die Schreibweise mit `e` oder `E` (`1e5`), jede andere Eingabe (`e5`, `5e`, `5.5`, `1s4`) ist ein Text (REQ-SYN-18). Liegt die eingegebene Zahl außerhalb des Wertebereichs, endet das Programm mit einem Laufzeitfehler (Exit-Code `7`, Meldung auf stderr; REQ-SYN-01, REQ-SEM-06); die Äquivalente prüfen dafür die Grenze ihres eigenen `float` bzw. `double`, und `<Maximaler Betrag>` steht dort für den größten darstellbaren Betrag.
 
 ```text
 Flurina fragt nach einer Zahl/einem Alter/einem Gewicht/etc.
@@ -1779,12 +1839,13 @@ try:
 except EOFError:
     Eingabe = "" # Dateiende wie leere Eingabe
     print("[HINWEIS]: Die Datei <Dateiname> ist leer.")
+Zahl: str = Eingabe.strip(" \t") # führender und nachstehender Leerraum wird ignoriert
 if Eingabe == "":
     Flurina: float = 0.0
-elif re.fullmatch(r"-?[0-9]+(,[0-9]+)?", Eingabe): # gültiges Zahl-Literal (REQ-SYN-02)
-    Flurina = float(Eingabe.replace(",", "."))
+elif re.fullmatch(r"-?[0-9]+(,[0-9]+)?([eE]-?[0-9]+)?", Zahl): # Zahl-Literal, auch mit e/E (REQ-SYN-18)
+    Flurina = float(Zahl.replace(",", "."))
     if math.isinf(Flurina): # im Äquivalent: Grenze von float statt binary256
-        print("[LAUFZEITFEHLER]: Zahlenwert liegt außerhalb des gültigen Wertebereichs. Der Wertebereich geht von Maximaler Gesamtwert '± 1,61 × 10^{78913}' und Kleinster normalisierter Wert '2,48^{-78913}'.", file=sys.stderr)
+        print(f"[LAUFZEITFEHLER]: Die Zahl '{Zahl}' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Gleitkommazahlen geht von '-<Maximaler Betrag>' bis '+<Maximaler Betrag>'.", file=sys.stderr)
         sys.exit(7)
 else:
     Flurina = float(sum(Eingabe.encode("utf-8")))
@@ -1798,16 +1859,27 @@ else:
 #include <cmath>
 #include <cstdlib>
 
-// gültiges Zahl-Literal (REQ-SYN-02): [-] Ziffern [, Ziffern]
+// Ziffernfolge ab Position i; liefert die Anzahl der Ziffern
+static std::size_t ziffern(const std::string& Text, std::size_t& i) {
+    std::size_t Anzahl = 0;
+    for (; i < Text.size() && Text[i] >= '0' && Text[i] <= '9'; ++i) ++Anzahl;
+    return Anzahl;
+}
+
+// Zahl-Literal, auch mit e/E (REQ-SYN-18): [-] Ziffern [, Ziffern] [ e|E [-] Ziffern ]
 static bool ist_zahl(const std::string& Text) {
-    std::size_t i = (Text[0] == '-') ? 1 : 0;
-    std::size_t Ziffern = 0;
-    for (; i < Text.size() && Text[i] >= '0' && Text[i] <= '9'; ++i) ++Ziffern;
-    if (Ziffern == 0) return false;
-    if (i == Text.size()) return true;
-    if (Text[i++] != ',') return false;
-    for (Ziffern = 0; i < Text.size() && Text[i] >= '0' && Text[i] <= '9'; ++i) ++Ziffern;
-    return Ziffern > 0 && i == Text.size();
+    std::size_t i = (!Text.empty() && Text[0] == '-') ? 1 : 0;
+    if (ziffern(Text, i) == 0) return false;
+    if (i < Text.size() && Text[i] == ',') {
+        ++i;
+        if (ziffern(Text, i) == 0) return false;
+    }
+    if (i < Text.size() && (Text[i] == 'e' || Text[i] == 'E')) {
+        ++i;
+        if (i < Text.size() && Text[i] == '-') ++i;
+        if (ziffern(Text, i) == 0) return false;
+    }
+    return i == Text.size();
 }
 
 int main() {
@@ -1818,12 +1890,16 @@ int main() {
     double Flurina = 0.0;
 
     if (!Eingabe.empty()) {
-        if (ist_zahl(Eingabe)) {
-            std::string Zahl = Eingabe;
-            std::replace(Zahl.begin(), Zahl.end(), ',', '.');
-            Flurina = std::strtod(Zahl.c_str(), nullptr);
+        // führender und nachstehender Leerraum wird ignoriert
+        std::size_t Anfang = Eingabe.find_first_not_of(" \t");
+        std::size_t Ende = Eingabe.find_last_not_of(" \t");
+        std::string Zahl = (Anfang == std::string::npos) ? "" : Eingabe.substr(Anfang, Ende - Anfang + 1);
+        if (ist_zahl(Zahl)) {
+            std::string Punkt = Zahl;
+            std::replace(Punkt.begin(), Punkt.end(), ',', '.');
+            Flurina = std::strtod(Punkt.c_str(), nullptr);
             if (std::isinf(Flurina)) { // im Äquivalent: Grenze von double statt binary256
-                std::cerr << "[LAUFZEITFEHLER]: Zahlenwert liegt außerhalb des gültigen Wertebereichs. Der Wertebereich geht von Maximaler Gesamtwert '± 1,61 × 10^{78913}' und Kleinster normalisierter Wert '2,48^{-78913}'." << std::endl;
+                std::cerr << "[LAUFZEITFEHLER]: Die Zahl '" << Zahl << "' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Gleitkommazahlen geht von '-<Maximaler Betrag>' bis '+<Maximaler Betrag>'." << std::endl;
                 return 7;
             }
         } else {
@@ -1841,28 +1917,40 @@ int main() {
 ```
 
 ### Beispiel 18
-> Wert-Eingabe ohne spätere Typzuweisung: Typ `str` (REQ-SYN-18). Es wird genau eine Zeile gelesen; leere Eingabe und Dateiende (EOF) ergeben den leeren String `""` (Länge 0). Bei Dateiende gibt das Programm zusätzlich den Hinweis `[HINWEIS]: Die Datei <Dateiname> ist leer.` aus (REQ-SYN-18; `<Dateiname>` steht in den Äquivalenten für den Namen der Datei).
+> Wert-Eingabe ohne spätere Typzuweisung: Typ `str` (REQ-SYN-18). Es wird genau eine Zeile gelesen; leere Eingabe und Dateiende (EOF) ergeben den leeren String `""` (Länge 0). Bei Dateiende gibt das Programm zusätzlich den Hinweis `[HINWEIS]: Die Eingabe ist leer.` (Tastatur oder Pipe) bzw. `[HINWEIS]: Die Datei <Dateiname> ist leer.` (Eingabe aus einer Datei) aus (REQ-SYN-18; `<Dateiname>` steht in den Äquivalenten für den Namen der Datei).
 
 ```text
 Flurina fragt nach einer Eingabe/einem Namen/etc.
 ```
 
 ```python
+import os
+import stat
+
 try:
     Flurina: str = input()
 except EOFError:
     Flurina = "" # Dateiende wie leere Eingabe
-    print("[HINWEIS]: Die Datei <Dateiname> ist leer.")
+    if stat.S_ISREG(os.fstat(0).st_mode): # Eingabe aus einer Datei
+        print("[HINWEIS]: Die Datei <Dateiname> ist leer.")
+    else: # Tastatur oder Pipe
+        print("[HINWEIS]: Die Eingabe ist leer.")
 ```
 
 ```cpp
 #include <iostream>
 #include <string>
+#include <sys/stat.h>
 
 int main() {
     std::string Flurina;
     if (!std::getline(std::cin, Flurina)) { // Dateiende
-        std::cout << "[HINWEIS]: Die Datei <Dateiname> ist leer." << std::endl;
+        struct stat Zustand;
+        if (fstat(0, &Zustand) == 0 && S_ISREG(Zustand.st_mode)) { // Eingabe aus einer Datei
+            std::cout << "[HINWEIS]: Die Datei <Dateiname> ist leer." << std::endl;
+        } else { // Tastatur oder Pipe
+            std::cout << "[HINWEIS]: Die Eingabe ist leer." << std::endl;
+        }
     }
     return 0;
 }
@@ -1876,23 +1964,35 @@ Flurina fragt nach einer Eingabe/einem Namen/etc: "Kannst du mir bitte etwas sag
 ```
 
 ```python
+import os
+import stat
+
 try:
     print("Kannst du mir bitte etwas sagen?")
     Flurina: str = input()
 except EOFError:
     Flurina = "" # Dateiende wie leere Eingabe
-    print("[HINWEIS]: Die Datei <Dateiname> ist leer.")
+    if stat.S_ISREG(os.fstat(0).st_mode): # Eingabe aus einer Datei
+        print("[HINWEIS]: Die Datei <Dateiname> ist leer.")
+    else: # Tastatur oder Pipe
+        print("[HINWEIS]: Die Eingabe ist leer.")
 ```
 
 ```cpp
 #include <iostream>
 #include <string>
+#include <sys/stat.h>
 
 int main() {
     std::string Flurina;
     std::cout << "Kannst du mir bitte etwas sagen?" << std::endl;
     if (!std::getline(std::cin, Flurina)) { // Dateiende
-        std::cout << "[HINWEIS]: Die Datei <Dateiname> ist leer." << std::endl;
+        struct stat Zustand;
+        if (fstat(0, &Zustand) == 0 && S_ISREG(Zustand.st_mode)) { // Eingabe aus einer Datei
+            std::cout << "[HINWEIS]: Die Datei <Dateiname> ist leer." << std::endl;
+        } else { // Tastatur oder Pipe
+            std::cout << "[HINWEIS]: Die Eingabe ist leer." << std::endl;
+        }
     }
 
     return 0;
@@ -1911,7 +2011,7 @@ if __name__ == "__main__":
 ```
 
 ### Beispiel 21
-> Unbenannte Parameter heißen `A`, `B`, … (REQ-SYN-07). Das öffnende `'` steht in derselben Zeile wie `merkt sich folgende Schritte:`, und die Sätze des Funktionskörpers stehen je in einer eigenen Zeile (REQ-LEX-02a); das gilt auch für die Beispiele 22–25.
+> Unbenannte Parameter heißen `A`, `B`, … (REQ-SYN-07). Das öffnende `'` steht in derselben Zeile wie `merkt sich folgende Schritte:`, und die Sätze des Funktionskörpers stehen je in einer eigenen Zeile (REQ-LEX-02a); das gilt auch für die Beispiele 22–25. Die Parameter sind als `Zahlen` deklariert und erhalten im Funktionskörper keine Zuweisung: Typ `double` (REQ-SYN-01, REQ-SYN-07), ebenso in den Beispielen 22–25.
 
 ```text
 Flurina merkt sich folgende Schritte: 'Flurina nimmt zwei Zahlen.
@@ -2219,7 +2319,7 @@ Lisa: list = [1.0, 2.0, 3.0, 55.0, 55.8, 4.0]
 Flurina: list = Lisa.copy()
 Emma: list = Flurina
 if len(Emma) == 0:
-    print("[LAUFZEITFEHLER]: Es wird versucht aus der leeren Liste Emma einen Wert herauszunehmen.", file=sys.stderr)
+    print("[LAUFZEITFEHLER]: Es wird versucht aus der leeren Liste einen Wert herauszunehmen.", file=sys.stderr)
     sys.exit(8)
 Emma.pop()
 Flurina.append(8.0)
@@ -2229,7 +2329,7 @@ elif len(Flurina) == 0:
     print("[LAUFZEITFEHLER]: Es wird versucht, aus einer leeren Liste den Wert '55' herauszunehmen.", file=sys.stderr)
     sys.exit(8)
 else:
-    print("[LAUFZEITFEHLER]: Es wird versucht einen, aus einer Liste der nicht existenten Wert '55' herauszunehmen.", file=sys.stderr)
+    print("[LAUFZEITFEHLER]: Es wird versucht, aus einer Liste den in der Liste nicht existenten Wert '55' herauszunehmen.", file=sys.stderr)
     sys.exit(8)
 ```
 
@@ -2244,7 +2344,7 @@ int main() {
     std::vector<double>& Emma = Flurina;
     
     if (Emma.empty()) {
-        std::cerr << "[LAUFZEITFEHLER]: Es wird versucht aus der leeren Liste Emma einen Wert herauszunehmen." << std::endl;
+        std::cerr << "[LAUFZEITFEHLER]: Es wird versucht aus der leeren Liste einen Wert herauszunehmen." << std::endl;
         return 8;
     }
     Emma.pop_back();
@@ -2259,7 +2359,7 @@ int main() {
         return 8;
     }
     else {
-        std::cerr << "[LAUFZEITFEHLER]: Es wird versucht einen, aus einer Liste der nicht existenten Wert '55' herauszunehmen." << std::endl;
+        std::cerr << "[LAUFZEITFEHLER]: Es wird versucht, aus einer Liste den in der Liste nicht existenten Wert '55' herauszunehmen." << std::endl;
         return 8;
     }
     return 0;
@@ -2349,7 +2449,7 @@ int main() {
 ``` 
 
 ### Beispiel 31
-> Effektiver Bereich `[6, 99]` (REQ-SEM-03). Die Äquivalente bilden den Zufallsgenerator nach: `Werte_Array` zeigt, was der Kompiler beim Kompilieren aus der Master-Tabelle erzeugt (die Äquivalente lesen die Tabelle dafür aus der Datei); das erzeugte Programm enthält nur das Werte-Array. Der Index der ersten Zufallszahl stammt aus der Systemzeit, danach zählt ein Zähler weiter.
+> Effektiver Bereich `[6, 99]` (REQ-SEM-03). Die Äquivalente bilden den Zufallsgenerator nach: `Werte_Array` zeigt, was der Kompiler beim Kompilieren aus jeder der beiden Master-Tabellen erzeugt (die Äquivalente lesen die Tabellen dafür aus den Dateien); das erzeugte Programm enthält nur die beiden Werte-Arrays, auch wenn es nur eines verwendet. Jedes Werte-Array hat einen eigenen Zähler: Der Index des ersten Werts stammt aus der Systemzeit, danach zählt der Zähler weiter. Bei einem Fehler in einer Master-Tabelle endet die Kompilierung mit dem Exit-Code `1` (REQ-SEM-03); die Äquivalente unterscheiden nicht, ob nur eine der beiden Dateien leer ist.
 
 ```text
 Anna sagt eine zufällige Zahl zwischen 5 und 100.
@@ -2361,133 +2461,36 @@ import time
 
 ANZAHL: int = 250001 # Einträge je Master-Tabelle
 
-def Werte_Array(Dateiname: str) -> list[int]:
-    # Diesen Teil führt der Kompiler beim Kompilieren aus; das erzeugte Programm
-    # enthält nur das fertige Werte-Array, nicht die Master-Tabelle (REQ-SEM-03).
-    Sprung: list[int] = [0] * ANZAHL
-    Wert: list[int] = [0] * ANZAHL
-    with open(Dateiname, encoding="utf-8") as Tabelle:
-        for Zeile in Tabelle:
-            Index, Sprung_Index, Tabellenwert = Zeile.split()
-            Sprung[int(Index)] = int(Sprung_Index)
-            Wert[int(Index)] = int(Tabellenwert)
-    Startindex: int = int(time.time()) % ANZAHL # zeitabhängiger Startindex
-    Besucht: list[int] = [-1] * ANZAHL # Hilfsarray: -1 = noch nicht besucht
-    Werte: list[int] = []
-    Index = Startindex
-    while Besucht[Index] == -1:
-        Besucht[Index] = len(Werte)
-        Werte.append(Wert[Index])
-        Index = Sprung[Index] # weiter zum Sprung-Index
-    if Index != Startindex or len(Werte) != ANZAHL:
-        print(f"[FEHLER]: Die Mastertabelle '{Dateiname}' enthält mehr als nur einen Zyklus, erwartet wird jedoch nur ein Zyklus durch alle Einträge.", file=sys.stderr)
-        sys.exit(1)
-    return Werte
+# Die Funktionen bis Werte_Arrays führt der Kompiler beim Kompilieren aus; das erzeugte
+# Programm enthält nur die beiden fertigen Werte-Arrays, nicht die Master-Tabellen (REQ-SEM-03).
+def Kein_Array() -> None:
+    print("[FEHLER]: Es konnte kein Array für die Zufallszahlen erzeugt werden.", file=sys.stderr)
+    sys.exit(1) # Fehler beim Kompilieren
 
-Ganzzahlen: list[int] = Werte_Array("Mastertabelle_Ganzzahl.txt")
-Zaehler: int = -1 # -1 = noch keine Zufallszahl erzeugt
-
-def Naechster_Index() -> int:
-    global Zaehler
-    if Zaehler == -1:
-        Zaehler = int(time.time()) % ANZAHL # erste Zufallszahl: Index aus der Systemzeit
-    elif Zaehler == ANZAHL - 1:
-        Zaehler = 0 # nach dem Index 250 000 geht es bei 0 weiter
-    else:
-        Zaehler += 1
-    return Zaehler
-
-# effektiver Bereich [6, 99]: min_eff + (r_int mod (max_eff - min_eff + 1))
-Anna: int = 6 + (Ganzzahlen[Naechster_Index()] % (99 - 6 + 1))
-print(Anna)
-```
-
-```cpp
-#include <iostream>
-#include <fstream>
-#include <string>
-#include <vector>
-#include <cstdlib>
-#include <ctime>
-
-const int ANZAHL = 250001; // Einträge je Master-Tabelle
-
-// Diesen Teil führt der Kompiler beim Kompilieren aus; das erzeugte Programm
-// enthält nur das fertige Werte-Array, nicht die Master-Tabelle (REQ-SEM-03).
-// Die Werte sind 256-Bit-Zahlen; für die Werte der Tabelle genügt hier long long.
-std::vector<long long> Werte_Array(const std::string& Dateiname) {
-    std::vector<int> Sprung(ANZAHL, 0);
-    std::vector<long long> Wert(ANZAHL, 0);
-    std::ifstream Tabelle(Dateiname);
-    int Index = 0;
-    int Sprung_Index = 0;
-    long long Tabellenwert = 0;
-    while (Tabelle >> Index >> Sprung_Index >> Tabellenwert) {
-        Sprung[Index] = Sprung_Index;
-        Wert[Index] = Tabellenwert;
-    }
-    int Startindex = static_cast<int>(std::time(nullptr) % ANZAHL); // zeitabhängiger Startindex
-    std::vector<int> Besucht(ANZAHL, -1); // Hilfsarray: -1 = noch nicht besucht
-    std::vector<long long> Werte;
-    Index = Startindex;
-    while (Besucht[Index] == -1) {
-        Besucht[Index] = static_cast<int>(Werte.size());
-        Werte.push_back(Wert[Index]);
-        Index = Sprung[Index]; // weiter zum Sprung-Index
-    }
-    if (Index != Startindex || Werte.size() != static_cast<std::size_t>(ANZAHL)) {
-        std::cerr << "[FEHLER]: Die Mastertabelle '" << Dateiname << "' enthält mehr als nur einen Zyklus, erwartet wird jedoch nur ein Zyklus durch alle Einträge." << std::endl;
-        std::exit(1);
-    }
-    return Werte;
-}
-
-const std::vector<long long> Ganzzahlen = Werte_Array("Mastertabelle_Ganzzahl.txt");
-int Zaehler = -1; // -1 = noch keine Zufallszahl erzeugt
-
-int Naechster_Index() {
-    if (Zaehler == -1) {
-        Zaehler = static_cast<int>(std::time(nullptr) % ANZAHL); // erste Zufallszahl: Index aus der Systemzeit
-    } else if (Zaehler == ANZAHL - 1) {
-        Zaehler = 0; // nach dem Index 250 000 geht es bei 0 weiter
-    } else {
-        Zaehler += 1;
-    }
-    return Zaehler;
-}
-
-int main() {
-    // effektiver Bereich [6, 99]: min_eff + (r_int mod (max_eff - min_eff + 1))
-    int Anna = 6 + static_cast<int>(Ganzzahlen[Naechster_Index()] % (99 - 6 + 1));
-    std::cout << Anna << std::endl;
-    return 0;
-}
-```
-
-### Beispiel 32
-> Effektiver Bereich `[5,0 + 10^{-70}, 100,0 - 10^{-70}]` (REQ-SEM-03); Typ `double`, Ausgabe mit Dezimalkomma (REQ-SYN-18). Generator wie in Beispiel 31; die Ganzzahl stammt aus der Ganzzahl-Tabelle, der Bruchteil aus der Gleitkomma-Tabelle. Die Äquivalente lesen beide mit demselben Index und eine neue Ganzzahl mit dem nächsten Index. Sie nähern den Abstand zur Grenze mit dem jeweils nächsten darstellbaren `double`-Wert an.
-
-```text
-Anna sagt eine zufällige Zahl zwischen 5,0 und 100,0.
-```
-
-```python
-import math
-import sys
-import time
-
-ANZAHL: int = 250001 # Einträge je Master-Tabelle
+def Ist_leer(Dateiname: str) -> bool:
+    try:
+        with open(Dateiname, encoding="utf-8") as Tabelle:
+            return Tabelle.read().strip() == ""
+    except (OSError, ValueError): # Datei fehlt oder ist nicht lesbar
+        Kein_Array()
 
 def Werte_Array(Dateiname: str, Umwandeln) -> list:
-    # Diesen Teil führt der Kompiler beim Kompilieren aus; das erzeugte Programm
-    # enthält nur die fertigen Werte-Arrays, nicht die Master-Tabellen (REQ-SEM-03).
     Sprung: list[int] = [0] * ANZAHL
     Wert: list = [0] * ANZAHL
-    with open(Dateiname, encoding="utf-8") as Tabelle:
-        for Zeile in Tabelle:
-            Index, Sprung_Index, Tabellenwert = Zeile.split()
-            Sprung[int(Index)] = int(Sprung_Index)
-            Wert[int(Index)] = Umwandeln(Tabellenwert)
+    Eintraege: int = 0
+    try:
+        with open(Dateiname, encoding="utf-8") as Tabelle:
+            for Zeile in Tabelle:
+                Index, Sprung_Index, Tabellenwert = Zeile.split()
+                if not (0 <= int(Index) < ANZAHL and 0 <= int(Sprung_Index) < ANZAHL):
+                    Kein_Array()
+                Sprung[int(Index)] = int(Sprung_Index)
+                Wert[int(Index)] = Umwandeln(Tabellenwert)
+                Eintraege += 1
+    except (OSError, ValueError): # Datei fehlt oder ist nicht lesbar
+        Kein_Array()
+    if Eintraege != ANZAHL: # falsche Länge
+        Kein_Array()
     Startindex: int = int(time.time()) % ANZAHL # zeitabhängiger Startindex
     Besucht: list[int] = [-1] * ANZAHL # Hilfsarray: -1 = noch nicht besucht
     Werte: list = []
@@ -2501,19 +2504,205 @@ def Werte_Array(Dateiname: str, Umwandeln) -> list:
         sys.exit(1)
     return Werte
 
-Ganzzahlen: list[int] = Werte_Array("Mastertabelle_Ganzzahl.txt", int)
-Bruchteile: list[float] = Werte_Array("Mastertabelle_Gleitkommazahl.txt", float)
-Zaehler: int = -1 # -1 = noch keine Zufallszahl erzeugt
+def Werte_Arrays() -> tuple[list[int], list[float]]:
+    # immer beide Werte-Arrays, auch wenn das Programm nur eines verwendet
+    if Ist_leer("Mastertabelle_Ganzzahl.txt") and Ist_leer("Mastertabelle_Gleitkommazahl.txt"):
+        print("[FEHLER]: Die Dateien für die Zufallszahlen sind leer.", file=sys.stderr)
+        sys.exit(1)
+    return Werte_Array("Mastertabelle_Ganzzahl.txt", int), Werte_Array("Mastertabelle_Gleitkommazahl.txt", float)
 
-def Naechster_Index() -> int:
-    global Zaehler
-    if Zaehler == -1:
-        Zaehler = int(time.time()) % ANZAHL # erste Zufallszahl: Index aus der Systemzeit
-    elif Zaehler == ANZAHL - 1:
-        Zaehler = 0 # nach dem Index 250 000 geht es bei 0 weiter
+Ganzzahlen, Bruchteile = Werte_Arrays()
+# je Werte-Array ein eigener Zähler; -1 = noch kein Wert aus diesem Array gelesen
+Zaehler: dict[str, int] = {"Ganzzahl": -1, "Gleitkomma": -1}
+
+def Naechster_Index(Tabelle: str) -> int:
+    if Zaehler[Tabelle] == -1:
+        Zaehler[Tabelle] = int(time.time()) % ANZAHL # erster Wert: Index aus der Systemzeit
+    elif Zaehler[Tabelle] == ANZAHL - 1:
+        Zaehler[Tabelle] = 0 # nach dem Index 250 000 geht es bei 0 weiter
     else:
-        Zaehler += 1
-    return Zaehler
+        Zaehler[Tabelle] += 1
+    return Zaehler[Tabelle]
+
+# effektiver Bereich [6, 99]: min_eff + (r_int mod (max_eff - min_eff + 1))
+Anna: int = 6 + (Ganzzahlen[Naechster_Index("Ganzzahl")] % (99 - 6 + 1))
+print(Anna)
+```
+
+```cpp
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <cstdlib>
+#include <ctime>
+
+const int ANZAHL = 250001; // Einträge je Master-Tabelle
+
+// Die Funktionen bis Werte_Array führt der Kompiler beim Kompilieren aus; das erzeugte
+// Programm enthält nur die beiden fertigen Werte-Arrays, nicht die Master-Tabellen (REQ-SEM-03).
+[[noreturn]] void Kein_Array() {
+    std::cerr << "[FEHLER]: Es konnte kein Array für die Zufallszahlen erzeugt werden." << std::endl;
+    std::exit(1); // Fehler beim Kompilieren
+}
+
+bool Ist_leer(const std::string& Dateiname) {
+    std::ifstream Tabelle(Dateiname);
+    if (!Tabelle) { // Datei fehlt oder ist nicht lesbar
+        Kein_Array();
+    }
+    Tabelle >> std::ws;
+    return Tabelle.eof();
+}
+
+// Die Ganzzahlen sind 256-Bit-Zahlen; für die Werte der Tabelle genügt hier long long.
+template <typename Typ>
+std::vector<Typ> Werte_Array(const std::string& Dateiname) {
+    std::vector<int> Sprung(ANZAHL, 0);
+    std::vector<Typ> Wert(ANZAHL, 0);
+    std::ifstream Tabelle(Dateiname);
+    int Index = 0;
+    int Sprung_Index = 0;
+    Typ Tabellenwert = 0;
+    int Eintraege = 0;
+    while (Tabelle >> Index >> Sprung_Index >> Tabellenwert) {
+        if (Index < 0 || Index >= ANZAHL || Sprung_Index < 0 || Sprung_Index >= ANZAHL) {
+            Kein_Array();
+        }
+        Sprung[Index] = Sprung_Index;
+        Wert[Index] = Tabellenwert;
+        Eintraege += 1;
+    }
+    if (!Tabelle.eof() || Eintraege != ANZAHL) { // nicht lesbar oder falsche Länge
+        Kein_Array();
+    }
+    int Startindex = static_cast<int>(std::time(nullptr) % ANZAHL); // zeitabhängiger Startindex
+    std::vector<int> Besucht(ANZAHL, -1); // Hilfsarray: -1 = noch nicht besucht
+    std::vector<Typ> Werte;
+    Index = Startindex;
+    while (Besucht[Index] == -1) {
+        Besucht[Index] = static_cast<int>(Werte.size());
+        Werte.push_back(Wert[Index]);
+        Index = Sprung[Index]; // weiter zum Sprung-Index
+    }
+    if (Index != Startindex || Werte.size() != static_cast<std::size_t>(ANZAHL)) {
+        std::cerr << "[FEHLER]: Die Mastertabelle '" << Dateiname << "' enthält mehr als nur einen Zyklus, erwartet wird jedoch nur ein Zyklus durch alle Einträge." << std::endl;
+        std::exit(1);
+    }
+    return Werte;
+}
+
+bool Tabellen_pruefen() {
+    if (Ist_leer("Mastertabelle_Ganzzahl.txt") && Ist_leer("Mastertabelle_Gleitkommazahl.txt")) {
+        std::cerr << "[FEHLER]: Die Dateien für die Zufallszahlen sind leer." << std::endl;
+        std::exit(1);
+    }
+    return true;
+}
+
+// immer beide Werte-Arrays, auch wenn das Programm nur eines verwendet
+const bool Tabellen_geprueft = Tabellen_pruefen();
+const std::vector<long long> Ganzzahlen = Werte_Array<long long>("Mastertabelle_Ganzzahl.txt");
+const std::vector<double> Bruchteile = Werte_Array<double>("Mastertabelle_Gleitkommazahl.txt");
+// je Werte-Array ein eigener Zähler; -1 = noch kein Wert aus diesem Array gelesen
+int Zaehler_Ganzzahl = -1;
+int Zaehler_Gleitkomma = -1;
+
+int Naechster_Index(int& Zaehler) {
+    if (Zaehler == -1) {
+        Zaehler = static_cast<int>(std::time(nullptr) % ANZAHL); // erster Wert: Index aus der Systemzeit
+    } else if (Zaehler == ANZAHL - 1) {
+        Zaehler = 0; // nach dem Index 250 000 geht es bei 0 weiter
+    } else {
+        Zaehler += 1;
+    }
+    return Zaehler;
+}
+
+int main() {
+    // effektiver Bereich [6, 99]: min_eff + (r_int mod (max_eff - min_eff + 1))
+    int Anna = 6 + static_cast<int>(Ganzzahlen[Naechster_Index(Zaehler_Ganzzahl)] % (99 - 6 + 1));
+    std::cout << Anna << std::endl;
+    return 0;
+}
+```
+
+### Beispiel 32
+> Effektiver Bereich `[5,0 + 10^{-70}, 100,0 - 10^{-70}]` (REQ-SEM-03); Typ `double`, Ausgabe mit Dezimalkomma (REQ-SYN-18). Generator wie in Beispiel 31; die Ganzzahl stammt aus der Ganzzahl-Tabelle, der Bruchteil aus der Gleitkomma-Tabelle. Die Äquivalente lesen die Ganzzahl mit dem Zähler der Ganzzahl-Tabelle und den Bruchteil mit dem Zähler der Gleitkomma-Tabelle; eine neue Ganzzahl erhöht nur den Zähler der Ganzzahl-Tabelle. Sie nähern den Abstand zur Grenze mit dem jeweils nächsten darstellbaren `double`-Wert an.
+
+```text
+Anna sagt eine zufällige Zahl zwischen 5,0 und 100,0.
+```
+
+```python
+import math
+import sys
+import time
+
+ANZAHL: int = 250001 # Einträge je Master-Tabelle
+
+# Die Funktionen bis Werte_Arrays führt der Kompiler beim Kompilieren aus; das erzeugte
+# Programm enthält nur die beiden fertigen Werte-Arrays, nicht die Master-Tabellen (REQ-SEM-03).
+def Kein_Array() -> None:
+    print("[FEHLER]: Es konnte kein Array für die Zufallszahlen erzeugt werden.", file=sys.stderr)
+    sys.exit(1) # Fehler beim Kompilieren
+
+def Ist_leer(Dateiname: str) -> bool:
+    try:
+        with open(Dateiname, encoding="utf-8") as Tabelle:
+            return Tabelle.read().strip() == ""
+    except (OSError, ValueError): # Datei fehlt oder ist nicht lesbar
+        Kein_Array()
+
+def Werte_Array(Dateiname: str, Umwandeln) -> list:
+    Sprung: list[int] = [0] * ANZAHL
+    Wert: list = [0] * ANZAHL
+    Eintraege: int = 0
+    try:
+        with open(Dateiname, encoding="utf-8") as Tabelle:
+            for Zeile in Tabelle:
+                Index, Sprung_Index, Tabellenwert = Zeile.split()
+                if not (0 <= int(Index) < ANZAHL and 0 <= int(Sprung_Index) < ANZAHL):
+                    Kein_Array()
+                Sprung[int(Index)] = int(Sprung_Index)
+                Wert[int(Index)] = Umwandeln(Tabellenwert)
+                Eintraege += 1
+    except (OSError, ValueError): # Datei fehlt oder ist nicht lesbar
+        Kein_Array()
+    if Eintraege != ANZAHL: # falsche Länge
+        Kein_Array()
+    Startindex: int = int(time.time()) % ANZAHL # zeitabhängiger Startindex
+    Besucht: list[int] = [-1] * ANZAHL # Hilfsarray: -1 = noch nicht besucht
+    Werte: list = []
+    Index = Startindex
+    while Besucht[Index] == -1:
+        Besucht[Index] = len(Werte)
+        Werte.append(Wert[Index])
+        Index = Sprung[Index] # weiter zum Sprung-Index
+    if Index != Startindex or len(Werte) != ANZAHL:
+        print(f"[FEHLER]: Die Mastertabelle '{Dateiname}' enthält mehr als nur einen Zyklus, erwartet wird jedoch nur ein Zyklus durch alle Einträge.", file=sys.stderr)
+        sys.exit(1)
+    return Werte
+
+def Werte_Arrays() -> tuple[list[int], list[float]]:
+    # immer beide Werte-Arrays, auch wenn das Programm nur eines verwendet
+    if Ist_leer("Mastertabelle_Ganzzahl.txt") and Ist_leer("Mastertabelle_Gleitkommazahl.txt"):
+        print("[FEHLER]: Die Dateien für die Zufallszahlen sind leer.", file=sys.stderr)
+        sys.exit(1)
+    return Werte_Array("Mastertabelle_Ganzzahl.txt", int), Werte_Array("Mastertabelle_Gleitkommazahl.txt", float)
+
+Ganzzahlen, Bruchteile = Werte_Arrays()
+# je Werte-Array ein eigener Zähler; -1 = noch kein Wert aus diesem Array gelesen
+Zaehler: dict[str, int] = {"Ganzzahl": -1, "Gleitkomma": -1}
+
+def Naechster_Index(Tabelle: str) -> int:
+    if Zaehler[Tabelle] == -1:
+        Zaehler[Tabelle] = int(time.time()) % ANZAHL # erster Wert: Index aus der Systemzeit
+    elif Zaehler[Tabelle] == ANZAHL - 1:
+        Zaehler[Tabelle] = 0 # nach dem Index 250 000 geht es bei 0 weiter
+    else:
+        Zaehler[Tabelle] += 1
+    return Zaehler[Tabelle]
 
 def Zufallszahl_zwischen(A: float, B: float) -> float:
     Untergrenze: float = math.nextafter(A, B) # A + 10^{-70}, hier angenähert
@@ -2522,9 +2711,8 @@ def Zufallszahl_zwischen(A: float, B: float) -> float:
     Groesste: int = math.floor(B)
     Bruchteil_Untergrenze: float = Untergrenze - Kleinste
 
-    Index: int = Naechster_Index()
-    Ganzzahl: int = Kleinste + (Ganzzahlen[Index] % (Groesste - Kleinste + 1))
-    Bruchteil: float = Bruchteile[Index] # Wert im Intervall (0, 1)
+    Ganzzahl: int = Kleinste + (Ganzzahlen[Naechster_Index("Ganzzahl")] % (Groesste - Kleinste + 1))
+    Bruchteil: float = Bruchteile[Naechster_Index("Gleitkomma")] # Wert im Intervall (0, 1)
     Anwendungen: int = 0 # Anwendungen der Formel an der Obergrenze
     while True:
         if Ganzzahl + Bruchteil < Untergrenze:
@@ -2535,7 +2723,7 @@ def Zufallszahl_zwischen(A: float, B: float) -> float:
                 Anwendungen += 1
             else:
                 # neue Ganzzahl, der zuletzt berechnete Bruchteil bleibt
-                Ganzzahl = Kleinste + (Ganzzahlen[Naechster_Index()] % (Groesste - Kleinste + 1))
+                Ganzzahl = Kleinste + (Ganzzahlen[Naechster_Index("Ganzzahl")] % (Groesste - Kleinste + 1))
                 Anwendungen = 0
         else:
             return Ganzzahl + Bruchteil
@@ -2567,8 +2755,22 @@ std::string Kommazahl(double Wert) {
     return Text;
 }
 
-// Diesen Teil führt der Kompiler beim Kompilieren aus; das erzeugte Programm
-// enthält nur die fertigen Werte-Arrays, nicht die Master-Tabellen (REQ-SEM-03).
+// Die Funktionen bis Werte_Array führt der Kompiler beim Kompilieren aus; das erzeugte
+// Programm enthält nur die beiden fertigen Werte-Arrays, nicht die Master-Tabellen (REQ-SEM-03).
+[[noreturn]] void Kein_Array() {
+    std::cerr << "[FEHLER]: Es konnte kein Array für die Zufallszahlen erzeugt werden." << std::endl;
+    std::exit(1); // Fehler beim Kompilieren
+}
+
+bool Ist_leer(const std::string& Dateiname) {
+    std::ifstream Tabelle(Dateiname);
+    if (!Tabelle) { // Datei fehlt oder ist nicht lesbar
+        Kein_Array();
+    }
+    Tabelle >> std::ws;
+    return Tabelle.eof();
+}
+
 // Die Ganzzahlen sind 256-Bit-Zahlen; für die Werte der Tabelle genügt hier long long.
 template <typename Typ>
 std::vector<Typ> Werte_Array(const std::string& Dateiname) {
@@ -2578,9 +2780,17 @@ std::vector<Typ> Werte_Array(const std::string& Dateiname) {
     int Index = 0;
     int Sprung_Index = 0;
     Typ Tabellenwert = 0;
+    int Eintraege = 0;
     while (Tabelle >> Index >> Sprung_Index >> Tabellenwert) {
+        if (Index < 0 || Index >= ANZAHL || Sprung_Index < 0 || Sprung_Index >= ANZAHL) {
+            Kein_Array();
+        }
         Sprung[Index] = Sprung_Index;
         Wert[Index] = Tabellenwert;
+        Eintraege += 1;
+    }
+    if (!Tabelle.eof() || Eintraege != ANZAHL) { // nicht lesbar oder falsche Länge
+        Kein_Array();
     }
     int Startindex = static_cast<int>(std::time(nullptr) % ANZAHL); // zeitabhängiger Startindex
     std::vector<int> Besucht(ANZAHL, -1); // Hilfsarray: -1 = noch nicht besucht
@@ -2598,13 +2808,25 @@ std::vector<Typ> Werte_Array(const std::string& Dateiname) {
     return Werte;
 }
 
+bool Tabellen_pruefen() {
+    if (Ist_leer("Mastertabelle_Ganzzahl.txt") && Ist_leer("Mastertabelle_Gleitkommazahl.txt")) {
+        std::cerr << "[FEHLER]: Die Dateien für die Zufallszahlen sind leer." << std::endl;
+        std::exit(1);
+    }
+    return true;
+}
+
+// immer beide Werte-Arrays, auch wenn das Programm nur eines verwendet
+const bool Tabellen_geprueft = Tabellen_pruefen();
 const std::vector<long long> Ganzzahlen = Werte_Array<long long>("Mastertabelle_Ganzzahl.txt");
 const std::vector<double> Bruchteile = Werte_Array<double>("Mastertabelle_Gleitkommazahl.txt");
-int Zaehler = -1; // -1 = noch keine Zufallszahl erzeugt
+// je Werte-Array ein eigener Zähler; -1 = noch kein Wert aus diesem Array gelesen
+int Zaehler_Ganzzahl = -1;
+int Zaehler_Gleitkomma = -1;
 
-int Naechster_Index() {
+int Naechster_Index(int& Zaehler) {
     if (Zaehler == -1) {
-        Zaehler = static_cast<int>(std::time(nullptr) % ANZAHL); // erste Zufallszahl: Index aus der Systemzeit
+        Zaehler = static_cast<int>(std::time(nullptr) % ANZAHL); // erster Wert: Index aus der Systemzeit
     } else if (Zaehler == ANZAHL - 1) {
         Zaehler = 0; // nach dem Index 250 000 geht es bei 0 weiter
     } else {
@@ -2620,9 +2842,8 @@ double Zufallszahl_zwischen(double A, double B) {
     long long Groesste = static_cast<long long>(std::floor(B));
     double Bruchteil_Untergrenze = Untergrenze - Kleinste;
 
-    int Index = Naechster_Index();
-    long long Ganzzahl = Kleinste + (Ganzzahlen[Index] % (Groesste - Kleinste + 1));
-    double Bruchteil = Bruchteile[Index]; // Wert im Intervall (0, 1)
+    long long Ganzzahl = Kleinste + (Ganzzahlen[Naechster_Index(Zaehler_Ganzzahl)] % (Groesste - Kleinste + 1));
+    double Bruchteil = Bruchteile[Naechster_Index(Zaehler_Gleitkomma)]; // Wert im Intervall (0, 1)
     int Anwendungen = 0; // Anwendungen der Formel an der Obergrenze
     while (true) {
         if (Ganzzahl + Bruchteil < Untergrenze) {
@@ -2633,7 +2854,7 @@ double Zufallszahl_zwischen(double A, double B) {
                 Anwendungen += 1;
             } else {
                 // neue Ganzzahl, der zuletzt berechnete Bruchteil bleibt
-                Ganzzahl = Kleinste + (Ganzzahlen[Naechster_Index()] % (Groesste - Kleinste + 1));
+                Ganzzahl = Kleinste + (Ganzzahlen[Naechster_Index(Zaehler_Ganzzahl)] % (Groesste - Kleinste + 1));
                 Anwendungen = 0;
             }
         } else {
@@ -2650,7 +2871,7 @@ int main() {
 ```
 
 ### Beispiel 33
-> Zufälliges Element im Indexbereich `[0, 4]` (REQ-SEM-03). Generator wie in Beispiel 31: Die Äquivalente bilden einen Wert des Werte-Arrays der Ganzzahl-Tabelle mit der Bereichsabbildung für Ganzzahlen auf den Indexbereich ab.
+> Zufälliges Element im Indexbereich `[0, 4]` (REQ-SEM-03). Generator wie in Beispiel 31: Die Äquivalente bilden einen Wert des Werte-Arrays der Ganzzahl-Tabelle (mit dem Zähler der Ganzzahl-Tabelle) mit der Bereichsabbildung für Ganzzahlen auf den Indexbereich ab.
 
 ```text
 "Äpfel", "Bananen", "Erdbeeren", "Orangen" und "Trauben" sind Obst.
@@ -2663,19 +2884,39 @@ import time
 
 ANZAHL: int = 250001 # Einträge je Master-Tabelle
 
-def Werte_Array(Dateiname: str) -> list[int]:
-    # Diesen Teil führt der Kompiler beim Kompilieren aus; das erzeugte Programm
-    # enthält nur das fertige Werte-Array, nicht die Master-Tabelle (REQ-SEM-03).
+# Die Funktionen bis Werte_Arrays führt der Kompiler beim Kompilieren aus; das erzeugte
+# Programm enthält nur die beiden fertigen Werte-Arrays, nicht die Master-Tabellen (REQ-SEM-03).
+def Kein_Array() -> None:
+    print("[FEHLER]: Es konnte kein Array für die Zufallszahlen erzeugt werden.", file=sys.stderr)
+    sys.exit(1) # Fehler beim Kompilieren
+
+def Ist_leer(Dateiname: str) -> bool:
+    try:
+        with open(Dateiname, encoding="utf-8") as Tabelle:
+            return Tabelle.read().strip() == ""
+    except (OSError, ValueError): # Datei fehlt oder ist nicht lesbar
+        Kein_Array()
+
+def Werte_Array(Dateiname: str, Umwandeln) -> list:
     Sprung: list[int] = [0] * ANZAHL
-    Wert: list[int] = [0] * ANZAHL
-    with open(Dateiname, encoding="utf-8") as Tabelle:
-        for Zeile in Tabelle:
-            Index, Sprung_Index, Tabellenwert = Zeile.split()
-            Sprung[int(Index)] = int(Sprung_Index)
-            Wert[int(Index)] = int(Tabellenwert)
+    Wert: list = [0] * ANZAHL
+    Eintraege: int = 0
+    try:
+        with open(Dateiname, encoding="utf-8") as Tabelle:
+            for Zeile in Tabelle:
+                Index, Sprung_Index, Tabellenwert = Zeile.split()
+                if not (0 <= int(Index) < ANZAHL and 0 <= int(Sprung_Index) < ANZAHL):
+                    Kein_Array()
+                Sprung[int(Index)] = int(Sprung_Index)
+                Wert[int(Index)] = Umwandeln(Tabellenwert)
+                Eintraege += 1
+    except (OSError, ValueError): # Datei fehlt oder ist nicht lesbar
+        Kein_Array()
+    if Eintraege != ANZAHL: # falsche Länge
+        Kein_Array()
     Startindex: int = int(time.time()) % ANZAHL # zeitabhängiger Startindex
     Besucht: list[int] = [-1] * ANZAHL # Hilfsarray: -1 = noch nicht besucht
-    Werte: list[int] = []
+    Werte: list = []
     Index = Startindex
     while Besucht[Index] == -1:
         Besucht[Index] = len(Werte)
@@ -2686,22 +2927,29 @@ def Werte_Array(Dateiname: str) -> list[int]:
         sys.exit(1)
     return Werte
 
-Ganzzahlen: list[int] = Werte_Array("Mastertabelle_Ganzzahl.txt")
-Zaehler: int = -1 # -1 = noch keine Zufallszahl erzeugt
+def Werte_Arrays() -> tuple[list[int], list[float]]:
+    # immer beide Werte-Arrays, auch wenn das Programm nur eines verwendet
+    if Ist_leer("Mastertabelle_Ganzzahl.txt") and Ist_leer("Mastertabelle_Gleitkommazahl.txt"):
+        print("[FEHLER]: Die Dateien für die Zufallszahlen sind leer.", file=sys.stderr)
+        sys.exit(1)
+    return Werte_Array("Mastertabelle_Ganzzahl.txt", int), Werte_Array("Mastertabelle_Gleitkommazahl.txt", float)
 
-def Naechster_Index() -> int:
-    global Zaehler
-    if Zaehler == -1:
-        Zaehler = int(time.time()) % ANZAHL # erste Zufallszahl: Index aus der Systemzeit
-    elif Zaehler == ANZAHL - 1:
-        Zaehler = 0 # nach dem Index 250 000 geht es bei 0 weiter
+Ganzzahlen, Bruchteile = Werte_Arrays()
+# je Werte-Array ein eigener Zähler; -1 = noch kein Wert aus diesem Array gelesen
+Zaehler: dict[str, int] = {"Ganzzahl": -1, "Gleitkomma": -1}
+
+def Naechster_Index(Tabelle: str) -> int:
+    if Zaehler[Tabelle] == -1:
+        Zaehler[Tabelle] = int(time.time()) % ANZAHL # erster Wert: Index aus der Systemzeit
+    elif Zaehler[Tabelle] == ANZAHL - 1:
+        Zaehler[Tabelle] = 0 # nach dem Index 250 000 geht es bei 0 weiter
     else:
-        Zaehler += 1
-    return Zaehler
+        Zaehler[Tabelle] += 1
+    return Zaehler[Tabelle]
 
 Obst: list[str] = ["Äpfel", "Bananen", "Erdbeeren", "Orangen", "Trauben"]
 # Indexbereich [0, 4]: min_eff + (r_int mod (max_eff - min_eff + 1))
-Verkaeufer: str = Obst[(Ganzzahlen[Naechster_Index()] % (4 - 0 + 1))]
+Verkaeufer: str = Obst[(Ganzzahlen[Naechster_Index("Ganzzahl")] % (4 - 0 + 1))]
 ```
 
 ```cpp
@@ -2714,23 +2962,46 @@ Verkaeufer: str = Obst[(Ganzzahlen[Naechster_Index()] % (4 - 0 + 1))]
 
 const int ANZAHL = 250001; // Einträge je Master-Tabelle
 
-// Diesen Teil führt der Kompiler beim Kompilieren aus; das erzeugte Programm
-// enthält nur das fertige Werte-Array, nicht die Master-Tabelle (REQ-SEM-03).
-// Die Werte sind 256-Bit-Zahlen; für die Werte der Tabelle genügt hier long long.
-std::vector<long long> Werte_Array(const std::string& Dateiname) {
+// Die Funktionen bis Werte_Array führt der Kompiler beim Kompilieren aus; das erzeugte
+// Programm enthält nur die beiden fertigen Werte-Arrays, nicht die Master-Tabellen (REQ-SEM-03).
+[[noreturn]] void Kein_Array() {
+    std::cerr << "[FEHLER]: Es konnte kein Array für die Zufallszahlen erzeugt werden." << std::endl;
+    std::exit(1); // Fehler beim Kompilieren
+}
+
+bool Ist_leer(const std::string& Dateiname) {
+    std::ifstream Tabelle(Dateiname);
+    if (!Tabelle) { // Datei fehlt oder ist nicht lesbar
+        Kein_Array();
+    }
+    Tabelle >> std::ws;
+    return Tabelle.eof();
+}
+
+// Die Ganzzahlen sind 256-Bit-Zahlen; für die Werte der Tabelle genügt hier long long.
+template <typename Typ>
+std::vector<Typ> Werte_Array(const std::string& Dateiname) {
     std::vector<int> Sprung(ANZAHL, 0);
-    std::vector<long long> Wert(ANZAHL, 0);
+    std::vector<Typ> Wert(ANZAHL, 0);
     std::ifstream Tabelle(Dateiname);
     int Index = 0;
     int Sprung_Index = 0;
-    long long Tabellenwert = 0;
+    Typ Tabellenwert = 0;
+    int Eintraege = 0;
     while (Tabelle >> Index >> Sprung_Index >> Tabellenwert) {
+        if (Index < 0 || Index >= ANZAHL || Sprung_Index < 0 || Sprung_Index >= ANZAHL) {
+            Kein_Array();
+        }
         Sprung[Index] = Sprung_Index;
         Wert[Index] = Tabellenwert;
+        Eintraege += 1;
+    }
+    if (!Tabelle.eof() || Eintraege != ANZAHL) { // nicht lesbar oder falsche Länge
+        Kein_Array();
     }
     int Startindex = static_cast<int>(std::time(nullptr) % ANZAHL); // zeitabhängiger Startindex
     std::vector<int> Besucht(ANZAHL, -1); // Hilfsarray: -1 = noch nicht besucht
-    std::vector<long long> Werte;
+    std::vector<Typ> Werte;
     Index = Startindex;
     while (Besucht[Index] == -1) {
         Besucht[Index] = static_cast<int>(Werte.size());
@@ -2744,12 +3015,25 @@ std::vector<long long> Werte_Array(const std::string& Dateiname) {
     return Werte;
 }
 
-const std::vector<long long> Ganzzahlen = Werte_Array("Mastertabelle_Ganzzahl.txt");
-int Zaehler = -1; // -1 = noch keine Zufallszahl erzeugt
+bool Tabellen_pruefen() {
+    if (Ist_leer("Mastertabelle_Ganzzahl.txt") && Ist_leer("Mastertabelle_Gleitkommazahl.txt")) {
+        std::cerr << "[FEHLER]: Die Dateien für die Zufallszahlen sind leer." << std::endl;
+        std::exit(1);
+    }
+    return true;
+}
 
-int Naechster_Index() {
+// immer beide Werte-Arrays, auch wenn das Programm nur eines verwendet
+const bool Tabellen_geprueft = Tabellen_pruefen();
+const std::vector<long long> Ganzzahlen = Werte_Array<long long>("Mastertabelle_Ganzzahl.txt");
+const std::vector<double> Bruchteile = Werte_Array<double>("Mastertabelle_Gleitkommazahl.txt");
+// je Werte-Array ein eigener Zähler; -1 = noch kein Wert aus diesem Array gelesen
+int Zaehler_Ganzzahl = -1;
+int Zaehler_Gleitkomma = -1;
+
+int Naechster_Index(int& Zaehler) {
     if (Zaehler == -1) {
-        Zaehler = static_cast<int>(std::time(nullptr) % ANZAHL); // erste Zufallszahl: Index aus der Systemzeit
+        Zaehler = static_cast<int>(std::time(nullptr) % ANZAHL); // erster Wert: Index aus der Systemzeit
     } else if (Zaehler == ANZAHL - 1) {
         Zaehler = 0; // nach dem Index 250 000 geht es bei 0 weiter
     } else {
@@ -2761,7 +3045,7 @@ int Naechster_Index() {
 int main() {
     std::vector<std::string> Obst = {"Äpfel", "Bananen", "Erdbeeren", "Orangen", "Trauben"};
     // Indexbereich [0, 4]: min_eff + (r_int mod (max_eff - min_eff + 1))
-    std::string Verkaeufer = Obst[0 + static_cast<int>(Ganzzahlen[Naechster_Index()] % (4 - 0 + 1))];
+    std::string Verkaeufer = Obst[0 + static_cast<int>(Ganzzahlen[Naechster_Index(Zaehler_Ganzzahl)] % (4 - 0 + 1))];
     return 0;
 }
 ```
