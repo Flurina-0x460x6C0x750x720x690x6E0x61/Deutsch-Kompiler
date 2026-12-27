@@ -5,10 +5,10 @@ dieser Phase vollständig. Die Phrasen dieser Datei und der EBNF (Spezifikatione
 sind gegenseitig abgeglichen; Phrasen der EBNF ohne eigene Zeile in den Abschnitten 1–7 stehen in
 Abschnitt 11.
 
-Die Wertnomen dieser Datei (Abschnitt 8), alle Nomen, die in den Phrasen dieser Datei und von Spezifikationen.md
-vorkommen (Schlüsselnomen, z. B. `Summe`, `Liste`, `Modul`, `Feld`, `Zeile`), sowie Pronomen, Artikel und
-Schlüsselwörter sind reservierte Wörter und dürfen nicht als Variablen-, Struktur- oder Funktionsnamen verwendet
-werden (REQ-LEX-01). Automatisch vergebene Parameternamen überspringen sie (REQ-SYN-07).
+Die Wertnomen dieser Datei (Abschnitt 8), die Schlüsselnomen (Abschnitt 12, z. B. `Summe`, `Liste`, `Modul`, `Feld`,
+`Zeile`) sowie Pronomen, Artikel und Schlüsselwörter sind reservierte Wörter und dürfen nicht als Variablen-,
+Struktur- oder Funktionsnamen verwendet werden (REQ-LEX-01). Automatisch vergebene Parameternamen überspringen sie
+(REQ-SYN-07).
 
 ## 0. Allgemeine Regeln
 
@@ -53,14 +53,14 @@ werden (REQ-LEX-01). Automatisch vergebene Parameternamen überspringen sie (REQ
 
 | Operation | Grundform / Spezifikation | Zusätzliche Alternativen | Reihenfolge / Semantik-Hinweis |
 |---|---|---|---|
-| Summe | `berechnet die Summe von … und …`, `berechnet die Summe von … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`); `zusammen` nach `addiert` ist verboten, auch in Funktionskörpern; `zählt … und … zusammen` ist zulässig, auch mit mehr als zwei Werten (`zählt A, B und C zusammen`); in Funktionskörpern sind `zählt diese zwei Zahlen zusammen` und `addiert diese zwei Zahlen` zulässig, statt `zwei` jedes Zahlwort bis `zwölf` oder die Anzahl in Ziffern (`diese 2 Zahlen`), über zwölf nur in Ziffern (`diese 13 Zahlen`), passend zur Anzahl der Parameter und Variablen der Funktion und der dort sichtbaren Top-Level-Variablen, oder `diese Zahlen` für alle diese Parameter und Variablen; Texte werden bei `diese … Zahlen` immer mit Warnung in Zahlen umgewandelt (`REQ-SYN-14`); `rechnet … und … zusammen` ist eine Addition |
-| Texte aneinanderhängen (in Funktionskörpern) | `addiert diese zwei Texte`, `zählt diese zwei Texte zusammen` | `summiert diese zwei Texte`, `rechnet diese zwei Texte zusammen` | Hängt die Werte aller Parameter und Variablen der Funktion und der dort sichtbaren Top-Level-Variablen aneinander; Zahlen werden in Texte umgewandelt und mit angehängt; Anzahl wie bei `diese … Zahlen` (Zahlwort bis `zwölf` oder Ziffern), oder `diese Texte` für alle (`REQ-SYN-14`) |
-| Differenz | `berechnet die Differenz von … und …`, `berechnet die Differenz von … und … aus`, `subtrahiert … und …` | `ermittelt die Differenz von … und …`, `bildet die Differenz von … und …`, `rechnet … minus …`, `zieht … ab` | `A - B` (bzw. eigener Wert bei `zieht … ab`); `zusammen` nach `subtrahiert` ist verboten, auch in Funktionskörpern; `subtrahiert diese zwei Zahlen` ist ungültig, da die Reihenfolge eine Rolle spielt |
-| Produkt | `berechnet das Produkt von … und …`, `berechnet das Produkt von … und … aus`, `multipliziert … und …` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …` | `A * B`; `zusammen` nach `multipliziert` ist verboten, auch in Funktionskörpern; in Funktionskörpern ist `multipliziert diese zwei Zahlen` zulässig; `berechnet das Produkt … und …` ohne `von` ist ungültig |
+| Summe | `berechnet die Summe von … und …`, `berechnet die Summe von … und … aus`, `addiert … und …`, `zählt … und … zusammen` | `summiert … und …`, `rechnet … und … zusammen`, `ermittelt die Summe von … und …`, `bildet die Summe von … und …`, `zählt … dazu` | `A + B` (bzw. eigener Wert bei `zählt … dazu`; dort darf statt der Variable ein einzelnes Element einer Liste, eines Arrays oder einer Struktur stehen, `REQ-SYN-16`); `zusammen` nach `addiert` ist verboten, auch in Funktionskörpern; `zählt … und … zusammen` ist zulässig, auch mit mehr als zwei Werten (`zählt A, B und C zusammen`); in Funktionskörpern sind `zählt diese zwei Zahlen zusammen` und `addiert diese zwei Zahlen` zulässig, statt `zwei` jedes Zahlwort bis `zwölf` oder die Anzahl in Ziffern (`diese 2 Zahlen`), über zwölf nur in Ziffern (`diese 13 Zahlen`), passend zur Anzahl der Parameter und Variablen der Funktion und der dort sichtbaren Top-Level-Variablen, oder `diese Zahlen` für alle diese Parameter und Variablen; Texte werden bei `diese … Zahlen` immer mit Warnung in Zahlen umgewandelt (`REQ-SYN-14`); `rechnet … und … zusammen` ist eine Addition |
+| Texte aneinanderhängen (in Funktionskörpern) | `addiert diese zwei Texte`, `zählt diese zwei Texte zusammen` | `summiert diese zwei Texte`, `rechnet diese zwei Texte zusammen` | Hängt die Werte aller Parameter und Variablen der Funktion und der dort sichtbaren Top-Level-Variablen aneinander; Zahlen werden mit Warnung in Texte umgewandelt und mit angehängt; Reihenfolge: Parameter in der Reihenfolge ihrer Deklaration, dann die Variablen der Funktion, dann die sichtbaren Top-Level-Variablen, jeweils in der Reihenfolge ihrer Definition; Anzahl wie bei `diese … Zahlen` (Zahlwort bis `zwölf` oder Ziffern), oder `diese Texte` für alle (`REQ-SYN-14`) |
+| Differenz | `berechnet die Differenz von … und …`, `berechnet die Differenz von … und … aus`, `subtrahiert … und …` | `ermittelt die Differenz von … und …`, `bildet die Differenz von … und …`, `rechnet … minus …`, `zieht … ab` | `A - B` (bzw. eigener Wert bei `zieht … ab`; dort darf statt der Variable ein einzelnes Element einer Liste, eines Arrays oder einer Struktur stehen, `REQ-SYN-16`); `zusammen` nach `subtrahiert` ist verboten, auch in Funktionskörpern; `subtrahiert diese zwei Zahlen` ist ungültig, da die Reihenfolge eine Rolle spielt |
+| Produkt | `berechnet das Produkt von … und …`, `berechnet das Produkt von … und … aus`, `multipliziert … und …` | `ermittelt das Produkt von … und …`, `bildet das Produkt von … und …`, `rechnet … mal …` | `A * B`; `zusammen` nach `multipliziert` ist verboten, auch in Funktionskörpern; in Funktionskörpern sind `multipliziert diese zwei Zahlen` und `multipliziert diese zwei Texte` zulässig, bei `diese … Texte` in der Reihenfolge wie beim Aneinanderhängen und nach den Regeln der Multiplikation mit Texten (`REQ-SYN-14`); `berechnet das Produkt … und …` ohne `von` ist ungültig |
 | Quotient | `berechnet den Quotienten von … und …`, `berechnet den Quotienten von … und … aus`, `dividiert … durch …` | `ermittelt den Quotienten von … und …`, `bildet den Quotienten von … und …`, `rechnet … geteilt durch …`, `teilt … durch …` | `A / B` als `double`, Nullprüfung von `B` vor der eigentlichen Berechnung; `dividiert … und …` ist ungültig; `dividiert diese zwei Zahlen` ist ungültig |
 | Ausrechnen vor Antwort | `rechnet es aus` | `berechnet es`, `ermittelt es`, `errechnet es`, `rechnet es nach` | Vor `und antwortet:` |
-| Erhöhen | `befördert … um …`, `wird um … erhöht` | `bringt … um …`, `transportiert … um …`, `fährt … um …`, `trägt … um …` | Erhöht Zielwert/Variablenwert; ein String wird dafür mit Warnung in eine Zahl umgewandelt, das Ergebnis wieder in einen String; bei einer Liste muss die Position, bei einem Array und einer Struktur das Feld angegeben sein, sonst Fehler (`REQ-SYN-16`) |
-| Vermindern | `verliert …` | `verbraucht …`, `büßt … ein`, `gibt … ab`, `opfert …` | Vermindert Zielwert/Variablenwert; ein String (auch ein String-Feld einer Struktur) wird dafür mit Warnung in eine Zahl umgewandelt, das Ergebnis wieder in einen String; bei einer Liste muss die Position, bei einem Array und einer Struktur das Feld angegeben sein, sonst Fehler (`REQ-SYN-16`) |
+| Erhöhen | `befördert … um …`, `wird um … erhöht` | `bringt … um …`, `transportiert … um …`, `fährt … um …`, `trägt … um …` | Erhöht Zielwert/Variablenwert; ein String wird dafür mit Warnung in eine Zahl umgewandelt, das Ergebnis wieder in einen String; bei einer Liste muss die Position, bei einem Array und einer Struktur das Feld angegeben sein, sonst Fehler (`REQ-SYN-16`); statt der Variable darf ein einzelnes Element stehen: die Position einer Liste (`Die Position 2 von der Liste Flurina …`), das Feld eines Arrays (`Das erste Feld vom Regal …`) oder das Feld einer Struktur (`Pauls Alter …`, `Das Alter von Max …`) |
+| Vermindern | `verliert …` | `verbraucht …`, `büßt … ein`, `gibt … ab`, `opfert …` | Vermindert Zielwert/Variablenwert; ein String (auch ein String-Feld einer Struktur) wird dafür mit Warnung in eine Zahl umgewandelt, das Ergebnis wieder in einen String; bei einer Liste muss die Position, bei einem Array und einer Struktur das Feld angegeben sein, sonst Fehler (`REQ-SYN-16`); statt der Variable darf ein einzelnes Element stehen: die Position einer Liste (`Die Position 2 von der Liste Flurina …`), das Feld eines Arrays (`Das erste Feld vom Regal …`) oder das Feld einer Struktur (`Pauls Alter …`, `Das Alter von Max …`) |
 
 ---
 
@@ -186,8 +186,9 @@ gelten als bekannte Verben (REQ-LEX-01a). Zusätzliche Alternativen sind bisher 
 | Array anlegen | `besteht aus … Feldern`, `besteht aus … * … Feldern`, `…, wo … hineingeschrieben werden können` | `array_def` | `REQ-SYN-12` |
 | Array-Feld schreiben | `Im … Feld in der … Zeile vom … wird … hineingeschrieben`, `Im … Feld vom … wird … hineingeschrieben`, `Das … Feld … vom … ist …` | `array_write` | `REQ-SYN-12`; ohne Zeilenangabe bei eindimensionalen Arrays |
 | Array-Feld lesen | `ist der Wert, der im … Feld in der … Zeile vom … steht`, `ist der Wert, der im … Feld vom … steht` | `array_read` | `REQ-SYN-12`; ohne Zeilenangabe bei eindimensionalen Arrays; eine neue Variable erhält den Typ des gelesenen Werts (`REQ-SYN-01`) |
-| Element mit `der Wert` lesen | `ist der Wert, der an der Position … von der Liste … steht`, `ist der Wert, der an der Position … des Arrays … steht` | `value_read` | `REQ-SYN-12`, `REQ-SYN-13`; Position ab 1; bei Arrays nur eindimensional; eine neue Variable erhält den Typ des gelesenen Werts (`REQ-SYN-01`) |
+| Element mit `der Wert` lesen | `ist der Wert, der an der Position … von der Liste … steht`, `ist der Wert, der an der Position … des Arrays … steht`, `ist der Wert, der an der Position … in der Zeile … des Arrays … steht` | `value_read` | `REQ-SYN-12`, `REQ-SYN-13`; Position und Zeile ab 1; bei zweidimensionalen Arrays mit `in der Zeile …`, bei eindimensionalen ohne; eine neue Variable erhält den Typ des gelesenen Werts (`REQ-SYN-01`) |
 | Strukturfeld mit `der Wert` lesen | `ist der Wert, der im Feld … der Struktur … steht` | `value_read` | `REQ-SYN-11`; eine neue Variable erhält den Typ des gelesenen Werts (`REQ-SYN-01`) |
+| Element erhöhen oder vermindern | `die Position … von der Liste …`, `das … Feld … vom …`, `<Variable im Genitiv> <Feld>`, `<Feld> von <Variable>` | `element_ref` | `REQ-SYN-16`; steht in den Anweisungen zum Erhöhen und Vermindern (Abschnitt 3) an der Stelle der Variable, z. B. `Die Position 2 von der Liste Flurina wird um 5 erhöht.`, `Das Feld 3 vom Regal verliert den Wert 2.`, `Emma befördert Pauls Alter um 1 Jahr.` |
 | Array-Feld ausgeben | `gibt das … Feld … aus` | `io_statement` | `REQ-SYN-12` |
 | Ergebnis ausgeben | `…, und sagt das Ergebnis` | `calculation_stmt` | `REQ-SYN-14` |
 | Ergebnis merken | `… und merkt sich das Ergebnis` | `calculation_stmt` | Beispiel 41 |
@@ -204,3 +205,58 @@ gelten als bekannte Verben (REQ-LEX-01a). Zusätzliche Alternativen sind bisher 
 | Gleichheit | `gleich`, `gleich groß ist wie`, `den gleichen Wert wie … hat`, `… und … gleich groß sind`, `<Operand> <Operand> ist` | `comparison` | `REQ-SYN-15` |
 | Ungleichheit | `ungleich` | `comparison` | `REQ-SYN-15` |
 | Größer/kleiner gleich | `größer gleich`, `kleiner gleich` | `comparison` | `REQ-SYN-15` |
+
+---
+
+## 12. Schlüsselnomen
+
+Schlüsselnomen sind die großgeschriebenen Nomen, die wörtlich in einer Phrase dieser Datei oder der EBNF
+(Spezifikationen.md, Abschnitt 3.2) stehen. Sie sind reservierte Wörter (REQ-LEX-01). Die Liste ist abschließend; sie
+ist aus den Phrasen abgeleitet und wird bei jeder neuen Phrase nachgeführt.
+
+- **Formen:** Als Schlüsselnomen zählen genau die Formen, die wörtlich in einer Phrase stehen (z. B. `Feldern`,
+  `Quotienten`, `Zahlen`), und dazu ihre Grundform. Andere Formen (z. B. `Listen`, `Summen`) werden nicht abgeleitet
+  und sind gewöhnliche Namen.
+- **Wertnomen:** Die Wertnomen (Abschnitt 8) sind eine eigene Kategorie und stehen nicht in dieser Liste, auch wenn sie
+  in Phrasen vorkommen (z. B. `Wert`, `Ergebnis`, `Zahl`, `Text`, `Namen`). Die Formen `Zahlen` und `Texte` stehen
+  nicht in Abschnitt 8, aber wörtlich in Phrasen, und sind deshalb Schlüsselnomen.
+- **Fragewörter und Einheiten:** Großgeschriebene Fragewörter (`Faktor`, Abschnitt 9) und großgeschriebene Einheiten
+  (`Jahre`) zählen dazu. `km` und `kilo` sind kleingeschrieben und keine Bezeichner; ausgeschriebene Währungsnamen
+  (`Euro`) sind gewöhnliche Namen (Abschnitt 10).
+- **Feldnamen:** Schlüsselnomen dürfen auch nicht als Namen von Strukturfeldern verwendet werden; Wertnomen dürfen es
+  (REQ-LEX-01).
+- **Namen aus Beispielen** (z. B. `Emma`, `Auto`, `Obst`, `Regal`) sind keine Schlüsselnomen.
+
+| Grundform | Weitere Formen aus den Phrasen | Phrase (Beispiel) |
+|---|---|---|
+| `Anmerkung` | – | `Anmerkung:` |
+| `Array` | `Arrays` | `ist der Wert, der an der Position … des Arrays … steht` |
+| `Auskunft` | – | `bittet … um Auskunft:` |
+| `Buchstabe` | `Buchstaben` | `…, wo Buchstaben hineingeschrieben werden können` |
+| `Differenz` | – | `berechnet die Differenz von … und …` |
+| `Faktor` | – | Fragewort (Abschnitt 9) |
+| `Feld` | `Feldern` | `Im … Feld vom … wird … hineingeschrieben`, `besteht aus … Feldern` |
+| `Ganzzahl` | `Ganzzahlen` | `…, wo Ganzzahlen hineingeschrieben werden können` |
+| `Gleitkommazahl` | `Gleitkommazahlen` | `ist eine Gleitkommazahl` |
+| `Jahr` | `Jahre` | `ist … Jahre alt` (Einheit) |
+| `Kopf` | – | `behält folgende Schritte im Kopf:` |
+| `Liste` | – | `ist eine Liste` |
+| `Modul` | – | `Das Modul … wird eingebunden` |
+| `Negative` | – | `ist das Negative von …` |
+| `Parameter` | – | `nimmt … Parameter` |
+| `Position` | – | `nimmt aus … an Position … heraus` |
+| `Produkt` | – | `berechnet das Produkt von … und …` |
+| `Programm` | – | `Dieses Programm wird nur dann ausgeführt, wenn es aufgerufen wird.` |
+| `Quotient` | `Quotienten` | `berechnet den Quotienten von … und …` |
+| `Referenz` | – | `… ist eine Referenz` |
+| `Schleife` | – | `wird diese Schleife abgebrochen` |
+| `Schleifendurchgang` | – | `wird dieser Schleifendurchgang übersprungen` |
+| `Schritt` | `Schritte` | `merkt sich folgende Schritte:` |
+| `Stelle` | – | `liest aus … die Stelle …` |
+| `Struktur` | – | `ist der Wert, der im Feld … der Struktur … steht` |
+| `Summe` | – | `berechnet die Summe von … und …` |
+| `Text` (Wertnomen, Abschnitt 8) | `Texte` | `addiert diese zwei Texte` |
+| `Variable` | `Variablen` | `nimmt … Variablen` |
+| `Zahl` (Wertnomen, Abschnitt 8) | `Zahlen` | `auf dieser stehen die Zahlen …` |
+| `Zeichenkette` | `Zeichenketten` | `…, wo Zeichenketten hineingeschrieben werden können` |
+| `Zeile` | – | `Im … Feld in der … Zeile vom … wird … hineingeschrieben` |
