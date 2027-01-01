@@ -10200,8 +10200,8 @@ Problem:    In allen Meldungstexten steht jetzt der Platzhalter
             und ist unverändert. Außerhalb von Meldungen (Syntax-Schreibweisen
             wie `Das Modul <Modulname> wird eingebunden.`, `<Modulname>.<Name>`)
             steht weiter `<Modulname>`.
-Frage(n):   1. Gilt `<Bibliothekname>` auch in Sätzen, die „Modul“ sagen? 2.
-            Soll `'<Modul>.<Variable>'` angepasst werden?
+Frage(n):   1. Gilt `<Bibliothekname>` auch in Sätzen, die „Modul“ sagen?
+            2. Soll `'<Modul>.<Variable>'` angepasst werden?
 Optionen:   Zu 1: (a) Ja, wie eingearbeitet.
             (b) In Sätzen mit „Modul“ bleibt `<Modulname>`.
             (c) Auch das Wort wird zu „Die Bibliothek …“ (bitte Wortlaut der
@@ -10209,7 +10209,8 @@ Optionen:   Zu 1: (a) Ja, wie eingearbeitet.
             Zu 2: (a) So lassen.
             (b) `'<Bibliothekname>.<Variablenname>'`.
 Antwort:
-
+1) Überall wo `Modul` steht, `Bibliothek` schreiben, und den Artikel anpassen
+2) Option (b)
 
 --------------------------------------------------------------------------------
 FF-252  Doppelt übergebene Dateien: Abgrenzung
@@ -10224,12 +10225,15 @@ Problem:    Eingearbeitet ist: Für dieselbe mehrfach übergebene Datei erschein
             und bei einer Einbindung „… da das Modul mit zwei unterschiedlichen
             Pfaden dem Kompiler übergeben wurde“).
 Frage(n):   1. Stimmt, dass für zwei verschiedene Dateien beide bisherigen Texte
-            bleiben? 2. Gilt der Text mit „Das Modul …“ auch, wenn das
-            Hauptprogramm (die erste Datei) doppelt übergeben wird? 3.
-            Erscheinen bei dreifacher Übergabe derselben Datei eine oder zwei
+            bleiben?
+            2. Gilt der Text mit „Das Modul …“ auch, wenn das Hauptprogramm (die
+            erste Datei) doppelt übergeben wird?
+            3. Erscheinen bei dreifacher Übergabe derselben Datei eine oder zwei
             Meldungen?
 Antwort:
-
+1) Bei zwei unterschiedlich übergebenen Dateien sollte der Text mit 'konnte nicht aufgelöst werden', und bei zwei Pfaden auf die selbe Datei sollte der Text mit 'wurde doppelt übergeben' angezeigt werden.
+2) Der Text sollte nicht mit „Das Modul …“ (bzw. „Die Bibliothek …“ nach der Anpassung) anfangen, sondern mit „Das Hauptprogram …“
+3) Eine
 
 --------------------------------------------------------------------------------
 FF-253  Tabulator und Leerzeichen; Meldungen ohne Stelle
@@ -10241,20 +10245,23 @@ Problem:    (1) Die Tabulator-Meldung sagt „Erlaubt ist nur ein einzelnes
             Regeln“ wie ein Leerzeichen behandelt; danach wäre ein einzelner
             Tabulator zwischen zwei Wörtern erlaubt. „Mehrere direkt
             hintereinander ergeben nur eine Meldung“ ist je Art gelesen; eine
-            gemischte Folge (Leerzeichen und Tabulator) ist nicht geregelt. (2)
-            Ohne `<Datei>:<Zeile>:<Spalte>:` im Wortlaut stehen weiter
+            gemischte Folge (Leerzeichen und Tabulator) ist nicht geregelt.
+            (2) Ohne `<Datei>:<Zeile>:<Spalte>:` im Wortlaut stehen weiter
             `[FEHLER]: Ein Satz wird mit einem Zeilenumbruch unterbrochen. …`
             (REQ-LEX-02a) und die beiden Texte „Dateiname gleich
             Funktion/Struktur des Moduls“ (REQ-MOD-05).
 Frage(n):   1. Ist schon ein einzelner Tabulator anstelle des Leerzeichens ein
-            Fehler? 2. Welche Meldung erscheint bei einer gemischten Folge aus
-            Leerzeichen und Tabulator? 3. Sollen die drei genannten Texte die
-            Stelle im Wortlaut tragen?
+            Fehler?
+            2. Welche Meldung erscheint bei einer gemischten Folge aus
+            Leerzeichen und Tabulator?
+            3. Sollen die drei genannten Texte die Stelle im Wortlaut tragen?
 Optionen:   Zu 2: (a) Nur die Tabulator-Meldung.
             (b) Beide Meldungen.
             (c) Die Meldung des ersten überzähligen Zeichens.
 Antwort:
-
+1) Ja
+2) Option (c)
+3) Ja
 
 --------------------------------------------------------------------------------
 FF-254  Leerraum in Zahl-Strings: weitere Rechenarten
@@ -10270,12 +10277,13 @@ Problem:    Aus den Beispielen ist diese Regel abgeleitet und eingearbeitet: Der
             Zahl-Strings, Addition mit einer Zahl, Multiplikation mit einer
             Zahl.
 Frage(n):   1. Was ergibt `" 5 "` plus `" 3 "` in einem Text und in einer Zahl
-            (Text plus Text hängt sonst an)? 2. Was ergibt `" 5 "` mal `" 3 "`
-            als Text? 3. Was ergibt `" 6  "` durch `" 2 "` als Text? 4. Stimmen
-            `" 5 "` minus 3 → `" 2 "`, 1 plus `" 5 "` → `" 6 "`, 3 minus `" 5 "`
-            → `"-2"` und 3 mal `" 5 "` → `"   15   "`? 5. Welche Zeichen bleiben
-            bei gemischtem Leerraum, z. B. Tabulator und Leerzeichen vor der 5
-            minus `" 3"`?
+            (Text plus Text hängt sonst an)?
+            2. Was ergibt `" 5 "` mal `" 3 "` als Text?
+            3. Was ergibt `" 6  "` durch `" 2 "` als Text?
+            4. Stimmen `" 5 "` minus 3 → `" 2 "`, 1 plus `" 5 "` → `" 6 "`,
+            3 minus `" 5 "` → `"-2"` und 3 mal `" 5 "` → `"   15   "`?
+            5. Welche Zeichen bleiben bei gemischtem Leerraum, z. B. Tabulator
+            und Leerzeichen vor der 5 minus `" 3"`?
 Optionen:   Zu 1: (a) Anhängen: Text `" 5  3 "`, in einer Zahl die Byte-Summe.
             (b) Rechnen: `8`, als Text `"  8  "` (Leerraum 1+1 je Seite).
             (c) Text `" 5  3 "`, in einer Zahl aber `8`.
@@ -10288,7 +10296,14 @@ Optionen:   Zu 1: (a) Anhängen: Text `" 5  3 "`, in einer Zahl die Byte-Summe.
             Zu 5: (a) Es wird von außen abgezogen (das Leerzeichen bleibt).
             (b) Es wird von der Zahl her abgezogen (der Tabulator bleibt).
 Antwort:
-
+1) Option (b)
+2) Option (a)
+3) Option (b)
+4) Es stimmt alles bis auf `3 minus " 5 "`, wo `" -2 "` raus kommen sollte
+5) Option (b), da der Leerraum des zweiten Operanden direkt an seiner Zahl steht und dadurch auch beim ersten Operanden direkt an der Zahl abgezogen werden sollte. Es zählt nur die Anzahl der Zeichen, nicht ob es ein Leerzeichen oder ein Tabulator ist. Auf beiden Seiten gilt das gleiche Prinzip (`<Tabulator>` steht hier für einen echten Tabulator):
+- Bei `"<Tabulator> 5" minus " 3"` sollte `"<Tabulator>2"` heraus kommen, wenn es in eine Textvariable gespeichert werden sollte, und `2` ergeben, wenn es in eine Ganzzahlvariable gespeichert wird.
+- Bei `"5 <Tabulator>" minus "3 "` sollte `"2<Tabulator>"` heraus kommen, wenn es in eine Textvariable gespeichert werden sollte, und `2` ergeben, wenn es in eine Ganzzahlvariable gespeichert wird.
+- Bei `"<Tabulator> 5" minus "<Tabulator>3"` sollte `"<Tabulator>2"` heraus kommen, wenn es in eine Textvariable gespeichert werden sollte, und `2` ergeben, wenn es in eine Ganzzahlvariable gespeichert wird.
 
 --------------------------------------------------------------------------------
 FF-255  Nur Leerraum: Wert `0` oder Byte-Summe
@@ -10302,12 +10317,15 @@ Problem:    Eine Eingabe nur aus Leerzeichen oder Tabulatoren ergibt bei einer
             hätten danach die Byte-Summe 96. Eingearbeitet ist: nur Leerraum
             bleibt bei der Eingabe `0` (bei `double` steht im Hinweis `0,0`); im
             Quelltext ergibt `X ist "   ".` die Byte-Summe 96.
-Frage(n):   1. Bleibt es bei der Eingabe nur aus Leerraum bei `0`? 2. Was ergibt
-            `X ist "   ".` im Quelltext: 96 oder 0? 3. Welcher Hinweis gilt bei
-            einer Zahlenabfrage in eine Textvariable, wenn nur Enter oder nur
-            Leerraum eingegeben wird: wie bei einer Zahl oder keiner?
+Frage(n):   1. Bleibt es bei der Eingabe nur aus Leerraum bei `0`?
+            2. Was ergibt `X ist "   ".` im Quelltext: 96 oder 0?
+            3. Welcher Hinweis gilt bei einer Zahlenabfrage in eine Textvariable,
+            wenn nur Enter oder nur Leerraum eingegeben wird: wie bei einer Zahl
+            oder keiner?
 Antwort:
-
+1) Ja
+2) Es sollte `0` sein.
+3) Wie bei Zahl.
 
 --------------------------------------------------------------------------------
 FF-256  Neue Einheiten `Kilo`, `g`, `m`
@@ -10321,15 +10339,16 @@ Problem:    `Kilo`, `g` und `m` sind als Einheiten aufgenommen; `Kilo` ist damit
             (nur Währungen ergeben `double`). Ob eine Einheit direkt an der Zahl
             stehen darf (`5g`, `5km`), ist nur für Währungssymbole geregelt. Die
             Ausgabetexte der Beispiele 12 und 13 nennen weiter `Jahre/kilo/etc`.
-Frage(n):   1. Was bedeutet „für `double`“? 2. Darf eine Einheit direkt an der
-            Zahl stehen (`5g`, `5m`, `5km`)?
+Frage(n):   1. Was bedeutet „für `double`“?
+            2. Darf eine Einheit direkt an der Zahl stehen (`5g`, `5m`, `5km`)?
 Optionen:   Zu 1: (a) Nichts weiter; es sind reine Einheiten ohne Typwirkung
             (eingearbeitet).
             (b) Ein Wert mit `Kilo`, `g` oder `m` wird wie bei Währungen als
             `double` gespeichert (`5 g` → `5,0`).
             (c) Wie (b), auch für `km` und `kilo`.
 Antwort:
-
+1) Option (c)
+2) Ja
 
 --------------------------------------------------------------------------------
 FF-257  Zuweisen an ein Element: Listen und andere Verben
@@ -10343,10 +10362,11 @@ Problem:    Eingearbeitet sind `Die Position 2 des Arrays Regal ist 5.` und `Das
             2 von der Liste Flurina ist 5.`) und für `heißt` bzw. die Synonyme
             von `ist` ist nichts festgelegt.
 Frage(n):   1. Gilt die Zuweisung auch für eine Listenposition, und mit welcher
-            Phrase? 2. Gelten neben `ist` auch `heißt` und die übrigen
-            Zuweisungsverben?
+            Phrase?
+            2. Gelten neben `ist` auch `heißt` und die übrigen Zuweisungsverben?
 Antwort:
-
+1) Ja
+2) Ja
 
 --------------------------------------------------------------------------------
 FF-258  Zahl mit Exponent: `10e-1` und Eingabe in eine `int`-Variable
@@ -10366,17 +10386,20 @@ Problem:    Eingearbeitet ist: Der Exponent verschiebt das Komma; bleiben danach
             Regel „Erstzuweisung durch eine Eingabe“ bestimmt, nicht aus der
             eingegebenen Zahl; `X ist 1e80.` ohne Typ ist ein `int` und damit
             ein Fehler zum Wertebereich.
-Frage(n):   1. Ist `10e-1` ein `double` (`1,0`) oder ein `int` (`1`)? 2. Was
-            gilt bei der Eingabe `1e-5` oder `12,5` in eine Variable, die schon
-            `int` ist? 3. Stimmt, dass der Typ einer Variable ohne Typ nicht aus
-            der eingegebenen Zahl bestimmt wird?
+Frage(n):   1. Ist `10e-1` ein `double` (`1,0`) oder ein `int` (`1`)?
+            2. Was gilt bei der Eingabe `1e-5` oder `12,5` in eine Variable, die
+            schon `int` ist?
+            3. Stimmt, dass der Typ einer Variable ohne Typ nicht aus der
+            eingegebenen Zahl bestimmt wird?
 Optionen:   Zu 2: (a) Runden ohne Meldung (eingearbeitet).
             (b) Runden mit Hinweis (bitte Wortlaut).
             (c) Laufzeitfehler (bitte Wortlaut).
             (d) Die Variable wird `double`; das wäre eine Ausnahme von „eine
             Variable wechselt ihren Typ nie“.
 Antwort:
-
+1) `double`
+2) Option (b) mit der Warnung: `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird versucht '<Gleitkommazahl>' in die Ganzzahlvariable '<Variablenname>' zu speichern. Es wird auf den Wert '<Ganzzahlwert nach der Rundung>' in die Variable gespeichert.` beim Compilevorgang und `[WARNUNG]: Es wird versucht '<Gleitkommazahl>' in als Ganzzahl abzu speichern. Es wird auf den Wert '<Ganzzahlwert nach der Rundung>' gespeichert.` während der Laufzeit.
+3) Wenn ein Typ während der Compilezeit nicht deterministisch ermittelbar ist, ist es ein String, wodurch die Eingabe keine Auswirkungen auf den Typ besitzt.
 
 --------------------------------------------------------------------------------
 FF-259  Warnung bei `multipliziert diese … Texte`
@@ -10397,7 +10420,7 @@ Optionen:   (a) Nein, nur wenn ein Zahl-Ergebnis zu einem Text wird
             (b) Ja, immer (bitte angeben, was bei einem Text-Ergebnis als
             `<Wert>` steht).
 Antwort:
-
+Wenn `6` bei „diese … Texte“ auftauchen sollte, ist ein Fehler aufgetreten, da `6` kein Text ist. Wenn jedoch `"6"` auftaucht, dann sollte der andere Text 6 mal wiederholt werden. Bei zwei Texten, wo es keinen reinen Zahlenstring gibt, wie zum Beispiel `Anna` und `Paul5`, dann sollte der zweite Text so oft hintereinander geschrieben werden, wie das Ergebnis der Umwandlung des ersten Texts in die UTF-8 Summe verlangt.
 
 --------------------------------------------------------------------------------
 FF-260  Suchen mit Umwandlung in Strukturen, Listen und Arrays
@@ -10411,43 +10434,56 @@ Problem:    Passt kein Feld zum Wertnomen, werden alle Felder mit Umwandlung und
             Listen und Arrays, wo nur „gilt REQ-SYN-10“ steht.
 Frage(n):   1. Wird jedes Textfeld nach REQ-SYN-02 in eine Zahl umgewandelt
             (Zahl-String als Zahl, sonst Byte-Summe) und dann mit `22`
-            verglichen? 2. Erhält `Anna` bei einem Treffer den ursprünglichen
-            Text des Felds oder die Zahl `22`? 3. Erscheint die Warnung je
-            verglichenem Feld oder einmal je Anweisung?
+            verglichen?
+            2. Erhält `Anna` bei einem Treffer den ursprünglichen Text des Felds
+            oder die Zahl `22`?
+            3. Erscheint die Warnung je verglichenem Feld oder einmal je Anweisung?
 Antwort:
-
+1) Da sollte `22` in einen Text umgewandelt werden.
+2) Ursprünglicher Wert
+3) Einmal pro Anweisung
 
 --------------------------------------------------------------------------------
 FF-261  Master-Tabellen: Einzelheiten der Zeilenprüfung
 --------------------------------------------------------------------------------
 Status:     OFFEN
 Bezug:      Antwort FF-248; REQ-SEM-03, Beispiele 31–33
-Problem:    Eingearbeitet ist: (1) Bei falscher Anzahl der Einträge erscheint
-            nur diese Meldung, die Zeilen werden dann nicht geprüft. (2) Die
-            Meldungen einer Tabelle stehen nach Zeilennummer, die
-            Ganzzahl-Tabelle vor der Gleitkomma-Tabelle. (3) Die mitgelieferten
-            Tabellen schreiben Kommazahlen mit Punkt und kleinem `e`
-            (`4.684508066007141e-06`); deshalb gilt in den Tabellen der Punkt
-            als Dezimaltrenner. Ein Dezimalkomma (`0,5`), `+5` oder `.5` ergeben
-            „Sonderzeichen“, ein großes `E` oder `nan` „Buchstabe“; `1e3` als
-            Index ergibt „Kommazahl als Index“. (4) Innerhalb einer Zeile
-            richtet sich der gemeldete Fehler nach der Fehlerart, nicht nach der
-            Spalte. (5) Beim doppelten Index steht die Meldung bei jeder
-            weiteren Zeile mit diesem Index; als erstes Vorkommen zählt auch
-            eine Zeile, die selbst einen anderen Fehler hat, sofern sie drei
-            Spalten und einen gültigen Index hat. (6) Der Wert `0` in der
-            Gleitkomma-Tabelle ist laut Wortlaut ein Fehler; die echte Tabelle
-            enthält keine 0.
+Problem:    Eingearbeitet ist:
+            (1) Bei falscher Anzahl der Einträge erscheint nur diese Meldung, die
+            Zeilen werden dann nicht geprüft.
+            (2) Die Meldungen einer Tabelle stehen nach Zeilennummer, die
+            Ganzzahl-Tabelle vor der Gleitkomma-Tabelle.
+            (3) Die mitgelieferten Tabellen schreiben Kommazahlen mit Punkt und
+            kleinem `e` (`4.684508066007141e-06`); deshalb gilt in den Tabellen
+            der Punkt als Dezimaltrenner. Ein Dezimalkomma (`0,5`), `+5` oder
+            `.5` ergeben „Sonderzeichen“, ein großes `E` oder `nan` „Buchstabe“;
+            `1e3` als Index ergibt „Kommazahl als Index“.
+            (4) Innerhalb einer Zeile richtet sich der gemeldete Fehler nach der
+            Fehlerart, nicht nach der Spalte.
+            (5) Beim doppelten Index steht die Meldung bei jeder weiteren Zeile
+            mit diesem Index; als erstes Vorkommen zählt auch eine Zeile, die
+            selbst einen anderen Fehler hat, sofern sie drei Spalten und einen
+            gültigen Index hat.
+            (6) Der Wert `0` in der Gleitkomma-Tabelle ist laut Wortlaut ein
+            Fehler; die echte Tabelle enthält keine 0.
 Frage(n):   1. Sollen bei falscher Anzahl zusätzlich die fehlerhaften Zeilen
-            gemeldet werden? 2. Stimmt die Reihenfolge nach Zeilennummer? 3.
-            Soll in einer Tabelle auch das Dezimalkomma und ein großes `E` als
-            Kommazahl gelten? 4. Stimmen (4) bis (6)?
+            gemeldet werden?
+            2. Stimmt die Reihenfolge nach Zeilennummer?
+            3. Soll in einer Tabelle auch das Dezimalkomma und ein großes `E` als
+            Kommazahl gelten?
+            4. Stimmen (4) bis (6)?
 Optionen:   Zu 1: (a) Nur die Anzahl-Meldung (eingearbeitet).
             (b) Anzahl-Meldung und alle Zeilenfehler.
             Zu 2: (a) Nach Zeilennummer (eingearbeitet).
             (b) Nach Fehlerart in der Prüfreihenfolge.
 Antwort:
-
+1) Option (b)
+2) Option (a)
+3) Es sollte beides als  Kommazahl gelten, und der Dezimalpunkt sollte nur bei der Gleitkommazahltabelle, sonst nicht.
+4) Hier ist die Einstufung von (4) bis (6):
+(4) Ja
+(5) Ja
+(6) Da es unter der MIT-Lizenz veröffentlicht werden sollte, und somit jeder die Tabelle austauschen kann, sollte es vorsorglich eingearbeitet werden.
 
 --------------------------------------------------------------------------------
 FF-262  Erreichbarkeit: Schleifen und Programmende
@@ -10464,7 +10500,7 @@ Frage(n):   Gilt dasselbe für den Körper einer Schleife, deren Bedingung beim
 Optionen:   (a) Ja, für beides.
             (b) Nein, nur für Verzweigungen.
 Antwort:
-
+Option (a)
 
 ================================================================================
  Ende der Follow-up-Fragen (Iteration 22) – 12 offen
