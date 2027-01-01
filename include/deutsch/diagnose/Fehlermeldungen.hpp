@@ -66,7 +66,6 @@
 // Stelle (REQ-FILE-08, NFR-03).
 #define FEHLER_HAUPTPROGRAMM_LEER "[FEHLER]: <Datei>:1:1: Das Hauptprogramm ist leer; es wird mindestens eine Anweisung erwartet."
 
-
 // =============================================================================
 // Module und Bibliotheken (REQ-MOD-02 bis REQ-MOD-10)
 // =============================================================================
@@ -78,17 +77,11 @@
 // (REQ-MOD-03, NFR-03).
 #define HINWEIS_BIBLIOTHEK_NICHT_EINGEBUNDEN "[HINWEIS]: <Datei>: Die Bibliothek '<Bibliothekname>' wurde übergeben, aber nirgends eingebunden und wird nicht verwendet."
 
-// Die Spezifikation führt diesen Text ohne Datei, Zeile und Spalte und nennt
-// dafür keine Begründung; ob die Stelle ergänzt wird, ist offen (Fragen.txt,
-// FF-253). Bis dahin steht er hier wörtlich wie in REQ-MOD-05.
-#define FEHLER_DATEINAME_GLEICH_FUNKTION "[FEHLER]: Der Dateiname <Dateiname> ist gleich wie die Funktion <Funktionsname> des Moduls <Bibliothekname>."
+#define FEHLER_DATEINAME_GLEICH_FUNKTION "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Dateiname <Dateiname> ist gleich wie die Funktion <Funktionsname> der Bibliothek <Bibliothekname>."
 
-// Die Spezifikation führt diesen Text ohne Datei, Zeile und Spalte und nennt
-// dafür keine Begründung; ob die Stelle ergänzt wird, ist offen (Fragen.txt,
-// FF-253). Bis dahin steht er hier wörtlich wie in REQ-MOD-05.
-#define FEHLER_DATEINAME_GLEICH_STRUKTUR "[FEHLER]: Der Dateiname <Dateiname> ist gleich wie die Struktur <Strukturname> des Moduls <Bibliothekname>."
+#define FEHLER_DATEINAME_GLEICH_STRUKTUR "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Dateiname <Dateiname> ist gleich wie die Struktur <Strukturname> der Bibliothek <Bibliothekname>."
 
-#define FEHLER_NAMENSKONFLIKT_DATEINAME_VARIABLE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Namenskonflikt zwischen Dateiname '<Dateiname>' und qualifiziertem Namen '<Modul>.<Variable>'."
+#define FEHLER_NAMENSKONFLIKT_DATEINAME_VARIABLE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Namenskonflikt zwischen Dateiname '<Dateiname>' und qualifiziertem Namen '<Bibliothekname>.<Variablenname>'."
 
 // Ohne Datei, Zeile und Spalte vor dem Text: Der Fehler betrifft keine
 // einzelne Datei; die Namen der beiden Dateien stehen im Text (REQ-MOD-07,
@@ -98,9 +91,14 @@
 // Ohne Zeile und Spalte: Der Fehler entsteht beim Aufruf des Kompilers und
 // nicht im Programmcode; als <Datei> steht der absolute Pfad der doppelt
 // übergebenen Datei (REQ-MOD-07, NFR-03).
-#define FEHLER_MODUL_DOPPELT_UEBERGEBEN "[FEHLER]: <Datei>: Das Modul '<Bibliothekname>' konnte nicht aufgelöst werden, da es dem Kompiler doppelt übergeben wurde."
+#define FEHLER_BIBLIOTHEK_DOPPELT_UEBERGEBEN "[FEHLER]: <Datei>: Die Bibliothek '<Bibliothekname>' konnte nicht aufgelöst werden, da sie dem Kompiler doppelt übergeben wurde."
 
-#define FEHLER_MODUL_ZWEI_PFADE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Das Modul '<Bibliothekname>' konnte nicht aufgelöst werden, da das Modul mit zwei unterschiedlichen Pfaden dem Kompiler übergeben wurde."
+// Ohne Zeile und Spalte, aus demselben Grund wie bei der doppelt übergebenen
+// Bibliothek; ohne Namen, weil das Hauptprogramm keinen Bibliotheknamen hat
+// (REQ-MOD-07, NFR-03).
+#define FEHLER_HAUPTPROGRAMM_DOPPELT_UEBERGEBEN "[FEHLER]: <Datei>: Das Hauptprogramm konnte nicht aufgelöst werden, da es dem Kompiler doppelt übergeben wurde."
+
+#define FEHLER_BIBLIOTHEK_ZWEI_PFADE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Bibliothek '<Bibliothekname>' konnte nicht aufgelöst werden, da die Bibliothek mit zwei unterschiedlichen Pfaden dem Kompiler übergeben wurde."
 #define FEHLER_AUFRUF_UEBER_ZYKLUS "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die <Funktion/Struktur/Variable> '<Name der Funktion/Struktur/Variable>' kann nicht über einen Zyklus aufgerufen werden."
 
 // =============================================================================
@@ -114,10 +112,6 @@
 #define FEHLER_VARIABLENNAME_KLEIN_GESCHRIEBEN "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Variablenname muss groß geschrieben werden."
 #define FEHLER_UNBEKANNTER_BEZEICHNER "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Unbekannter Bezeichner '<Name>'; weder Feld noch Variable mit diesem Namen gefunden."
 
-// Die Spezifikation zitiert diesen Text ohne Stelle, legt aber den Beginn des
-// Satzes als Position der Meldung fest (REQ-LEX-02a, NFR-03); hier steht er
-// deshalb in der üblichen Form. Ob die Stelle auch in den Wortlaut der
-// Spezifikation kommt, ist offen (Fragen.txt, FF-253).
 #define FEHLER_ZEILENUMBRUCH_IM_SATZ "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Ein Satz wird mit einem Zeilenumbruch unterbrochen. Ein Satz muss in einer Zeile stehen."
 
 #define FEHLER_ZU_VIELE_LEERZEICHEN "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Hier stehen zu viele Leerzeichen. Erlaubt ist nur ein einzelnes Leerzeichen."
@@ -152,6 +146,12 @@
 // der üblichen Form.
 #define WARNUNG_STRING_IN_ZAHL "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: String wird implizit in eine Zahl konvertiert."
 
+#define WARNUNG_GLEITKOMMAZAHL_IN_GANZZAHLVARIABLE "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird versucht '<Gleitkommazahl>' in die Ganzzahlvariable '<Variablenname>' zu speichern. Es wird auf den Wert '<Ganzzahlwert nach der Rundung>' in die Variable gespeichert."
+
+// Ohne Datei, Zeile und Spalte und ohne Variablennamen: Diese Warnung stammt
+// nicht vom Kompiler, sondern vom erzeugten Programm zur Laufzeit (REQ-SYN-02,
+// REQ-SEM-06, NFR-03).
+#define WARNUNG_LAUFZEIT_GLEITKOMMAZAHL_ALS_GANZZAHL "[WARNUNG]: Es wird versucht '<Gleitkommazahl>' in als Ganzzahl abzu speichern. Es wird auf den Wert '<Ganzzahlwert nach der Rundung>' gespeichert."
 
 // =============================================================================
 // Funktionen und Parameter (REQ-SYN-07, REQ-SYN-08)
@@ -288,6 +288,5 @@
 // Gilt auch für eine Eingabe nur aus Leerzeichen und Tabulatoren; <Wert> ist
 // dann 0 bzw. 0,0 (REQ-SYN-18).
 #define HINWEIS_EINGABE_KEINE_ZAHL "[HINWEIS]: Die Eingabe \"<Eingabe>\" ist keine Zahl und wird in die Zahl <Wert> umgewandelt."
-
 
 #endif // FEHLERMELDUNGEN_HPP

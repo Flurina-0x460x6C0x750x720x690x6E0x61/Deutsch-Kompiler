@@ -10505,3 +10505,360 @@ Option (a)
 ================================================================================
  Ende der Follow-up-Fragen (Iteration 22) – 12 offen
 ================================================================================
+
+
+################################################################################
+#  FOLLOW-UP-FRAGEN (Iteration 23 – Abklärungen zu den Sonderfällen, Teil 7)
+################################################################################
+
+Diese Fragen ergeben sich aus dem Einarbeiten der Antworten auf FF-251 bis
+FF-262 (Iteration 22) in Spezifikationen.md und Synonyme.md; sie gehören damit
+weiter zu den Abklärungen der Sonderfälle aus Sonderfälle.txt. Sie betreffen
+Antworten, die ausgelegt werden mussten, Folgefälle, die durch die Antworten
+entstanden sind, und fehlende oder uneinheitliche Meldungstexte. Eingearbeitet
+ist jeweils die bei der Frage genannte Lesart. Die betroffenen Stellen sind in
+Spezifikationen.md und Synonyme.md nicht markiert, weil diese Dateien keine
+Verweise auf Fragen.txt enthalten; der Bezug jeder Frage nennt die Antwort und
+die Regel. Ändert eine Antwort einen Meldungstext, wird auch
+include/deutsch/diagnose/Fehlermeldungen.hpp nachgezogen.
+
+Gliederung:
+  FF-263 bis FF-265   Namen, Module, Lexik
+  FF-266 bis FF-270   Typen, Rechnen, Eingabe
+  FF-271 bis FF-272   Listen und Funktionen
+  FF-273 bis FF-274   Zufallszahlen
+
+Aufbau jeder Frage: Bezug, Problem, Frage(n), Optionen (falls hilfreich).
+
+--------------------------------------------------------------------------------
+FF-263  „Modul“ und „Bibliothek“ im Fließtext
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-251 (1); REQ-MOD-01 bis REQ-MOD-10, REQ-LEX-01
+Problem:    In allen Meldungstexten steht jetzt „Bibliothek“ statt „Modul“ (z.
+            B. „Die Bibliothek '<Bibliothekname>' konnte nicht aufgelöst werden,
+            da sie …“, „… der Bibliothek <Bibliothekname>“). „Überall“ ist auf
+            die Meldungen bezogen, weil die Frage nur sie betraf. Im erklärenden
+            Text der Regeln steht weiter „Modul“ („eines eingebundenen Moduls“,
+            „Jede übergebene Datei ist ein eigenes Modul“), ebenso in der Syntax
+            der Sprache (`Das Modul <Modulname> wird eingebunden.`,
+            `<Modulname>.<Name>`).
+Frage(n):   Soll auch der erklärende Text vereinheitlicht werden?
+Optionen:   (a) Nein, nur die Meldungen (eingearbeitet).
+            (b) Ja, überall außer in der Syntax der Sprache und im Begriff
+            „Modulname“.
+            (c) Wie (b), und auch „Modulname“ wird zu „Bibliothekname“.
+Antwort:
+Option (c)
+
+--------------------------------------------------------------------------------
+FF-264  Doppelt übergebene Dateien: welche Texte gelten
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-252 (1), (2); REQ-MOD-07
+Problem:    Es gibt drei Texte:
+            (i) `[FEHLER]: Es wurden dem Kompiler mit <Datei 1> und <Datei 2>
+            zwei Bibliotheken mit dem gleichen Namen übergeben.`
+            (ii) `[FEHLER]: <Datei>: Die Bibliothek '<Bibliothekname>' konnte
+            nicht aufgelöst werden, da sie dem Kompiler doppelt übergeben wurde.`
+            (iii) `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Bibliothek
+            '<Bibliothekname>' konnte nicht aufgelöst werden, da die Bibliothek
+            mit zwei unterschiedlichen Pfaden dem Kompiler übergeben wurde.`
+            Die Antwort nennt für zwei verschiedene Dateien den Text mit „konnte
+            nicht aufgelöst werden“ und für zwei Pfade auf dieselbe Datei den
+            Text mit „wurde doppelt übergeben“; Text (ii) enthält beide Wendungen.
+            Eingearbeitet ist:
+            dieselbe Datei mehrfach → nur (ii); zwei verschiedene Dateien →
+            immer (i), bei einer Einbindung zusätzlich (iii).
+            Für das doppelt übergebene Hauptprogramm ist eingesetzt: `[FEHLER]:
+            <Datei>: Das Hauptprogramm konnte nicht aufgelöst werden, da es dem
+            Kompiler doppelt übergeben wurde.`
+Frage(n):   1. Welche Texte gelten bei zwei verschiedenen Dateien mit gleichem
+            Namen?
+            2. Stimmt der Text für das Hauptprogramm (ohne Namen in
+            Anführungszeichen)?
+Optionen:   Zu 1: (a) Wie eingearbeitet: (i), bei einer Einbindung zusätzlich
+            (iii).
+            (b) Nur (iii); Text (i) wird gestrichen (bitte angeben, welche
+            Stelle die Meldung trägt, wenn die Bibliothek nirgends eingebunden
+            wird).
+            (c) Nur (i).
+Antwort:
+1) (ii) fällt raus, (i) wird angezeigt, wenn die Bibliothek nur doppelt übergeben wurden, aber niergens anders eingebunden wurden, und (iii) wird angezeigt, wenn die doppelt übergebene Bibliothek irgendwo eingebunden wurde.
+2) Ja
+
+--------------------------------------------------------------------------------
+FF-265  Tabulator im String und nach dem Punkt
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-253 (1); REQ-LEX-02a, REQ-LEX-04
+Problem:    Schon ein einzelner Tabulator anstelle des Leerzeichens ist jetzt
+            ein Fehler. REQ-LEX-04 nennt den Tabulator aber als
+            Whitespace-Zeichen, das nach dem Punkt eines Satzes stehen darf, und
+            REQ-LEX-02a sagt nicht, ob ein Tabulator innerhalb eines
+            String-Literals erlaubt ist (genannt sind dort nur mehrere
+            Leerzeichen und Einrückungen).
+Frage(n):   1. Ist ein Tabulator nach dem Punkt eines Satzes (zwischen zwei
+            Sätzen in einer Zeile) ein Fehler?
+            2. Ist ein Tabulator innerhalb eines String-Literals erlaubt?
+Antwort:
+1) Ja, da nach dem Punkt nur ein einzelnes Leerzeichen erlaubt ist, genau so wie zwischen zwei Wörtern. Der Punkt beendet den Satz trotzdem, wodurch nur der Fehler `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Hier steht ein Tabulator. Erlaubt ist nur ein einzelnes Leerzeichen.` angezeigt werden sollte. Wenn nach dem Tabulator in der Zeile nichts mehr steht, ist es kein Fehler, da Leerzeichen und Tabulatoren am Zeilenende ignoriert werden.
+2) Ja
+
+--------------------------------------------------------------------------------
+FF-266  Leerraum in Zahl-Strings: letzte Lücken
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-254; REQ-SYN-14
+Problem:    Eingearbeitet ist: Sind alle Operanden Zahl-Strings und hat
+            mindestens einer Leerraum, wird gerechnet statt angehängt (`" 5 "`
+            plus `" 3 "` → `8`, als Text `"  8  "`); `"22"` plus `"3"` bleibt
+            `"223"`. Bei der Multiplikation zweier Zahl-Strings zählt nur der
+            Leerraum des ersten (`" 5 "` mal `" 3 "` → `"   15   "`). Bei der
+            Division bleibt der Leerraum des ersten Operanden; ist der erste
+            Operand eine Zahl, bleibt also keiner.
+Frage(n):   1. Was ergibt `" 5 "` plus `"3"` (nur ein Zahl-String mit Leerraum)?
+            2. Zählt bei der Multiplikation zweier Zahl-Strings der Leerraum des
+            zweiten gar nicht (`"5"` mal `" 3 "`, `" 5 "` mal `"  3"`)?
+            3. Was ergibt 6 durch `" 2 "` als Text?
+Optionen:   Zu 1: (a) Rechnen: `" 8 "` (eingearbeitet).
+            (b) Anhängen: `" 5 3"`.
+            Zu 3: (a) `"3,0"` (Leerraum des ersten Operanden; eingearbeitet).
+            (b) `" 3,0 "` (der Leerraum des Zahl-Strings bleibt wie bei Plus und
+            Minus).
+Antwort:
+1) `" 8 "`
+2) Schon, die UTF-8 Summe sollte der Zahl hinzugezählt werden.
+3) Option (b)
+
+--------------------------------------------------------------------------------
+FF-267  Text nur aus Leerraum: Warnung und Zahlenabfrage in eine Textvariable
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-255 (2), (3); REQ-SYN-02, REQ-SYN-18
+Problem:    (1) `X ist "   ".` ergibt `0`. Als Warnung ist `String wird implizit
+            in eine Zahl konvertiert.` eingesetzt (der Text ohne
+            „(UTF-8-Byte-Summe)“).
+            (2) Bei einer Zahlenabfrage in eine Textvariable erscheinen jetzt
+            dieselben Hinweise wie bei einer Zahl. Der Hinweis sagt „wird in die
+            Zahl 0 umgewandelt“, die Eingabe bleibt dort aber ein Text;
+            eingearbeitet ist, dass die Variable die eingegebenen Leerzeichen
+            erhält.
+Frage(n):   1. Welche Warnung gilt bei `X ist "   ".`?
+            2. Was erhält die Textvariable bei einer Eingabe nur aus Leerraum?
+            3. Erscheint bei einer Zahlenabfrage in eine Textvariable auch für
+            einen Text wie `abc` der Hinweis „… ist keine Zahl und wird in die
+            Zahl <Wert> umgewandelt.“?
+Optionen:   Zu 1: (a) `String wird implizit in eine Zahl konvertiert.`
+            (eingearbeitet).
+            (b) Der Text mit „(UTF-8-Byte-Summe)“.
+            (c) Ein eigener Text (bitte Wortlaut).
+            Zu 2: (a) Die eingegebenen Leerzeichen (eingearbeitet).
+            (b) `"0"`.
+            (c) `""`.
+Antwort:
+1) Option (a)
+2) Option (a)
+3) Ja, da nach einer Zahl gefragt wurde, und `abc` keine Zahl ist.
+
+--------------------------------------------------------------------------------
+FF-268  Einheit mit `double` und Ganzzahlvariable
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-256 (1); REQ-SYN-16, REQ-SYN-17, Beispiel 9
+Problem:    Werte mit `km`, `m`, `g`, `kilo` oder `Kilo` sind jetzt `double`. In
+            Beispiel 9 ist `Auto` dadurch `double`. `Emma` ist dort `int` und
+            wird um `2 km` (`2,0`) erhöht; nach den bestehenden Regeln wird der
+            Betrag mit einer Double→Int-Warnung umgewandelt. Der neue
+            Warnungstext („Es wird versucht '2,0' in die Ganzzahlvariable … zu
+            speichern.“) passt auf ein Erhöhen nicht genau. „Eine Einheit direkt
+            an der Zahl“ ist für alle Einheiten gelesen (`5Kilo`, `5Jahre`), nur
+            nach Ziffern, nicht nach einem Zahlwort (`zwei km`).
+Frage(n):   1. Was gilt, wenn eine `int`-Variable um einen Wert mit Einheit
+            erhöht oder vermindert wird?
+            2. Stimmt die Lesart zu „direkt an der Zahl“?
+Optionen:   Zu 1: (a) Umwandlung mit der Double→Int-Warnung (eingearbeitet).
+            (b) Umwandlung ohne Warnung, wenn der Wert ganzzahlig ist.
+            (c) Die Variable wird `double`.
+Antwort:
+1) Option (a)
+2) Ja.
+
+--------------------------------------------------------------------------------
+FF-269  Warnung „Gleitkommazahl in Ganzzahlvariable“: Wortlaut und Geltung
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-258 (2); REQ-SYN-02, REQ-SYN-18, REQ-SEM-06, NFR-03,
+            Fehlermeldungen.hpp
+Problem:    Beide Texte sind wörtlich übernommen: `[WARNUNG]:
+            <Datei>:<Zeile>:<Spalte>: Es wird versucht '<Gleitkommazahl>' in die
+            Ganzzahlvariable '<Variablenname>' zu speichern. Es wird auf den
+            Wert '<Ganzzahlwert nach der Rundung>' in die Variable gespeichert.`
+            und zur Laufzeit `[WARNUNG]: Es wird versucht '<Gleitkommazahl>' in
+            als Ganzzahl abzu speichern. Es wird auf den Wert '<Ganzzahlwert
+            nach der Rundung>' gespeichert.` Auffällig: kein Komma nach
+            „versucht“ (sonst überall vereinheitlicht), „in als Ganzzahl abzu
+            speichern“, „Es wird auf den Wert … gespeichert“. Die
+            Laufzeit-Warnung ist die erste `[WARNUNG]:` des erzeugten Programms;
+            eingearbeitet ist die Ausgabe auf stderr, das Programm läuft weiter.
+            Der Kompiler-Text gilt derzeit nur für Ganzzahlvariablen; für
+            Elemente von Listen und Arrays, Strukturfelder und die
+            Textwiederholung (`"Anna"` mal `2,5`) steht weiter „eine Warnung“
+            ohne Text.
+Frage(n):   1. Sollen die beiden Texte sprachlich bereinigt werden, und wie
+            lauten sie dann?
+            2. Wird die Laufzeit-Warnung auf stderr oder auf stdout ausgegeben?
+            3. Gilt der Text auch für Elemente, Felder und die Textwiederholung,
+            und was steht dann für `<Variablenname>`?
+Optionen:   Zu 1: Vorschlag: „Es wird versucht, '<Gleitkommazahl>' in die
+            Ganzzahlvariable '<Variablenname>' zu speichern. Es wird der Wert
+            '<Ganzzahlwert nach der Rundung>' in die Variable gespeichert.“ und
+            „Es wird versucht, '<Gleitkommazahl>' als Ganzzahl zu speichern. Es
+            wird der Wert '<Ganzzahlwert nach der Rundung>' gespeichert.“
+Antwort:
+1) Ich nehm deinen Vorschlag an.
+2) stderr wie jede Warnung
+3) Ja, der Text sollte jedoch wie folgt lauten `[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Der Text '<Text>' in der Variable '<Variablenname>' wird versucht '<Gleitkommazahl>' mal zu wiederholen. Der Text wird '<Wert nach der Rundung>' mal wiederholt.` beim Copilevorgang, und `[WARNUNG]: Der Text '<Text>' wird versucht '<Gleitkommazahl>' mal zu wiederholen. Der Text wird '<Wert nach der Rundung>' mal wiederholt.` während der Laufzeit.
+
+--------------------------------------------------------------------------------
+FF-270  Nicht ermittelbarer Typ: String oder `double`
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-258 (3); REQ-SYN-01, REQ-SYN-18, Beispiel 17
+Problem:    „Wenn ein Typ während der Compilezeit nicht deterministisch
+            ermittelbar ist, ist es ein String“ steht jetzt als Grundsatz in
+            REQ-SYN-01, für Fälle, die keine andere Regel abdeckt; die
+            eingegebene Zahl beeinflusst den Typ nie. Bestehende Regeln sagen in
+            ähnlichen Fällen `double` und sind unverändert: eine
+            `Zahl`-Deklaration ohne eindeutige Zuweisung (`double` mit `0,0`),
+            die Parameterart `Zahl`, und eine Zahlenabfrage als erste Zuweisung
+            ohne spätere Zuweisung (Beispiel 17: `Flurina` ist `double`).
+Frage(n):   Bleiben diese drei `double`-Regeln bestehen?
+Optionen:   (a) Ja; String gilt nur, wo keine Regel greift (eingearbeitet).
+            (b) Nein, auch dort gilt String (dann ändern sich u. a. Beispiel 17
+            und die Regel zur `Zahl`-Deklaration).
+Antwort:
+Option (a)
+
+--------------------------------------------------------------------------------
+FF-271  `multipliziert diese … Texte`: Zahlen unter den Werten
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-259; REQ-SYN-14
+Problem:    Die Antwort wählt keine Option. Eingearbeitet ist nur, was sie
+            eindeutig sagt: Ein Zahl-String bewirkt, dass der andere Text so oft
+            wiederholt wird (`"Anna"` und `"6"` → `"Anna"` sechsmal); bei zwei
+            Texten ohne Zahl-String (`"Anna"`, `"Paul5"`) wird der zweite so oft
+            wiederholt, wie die Byte-Summe des ersten angibt. Unverändert
+            geblieben ist der früher bestätigte Stand: `"3"` und `2` ergeben
+            `"6"`; `"ab"`, `"3"` und die Zahl `2` ergeben `"abababababab"`; die
+            Warnung „Die Zahl <Wert> wird bei „diese … Texte“ in einen Text
+            umgewandelt.“ erscheint einmal je Anweisung; in einer Zahlvariable
+            wird das Ergebnis die Zahl `6`. Der Satz „Wenn `6` bei „diese …
+            Texte“ auftauchen sollte, ist ein Fehler aufgetreten, da `6` kein
+            Text ist“ kann auch heißen, dass eine Zahl unter den Werten ein
+            Fehler des Kompilers ist.
+Frage(n):   1. Was ergeben zwei Zahl-Strings `"3"` und `"2"`?
+            2. Ist eine Zahlvariable unter den Werten ein Fehler, und wenn ja,
+            mit welchem Text; gilt das dann auch für `addiert diese … Texte`?
+            3. Gibt es die Warnung bei der Multiplikation noch, und darf das
+            Ergebnis in einer Zahlvariable die Zahl `6` sein?
+Optionen:   Zu 1: (a) Der Text `"6"` (Stand).
+            (b) `"2"` dreimal: `"222"`.
+            (c) `"3"` zweimal: `"33"`.
+            Zu 2: (a) Nein, Zahlen bleiben zulässig (Stand).
+            (b) Ja, Fehler (bitte Wortlaut).
+            Zu 3: (a) Warnung und Zahl `6` bleiben (Stand).
+            (b) Keine Warnung; das Ergebnis ist immer ein Text und wird in einer
+            Zahlvariable nach REQ-SYN-02 umgewandelt.
+Antwort:
+1) Option (a).
+2) Option (b). Es sollte der Fehler `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Bei „multipliziert diese … Texte“ muss jeder Wert ein Text sein. Der Wert '<Wert>' ist jedoch eine Zahl.` aufkommen. Da ein solcher Fehler während der Compilezeit abgefangen wird, sollte kein Laufzeitfehler dafür existieren.
+3) Option (a).
+
+--------------------------------------------------------------------------------
+FF-272  Suchen mit Umwandlung: Gegenrichtung, Warnungstext, Vergleich
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-260; REQ-SYN-10, REQ-SYN-11, REQ-SYN-12, REQ-SYN-13
+Problem:    Eingearbeitet ist: Bei einem Wertnomen für Zahlen und Textelementen
+            wird der gesuchte Wert in einen Text umgewandelt (`22` → `"22"`),
+            die Elemente bleiben unverändert, das Subjekt erhält den
+            ursprünglichen Wert, und die Warnung erscheint einmal je Anweisung;
+            das gilt für `liest aus …` und für `nimmt … heraus`. Nicht geregelt
+            ist die Gegenrichtung (`Anna liest aus Flurina den Namen "Anna".`
+            bei einer Liste aus Zahlen). Für die Warnung gibt es keinen
+            Wortlaut; REQ-SYN-10 sagt allgemein nur „wird eine Warnung
+            ausgegeben“, auch für Fälle wie `Flurina sagt ihren Namen.`
+Frage(n):   1. Wie wird in der Gegenrichtung verglichen?
+            2. Wie lautet die Warnung beim Suchen, und wie die allgemeine
+            Warnung aus REQ-SYN-10?
+            3. Trifft `die Zahl 22` auch die Textelemente `" 22 "`, `"+22"` oder
+            `"22,0"`?
+Optionen:   Zu 1: (a) Die Zahlen werden für den Vergleich in Texte umgewandelt
+            (`55` → `"55"`).
+            (b) `"Anna"` wird in eine Zahl umgewandelt (`382`) und mit den
+            Zahlen verglichen.
+            Zu 2: Vorschlag nach dem Muster von „heißt“: `[WARNUNG]:
+            <Datei>:<Zeile>:<Spalte>: Die Zahl <Wert> wird bei der Suche in
+            einen Text umgewandelt.`
+            Zu 3: (a) Nein, nur zeichengleich `"22"`.
+            (b) Ja, jeder Zahl-String mit dem Wert 22.
+Antwort:
+1) Option (b)
+2) Es ist dein Vorschlag, nur dass der Wert in einfache Anführungsstriche geschrieben werden sollte.
+3) Option (a)
+
+--------------------------------------------------------------------------------
+FF-273  Master-Tabellen: Punkt und Komma
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-261 (3); REQ-SEM-03, Beispiele 31–33
+Problem:    Eingearbeitet ist: Das Dezimalkomma und ein Exponent mit `e` oder
+            `E` zählen in beiden Tabellen als Kommazahl. Der Dezimalpunkt ist
+            nur in der Gleitkomma-Tabelle ein Dezimaltrenner, dort in jeder
+            Spalte. In der Ganzzahl-Tabelle ist eine Schreibweise mit Punkt
+            keine Zahl: `0.5` ergibt „Sonderzeichen anstatt einer Zahl“, `1.5e3`
+            ergibt „Buchstaben anstatt einer Zahl“. In der Gleitkomma-Tabelle
+            ergibt ein Dezimalkomma oder Dezimalpunkt im Index oder Sprung-Index
+            „Kommazahl als Index/Sprung-Index“, und ein Wert mit Dezimalkomma
+            (`0,5`) ist ein gültiger Wert.
+Frage(n):   1. Was ergibt ein Punkt in der Ganzzahl-Tabelle?
+            2. Ist ein Wert mit Dezimalkomma in der Gleitkomma-Tabelle gültig?
+Optionen:   Zu 1: (a) „Sonderzeichen anstatt einer Zahl“, mit `e` „Buchstaben
+            anstatt einer Zahl“ (eingearbeitet).
+            (b) „Kommazahl als <Index/Sprung-Index/Wert>“ wie beim Dezimalkomma.
+            Zu 2: (a) Ja (eingearbeitet).
+            (b) Nein, in der Gleitkomma-Tabelle ist nur der Punkt zulässig.
+Antwort:
+1) Es sollte wie in der Gleitkommazahltabelle behandelt werden. Da Gleitkommazahlen jedoch in der Ganzzahlentabelle nicht erlaubt sind, sollte es zu einem Fehler kommen. Die Regel mit `e` und `E` sollte die gleiche sein wie die bei Berechnungen.
+2) Option (a)
+
+--------------------------------------------------------------------------------
+FF-274  Erreichbarkeit: Programmende und do-while
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-262; REQ-SEM-03, REQ-SEM-02
+Problem:    Der Körper einer Schleife zählt nicht als erreichbar, wenn beim
+            Kompilieren deterministisch feststeht, dass ihre Bedingung schon vor
+            dem ersten Durchlauf falsch ist. Der Körper einer do-while-Schleife
+            läuft mindestens einmal durch und zählt deshalb als erreichbar. Für
+            ein „feststehendes Programmende“ kennt die Sprache keine eigene
+            Anweisung; der Unterpunkt ist allgemein formuliert („Anweisungen
+            hinter einer Stelle, an der beim Kompilieren deterministisch
+            feststeht, dass das Programm dort endet“).
+Frage(n):   1. Was zählt als feststehendes Programmende?
+            2. Stimmt die Lesart zur do-while-Schleife?
+Optionen:   Zu 1: (a) Nur das Ende des Hauptprogramms; der Unterpunkt hat dann
+            keinen Anwendungsfall.
+            (b) Auch Anweisungen hinter einer Endlosschleife, die nie verlassen
+            wird.
+            (c) Wie (b), und auch Anweisungen hinter einer Rückgabe in einer
+            Funktion.
+Antwort:
+1) Für das Programende sollte es die Anweisung `Das Programm endet hier.` stehen, und sollte mit der Fehlermeldung während der Compilezeit `[FEHLER]: <Dateiname des Hauptprogramms>: Das Programm besitzt keinen festen Endpunkt.`, und ist nur für das Hauptprogramm geprüft. Falls das durch eine deterministisch ermittelbare Endlosschleife nie erreicht werden sollte, dann sollte die Endlosschleife das Ende des Programms sein, es sollte trotzdem der Fehler für den fehlenden Endpunkt angezeigt werden, falls dieser nicht einprogrammiert ist. Die Fehlermeldung für ein leeres Hauptprogramm fällt dadurch weg. Die Beispiele in `Spezifikationen.md` sollten darauf hingehend angepasst werden.
+2) Ja.
+
+================================================================================
+ Ende der Follow-up-Fragen (Iteration 23) – 12 offen
+================================================================================
