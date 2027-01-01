@@ -10862,3 +10862,321 @@ Antwort:
 ================================================================================
  Ende der Follow-up-Fragen (Iteration 23) – 12 offen
 ================================================================================
+
+
+################################################################################
+#  FOLLOW-UP-FRAGEN (Iteration 24 – Abklärungen zu den Sonderfällen, Teil 8)
+################################################################################
+
+Diese Fragen ergeben sich aus dem Einarbeiten der Antworten auf FF-263 bis
+FF-274 (Iteration 23) in Spezifikationen.md, Synonyme.md und
+include/deutsch/diagnose/Fehlermeldungen.hpp; sie gehören damit weiter zu den
+Abklärungen der Sonderfälle aus Sonderfälle.txt. Sie betreffen Antworten, die
+ausgelegt werden mussten, und Folgefälle, die durch die Antworten entstanden
+sind. Eingearbeitet ist jeweils die bei der Frage genannte Lesart; nur bei
+FF-277 ist nichts eingearbeitet. Die betroffenen Stellen sind in
+Spezifikationen.md und Synonyme.md nicht markiert, weil diese Dateien keine
+Verweise auf Fragen.txt enthalten; der Bezug jeder Frage nennt die Antwort und
+die Regel. Ohne Rückfrage eingearbeitet sind FF-265, FF-267, FF-268 und FF-270.
+
+Gliederung:
+  FF-275 bis FF-276   Namen, Bibliotheken
+  FF-277 bis FF-279   Typen, Rechnen
+  FF-280              Listen
+  FF-281              Zufallszahlen
+  FF-282              Programmende
+
+Aufbau jeder Frage: Bezug, Problem, Frage(n), Optionen (falls hilfreich).
+
+--------------------------------------------------------------------------------
+FF-275  „Bibliothek“ statt „Modul“: Grenzen der Umbenennung
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-263; REQ-MOD-01 bis REQ-MOD-10, NFR-04, Fehlercodes.hpp
+Problem:    Im erklärenden Text steht jetzt überall „Bibliothek“ und
+            „Bibliothekname“, auch in den Schreibweisen (`Das Modul
+            <Bibliothekname> wird eingebunden.`, `<Bibliothekname>.<Name>`) und
+            in den Überschriften („2.3 Bibliotheken“, Synonyme.md „4. Funktionen
+            und Bibliotheken“). Unverändert sind:
+            (i) das Wort `Modul` in der Sprache (`Das Modul … wird
+            eingebunden.`, Schlüsselnomen `Modul`),
+            (ii) die Kennungen REQ-MOD-01 bis REQ-MOD-10 und die EBNF-Regel
+            `module_import`,
+            (iii) der Name der Fehlerfamilie „Module und Bibliotheken“ in NFR-04
+            samt `FEHLERCODE_MODULE_UND_BIBLIOTHEKEN_…` und
+            `EXITCODE_MODULE_UND_BIBLIOTHEKEN` in Fehlercodes.hpp, weil diese
+            Namen im Quelltext des Kompilers verwendet werden.
+            Wo ein Satz auch das Hauptprogramm meint, steht jetzt „Datei“ statt
+            „Bibliothek“ („Funktionen der eigenen Datei werden unqualifiziert
+            aufgerufen“, „die Dateien eines Zyklus“, „Ein Name darf innerhalb
+            einer Datei nicht gleichzeitig Funktion und Variable sein“).
+Frage(n):   1. Soll die Fehlerfamilie „Module und Bibliotheken“ umbenannt werden
+            (dann auch die Namen in Fehlercodes.hpp und im Quelltext)?
+            2. Stimmt „Datei“ an den Stellen, die auch das Hauptprogramm meinen?
+Optionen:   Zu 1: (a) Nein, der Name der Familie bleibt (eingearbeitet).
+            (b) Ja, sie heißt „Bibliotheken“.
+Antwort:
+1) Ja
+2) Ja
+
+--------------------------------------------------------------------------------
+FF-276  Doppelt übergebene Bibliothek: dieselbe Datei und mehrere Einbindungen
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-264 (1); REQ-MOD-07, NFR-03
+Problem:    Text (ii) ist gestrichen. Eingearbeitet ist: Eine Bibliothek ist
+            doppelt übergeben, wenn zwei verschiedene Dateien denselben Namen
+            haben oder wenn dieselbe Datei mehrfach übergeben wird. Wird sie
+            nirgends eingebunden, erscheint nur (i) „Es wurden dem Kompiler mit
+            <Datei 1> und <Datei 2> zwei Bibliotheken mit dem gleichen Namen
+            übergeben.“; wird sie irgendwo eingebunden, erscheint nur (iii) „…
+            mit zwei unterschiedlichen Pfaden dem Kompiler übergeben wurde.“,
+            und zwar an jeder Einbindung. Bei derselben Datei, die zweimal mit
+            demselben Pfad übergeben wird (`deutsch H.deu A.deu A.deu`), passen
+            die Texte nicht genau: In (i) stehen zweimal derselbe Dateiname, und
+            (iii) spricht von „zwei unterschiedlichen Pfaden“.
+Frage(n):   1. Gelten (i) und (iii) auch, wenn dieselbe Datei mehrfach übergeben
+            wird, und was steht dann für `<Datei 1>` und `<Datei 2>`?
+            2. Erscheint (iii) an jeder Einbindung oder nur an der ersten?
+            3. Was gilt bei mehr als zwei Dateien mit gleichem Namen?
+Optionen:   Zu 1: (a) Ja; `<Datei 1>` und `<Datei 2>` sind die Dateinamen so,
+            wie sie übergeben wurden, auch wenn sie gleich sind (eingearbeitet).
+            (b) Ja, aber mit den absoluten Pfaden.
+            (c) Nein, für dieselbe Datei gilt ein eigener Text (bitte Wortlaut).
+            Zu 2: (a) An jeder Einbindung (eingearbeitet).
+            (b) Nur an der ersten Einbindung.
+            Zu 3: Vorschlag: (i) je weiterem Paar mit der ersten Datei (`A` und
+            `B`, `A` und `C`); (iii) unverändert.
+Antwort:
+1) Option (a)
+2) Option (a), da es ja an unterschiedlichen Stellen steht, und dadurch man sieht, an welchen Stellen dieser Fehler greift.
+3) Es sollte dann mit `[…] <Datei 1>, <Datei 2>, <Datei 3> ... und <Datei n> […].` angegeben werden
+
+--------------------------------------------------------------------------------
+FF-277  Multiplikation zweier Zahl-Strings: Leerraum des zweiten Operanden
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-266 (2); REQ-SYN-14, REQ-SYN-02
+Problem:    Die Antwort lautet: „Schon, die UTF-8 Summe sollte der Zahl
+            hinzugezählt werden.“ Unklar ist, welche Summe zu welcher Zahl
+            gezählt wird. Ein Leerzeichen hat den Byte-Wert 32, ein Tabulator 9.
+            Nichts davon ist eingearbeitet; es gilt weiter: Nur der Leerraum des
+            ersten Operanden wird wiederholt (`" 5 "` mal `" 3 "` →
+            `"   15   "`; `"5"` mal `" 3 "` → `"15"`).
+Frage(n):   Was ergeben `"5"` mal `" 3 "` und `" 5 "` mal `" 3 "`, als Text und
+            als Zahl gespeichert?
+Optionen:   (a) Die Byte-Summe des Leerraums des zweiten Operanden wird zu
+            dessen Zahl gezählt: `" 3 "` zählt als 3 + 64 = 67; `"5"` mal
+            `" 3 "` → `"335"`, `" 5 "` mal `" 3 "` → 335 mit 67 Leerzeichen je
+            Seite.
+            (b) Die Byte-Summe wird zum Ergebnis gezählt: `"5"` mal `" 3 "` →
+            15 + 64 → `"79"`.
+            (c) Die Byte-Summe zählt nur für die Wiederholung des Leerraums:
+            `" 5 "` mal `" 3 "` → `15` mit 67 Leerzeichen je Seite.
+            (d) Gemeint war die Anzahl der Leerzeichen (nicht die Byte-Summe):
+            Der Leerraum des zweiten Operanden wird je Seite dazugezählt
+            (`"5"` mal `" 3 "` → `" 15 "`; `" 5 "` mal `" 3 "` → `15` mit
+            3 + 1 = 4 Leerzeichen je Seite).
+            Bitte auch angeben, ob das nur für einen Text als Ziel gilt oder
+            auch, wenn das Ergebnis in einer Zahl gespeichert wird.
+Antwort:
+Option (a)
+
+--------------------------------------------------------------------------------
+FF-278  Rundungswarnungen: Elemente, Felder und Textwiederholung
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-269 (1), (3); REQ-SYN-02, REQ-SYN-14, REQ-SEM-06,
+            Fehlermeldungen.hpp
+Problem:    Die beiden bereinigten Texte aus dem Vorschlag sind eingearbeitet.
+            Für die Textwiederholung (`"Anna"` mal `2,5`) sind die beiden neuen
+            Texte wörtlich eingearbeitet (`Der Text '<Text>' in der Variable
+            '<Variablenname>' wird versucht '<Gleitkommazahl>' mal zu
+            wiederholen. Der Text wird '<Wert nach der Rundung>' mal
+            wiederholt.`, zur Laufzeit ohne „in der Variable
+            '<Variablenname>'“). Offen geblieben ist:
+            (1) Für Elemente von Listen und Arrays und für Strukturfelder sagt
+            die Antwort „Ja“, nennt aber nicht, was für `<Variablenname>` steht.
+            Eingearbeitet ist der Name der Liste, des Arrays bzw. der
+            Strukturvariable.
+            (2) Der Text der Wiederholung nennt eine Variable. Steht der Text
+            als Literal in der Anweisung (`X multipliziert "Anna" und 2,5.`),
+            gibt es keine Variable, in der er steht; dafür ist nichts
+            festgelegt.
+            (3) „Der Text … wird versucht … mal zu wiederholen“ ist sprachlich
+            anders gebaut als die übrigen Texte („Es wird versucht, …“).
+Frage(n):   1. Was steht bei Elementen und Feldern für `<Variablenname>`?
+            2. Wie lautet die Warnung, wenn der wiederholte Text ein Literal
+            ist?
+            3. Soll der Text der Wiederholung sprachlich angeglichen werden?
+Optionen:   Zu 1: (a) Der Name der Liste, des Arrays bzw. der Strukturvariable
+            (eingearbeitet).
+            (b) Eine Beschreibung des Elements (z. B. `Position 2 der Liste
+            Flurina`, `Feld Alter von Paul`).
+            Zu 2: (a) Der Teil „in der Variable '<Variablenname>'“ entfällt.
+            (b) Es steht die Variable, die das Ergebnis erhält.
+            Zu 3: Vorschlag: „Es wird versucht, den Text '<Text>' in der
+            Variable '<Variablenname>' '<Gleitkommazahl>' mal zu wiederholen.
+            Der Text wird '<Wert nach der Rundung>' mal wiederholt.“ und zur
+            Laufzeit „Es wird versucht, den Text '<Text>' '<Gleitkommazahl>'
+            mal zu wiederholen. Der Text wird '<Wert nach der Rundung>' mal
+            wiederholt.“
+Antwort:
+1) Option (b)
+2) Option (a)
+3) Dein Vorschlag klingt gut.
+
+--------------------------------------------------------------------------------
+FF-279  `multipliziert diese … Texte`: Einzelheiten des neuen Fehlers
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-271 (2); REQ-SYN-14, REQ-SYN-01
+Problem:    Eingearbeitet ist: Ist bei `multipliziert diese … Texte` einer der
+            Parameter oder eine der Variablen eine Zahl (`int` oder `double`),
+            erscheint der Fehler „Bei „multipliziert diese … Texte“ muss jeder
+            Wert ein Text sein. Der Wert '<Wert>' ist jedoch eine Zahl.“, je
+            Zahl eine Meldung. Die Beispiele verwenden jetzt nur Texte (`"ab"`,
+            `"3"` und `"2"` → `"abababababab"`; `"3"` und `"2"` → `"6"`). Weil
+            der Text nur „multipliziert“ nennt, bleiben Zahlen bei `addiert
+            diese … Texte` und `zählt diese … Texte zusammen` zulässig (mit
+            Warnung). Der Wert eines Parameters steht beim Kompilieren oft
+            nicht fest; für `<Wert>` steht dann wie bei der Warnung zu „heißt“
+            der Standardwert des Typs (`0` bzw. `0,0`), was in der Meldung
+            irreführen kann.
+Frage(n):   1. Was steht für `<Wert>`, wenn der Wert beim Kompilieren nicht
+            feststeht?
+            2. Bleiben Zahlen bei `addiert diese … Texte` zulässig?
+            3. Erscheint bei mehreren Zahlen je Zahl eine Meldung?
+Optionen:   Zu 1: (a) Der Standardwert des Typs (eingearbeitet).
+            (b) Der Name des Parameters bzw. der Variable (dann hieße der Text
+            z. B. „Der Wert von '<Name>' ist jedoch eine Zahl.“).
+            Zu 2: (a) Ja (eingearbeitet).
+            (b) Nein, derselbe Fehler mit „addiert diese … Texte“.
+            Zu 3: (a) Ja, je Zahl eine Meldung (eingearbeitet).
+            (b) Nein, nur für die erste Zahl.
+Antwort:
+1) Option (a)
+2) Option (a)
+3) Option (a)
+
+--------------------------------------------------------------------------------
+FF-280  Suchen mit Umwandlung: übrige Warnungstexte
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-272 (1), (2); REQ-SYN-10, REQ-SYN-11, REQ-SYN-12,
+            REQ-SYN-13, REQ-SYN-02
+Problem:    Eingearbeitet ist die Warnung `[WARNUNG]:
+            <Datei>:<Zeile>:<Spalte>: Die Zahl '<Wert>' wird bei der Suche in
+            einen Text umgewandelt.` und die Gegenrichtung: `den Namen "Anna"`
+            bei Zahlen wandelt `"Anna"` in `382` um, das Subjekt erhält bei
+            einem Treffer die Zahl. Für die Gegenrichtung nennt die Antwort
+            keinen Warnungstext; eingesetzt ist die bestehende Warnung für die
+            Umwandlung eines Strings in eine Zahl (`String wird implizit in
+            eine Zahl konvertiert (UTF-8-Byte-Summe).` bzw. ohne Klammer bei
+            einem Zahl-String), einmal je Anweisung. Die allgemeine Warnung aus
+            REQ-SYN-10 (`Flurina ist 55. Flurina sagt ihren Namen.`) hat weiter
+            keinen Wortlaut. Die Warnung zu „heißt“ schreibt `<Wert>` ohne
+            Anführungsstriche, die neue Warnung mit.
+Frage(n):   1. Welche Warnung gilt in der Gegenrichtung?
+            2. Wie lautet die allgemeine Warnung aus REQ-SYN-10, wenn ein
+            Wertnomen nicht zum Typ der Variable passt?
+            3. Soll `<Wert>` auch in den Warnungen zu „heißt“ und zu „diese …
+            Texte“ in einfachen Anführungsstrichen stehen?
+Optionen:   Zu 1: (a) Die bestehende Warnung aus REQ-SYN-02 (eingearbeitet).
+            (b) Ein eigener Text, z. B. „Der Text '<Wert>' wird bei der Suche
+            in eine Zahl umgewandelt.“
+            Zu 2: Vorschlag: „Die Zahl '<Wert>' wird für das Wertnomen
+            '<Wertnomen>' in einen Text umgewandelt.“ bzw. „Der Text '<Wert>'
+            wird für das Wertnomen '<Wertnomen>' in eine Zahl umgewandelt.“
+            Zu 3: (a) Nein, die Texte bleiben (Stand).
+            (b) Ja, überall `'<Wert>'`.
+Antwort:
+1) Es sollte die Fehlermeldung aus NFR-03 sein (`WARNUNG_STRING_IN_ZAHL_BYTE_SUMME` und `WARNUNG_STRING_IN_ZAHL` während dem Compilevorgang und in `Fehlermeldungen.hpp`). Diese zwei müssen noch angepasst werden, dass es ein Äquivalent für die Laufzeit existiert.
+2) von Zahl nach Text:
+`[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Wert>' wird für das Wertnomen '<Wertnomen>' in einen Text umgewandelt.`
+von Text nach Zahl: 
+`[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Der Text '<Wert>' wird für das Wertnomen '<Wertnomen>' in eine Zahl umgewandelt.`
+3) Option (b)
+
+--------------------------------------------------------------------------------
+FF-281  Master-Tabellen: Exponent mit `e` und `E`
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-273 (1), Antwort FF-261 (3); REQ-SEM-03, REQ-LEX-03,
+            Beispiele 31–33
+Problem:    Eingearbeitet ist: Der Dezimalpunkt ist in beiden Tabellen ein
+            Dezimaltrenner; `0.5` ergibt in der Ganzzahl-Tabelle „Kommazahl als
+            <Index/Sprung-Index/Wert>“ (auch in den Äquivalenten der Beispiele
+            31–33). Der Satz „Die Regel mit `e` und `E` sollte die gleiche sein
+            wie die bei Berechnungen“ lässt zwei Lesarten zu. Nach FF-261 (3)
+            zählt jede Zahl mit Exponent als Kommazahl (`1e3` als Index ist ein
+            Fehler); das ist der Stand und gilt jetzt auch für `1.5e3`. Bei
+            Berechnungen (REQ-LEX-03) ist eine Zahl mit Exponent dagegen eine
+            Ganzzahl, wenn nach dem Verschieben des Kommas keine
+            Nachkommastelle übrig bleibt (`1e3` ist `1000`, `1,5e3` ist
+            `1500`).
+Frage(n):   Ist eine Zahl mit Exponent in den Master-Tabellen immer eine
+            Kommazahl, oder richtet sich das nach REQ-LEX-03?
+Optionen:   (a) Immer eine Kommazahl: `1e3` und `1.5e3` sind als Index,
+            Sprung-Index und Wert der Ganzzahl-Tabelle ein Fehler
+            (eingearbeitet).
+            (b) Nach REQ-LEX-03: `1e3` (`1000`) und `1.5e3` (`1500`) sind
+            gültige Ganzzahlen, `1e-5` und `1,55e1` sind Kommazahlen; das gilt
+            in beiden Tabellen (dann werden auch die Äquivalente der Beispiele
+            31–33 angepasst).
+Antwort:
+Option (b)
+
+--------------------------------------------------------------------------------
+FF-282  `Das Programm endet hier.`: Ort, Bibliotheken, Exit-Code
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-274 (1); REQ-SEM-07 (neu), REQ-FILE-08, REQ-MOD-08,
+            REQ-SEM-03, NFR-04, Beispiele 1–46
+Problem:    Die Anweisung steht als neue Regel REQ-SEM-07 in der Spezifikation
+            (EBNF `program_end`), der Fehler für ein leeres Hauptprogramm ist
+            gestrichen, und jedes Beispiel endet mit `Das Programm endet hier.`
+            Dabei musste Folgendes festgelegt werden:
+            (1) Ort: Die Anweisung steht nur auf oberster Ebene (vor oder nach
+            dem Marker `Dieses Programm wird nur dann ausgeführt, …`), nicht in
+            Blöcken oder Funktionskörpern. Das Programm endet dort mit dem
+            Exit-Code `0`; Anweisungen dahinter sind nicht erreichbar und
+            führen zu keiner Meldung.
+            (2) Bibliotheken: Dort ist die Anweisung erlaubt, aber ohne
+            Wirkung. In den Beispielen 24 und 25 steht sie deshalb in beiden
+            Dateien, weil jede als Hauptprogramm übergeben werden kann.
+            (3) Exit-Code des Kompilers beim fehlenden Endpunkt: `6` (Syntax
+            und Grammatik). Das leere Hauptprogramm endete bisher mit `3`
+            (Dateifehler) und endet jetzt ebenfalls mit `6`.
+            (4) Synonyme gibt es für die Anweisung nicht.
+            (5) Die Äquivalente in Python und C++ sind unverändert; das Ende
+            von `main` bzw. des Skripts entspricht der Anweisung.
+Frage(n):   1. Darf die Anweisung auch in einem Block stehen (z. B. `Wenn Anna
+            5 ist, "Das Programm endet hier.".`) und das Programm vorzeitig
+            beenden?
+            2. Ist sie in einer Bibliothek erlaubt?
+            3. Welcher Exit-Code gilt beim fehlenden Endpunkt?
+            4. Gibt es eine Meldung für Anweisungen hinter dem Endpunkt?
+            5. Soll es Synonyme geben (z. B. `Das Programm ist hier zu Ende.`)?
+Optionen:   Zu 1: (a) Nein, nur auf oberster Ebene (eingearbeitet).
+            (b) Ja, auch in Blöcken und Funktionen; als fester Endpunkt zählt
+            dann nur eine Anweisung auf oberster Ebene.
+            Zu 2: (a) Ja, ohne Wirkung (eingearbeitet).
+            (b) Nein, in einer Bibliothek ist sie ein Fehler (dann können die
+            Dateien der Beispiele 24 und 25 nicht mehr beide als Hauptprogramm
+            dienen).
+            Zu 3: (a) `6`, Syntax und Grammatik (eingearbeitet).
+            (b) `3`, Dateifehler, wie bisher beim leeren Hauptprogramm.
+            (c) `7`, Typen und Semantik.
+            Zu 4: (a) Keine Meldung (eingearbeitet).
+            (b) Eine Warnung (bitte Wortlaut).
+Antwort:
+1) Ja. Wenn bei einer Verzweigung/Schleife außerhalb einer Funktion diese Anweisung erreicht wird, dann endet das Programm an dieser Stelle. Wenn in einer Funktion die Anweisung `Die Funktion endet hier.` erreicht wird, stoppt die Funktion. Wenn die Funktion im Normalfall nichts zurück gibt, beendet dieser Aufruf diese Funktion ohne Rückgabewert, wenn die Funktion im Regelfall eine Ganzzahl zurückgibt, dann gibt die Funktion an dieser Stelle `0` zurück, wenn diese Funktion im Regelfall eine Gleitkommazahl zurück gibt, dann gibt die Funktion bei diesem Aufruf `0,0` zurück, und wenn die Funktion in der Regel einen Text zurück gibt, gibt die Funktion an dieser Stelle `""` zurück. Es sollten grundsätzlich die gleichen Antworten gelten wie für `Das Programm endet hier.` außerhalb von Funktionen. Diese zwei Anweisungen sind nicht austauschbar verwendbar.
+2) Option (a), da auch eine Bibliothek dem Kompiler als Hauptprogramm übergeben werden kann, es sollte aber in Bibliotheken nicht überprüft werden, da diese Anweisung innherhalb von Bibliothken nicht als Abbruchanweisung für das Hauptprogramm gelten.
+3) Option (a)
+4) Option (a), die Anweisungen nach diesem Punkt sollten aber einfach komplett ignoriert werden, weder eine Überprüfung, noch eine Compelierung, noch eine Ausführung.
+5) Ja. Bitte lege 5 Varianten fest, und pflege diese in `Synonyme.md` ein. Ich werde mir diese dann anschauen.
+
+================================================================================
+ Ende der Follow-up-Fragen (Iteration 24) – 8 offen
+================================================================================

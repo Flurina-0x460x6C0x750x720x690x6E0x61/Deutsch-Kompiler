@@ -62,12 +62,8 @@
 // Stelle (REQ-FILE-08, NFR-03).
 #define HINWEIS_BIBLIOTHEK_LEER "[HINWEIS]: <Datei>:1:1: Die Bibliothek '<Bibliothekname>' ist leer."
 
-// Feste Stelle 1:1 statt Zeile und Spalte: Eine leere Datei hat keine andere
-// Stelle (REQ-FILE-08, NFR-03).
-#define FEHLER_HAUPTPROGRAMM_LEER "[FEHLER]: <Datei>:1:1: Das Hauptprogramm ist leer; es wird mindestens eine Anweisung erwartet."
-
 // =============================================================================
-// Module und Bibliotheken (REQ-MOD-02 bis REQ-MOD-10)
+// Bibliotheken (REQ-MOD-02 bis REQ-MOD-10)
 // =============================================================================
 
 #define FEHLER_BIBLIOTHEK_NICHT_UEBERGEBEN "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Bibliothek '<Bibliothekname>' wurde für die Kompilierung nicht übergeben, und kann dadurch nicht gefunden werden."
@@ -84,21 +80,21 @@
 #define FEHLER_NAMENSKONFLIKT_DATEINAME_VARIABLE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Namenskonflikt zwischen Dateiname '<Dateiname>' und qualifiziertem Namen '<Bibliothekname>.<Variablenname>'."
 
 // Ohne Datei, Zeile und Spalte vor dem Text: Der Fehler betrifft keine
-// einzelne Datei; die Namen der beiden Dateien stehen im Text (REQ-MOD-07,
-// NFR-03).
+// einzelne Datei; die Namen der beiden Dateien stehen im Text. Gilt nur,
+// wenn die doppelt übergebene Bibliothek nirgends eingebunden wird
+// (REQ-MOD-07, NFR-03).
 #define FEHLER_ZWEI_BIBLIOTHEKEN_GLEICHER_NAME "[FEHLER]: Es wurden dem Kompiler mit <Datei 1> und <Datei 2> zwei Bibliotheken mit dem gleichen Namen übergeben."
 
 // Ohne Zeile und Spalte: Der Fehler entsteht beim Aufruf des Kompilers und
-// nicht im Programmcode; als <Datei> steht der absolute Pfad der doppelt
-// übergebenen Datei (REQ-MOD-07, NFR-03).
-#define FEHLER_BIBLIOTHEK_DOPPELT_UEBERGEBEN "[FEHLER]: <Datei>: Die Bibliothek '<Bibliothekname>' konnte nicht aufgelöst werden, da sie dem Kompiler doppelt übergeben wurde."
-
-// Ohne Zeile und Spalte, aus demselben Grund wie bei der doppelt übergebenen
-// Bibliothek; ohne Namen, weil das Hauptprogramm keinen Bibliotheknamen hat
-// (REQ-MOD-07, NFR-03).
+// nicht im Programmcode; als <Datei> steht der absolute Pfad des doppelt
+// übergebenen Hauptprogramms. Ohne Namen in Anführungszeichen, weil das
+// Hauptprogramm nicht als Bibliothek gemeldet wird (REQ-MOD-07, NFR-03).
 #define FEHLER_HAUPTPROGRAMM_DOPPELT_UEBERGEBEN "[FEHLER]: <Datei>: Das Hauptprogramm konnte nicht aufgelöst werden, da es dem Kompiler doppelt übergeben wurde."
 
+// Gilt, wenn die doppelt übergebene Bibliothek irgendwo eingebunden wird;
+// die Stelle ist die der Einbindung (REQ-MOD-07).
 #define FEHLER_BIBLIOTHEK_ZWEI_PFADE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Bibliothek '<Bibliothekname>' konnte nicht aufgelöst werden, da die Bibliothek mit zwei unterschiedlichen Pfaden dem Kompiler übergeben wurde."
+
 #define FEHLER_AUFRUF_UEBER_ZYKLUS "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die <Funktion/Struktur/Variable> '<Name der Funktion/Struktur/Variable>' kann nicht über einen Zyklus aufgerufen werden."
 
 // =============================================================================
@@ -146,12 +142,15 @@
 // der üblichen Form.
 #define WARNUNG_STRING_IN_ZAHL "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: String wird implizit in eine Zahl konvertiert."
 
-#define WARNUNG_GLEITKOMMAZAHL_IN_GANZZAHLVARIABLE "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird versucht '<Gleitkommazahl>' in die Ganzzahlvariable '<Variablenname>' zu speichern. Es wird auf den Wert '<Ganzzahlwert nach der Rundung>' in die Variable gespeichert."
+// Gilt auch für Elemente von Listen und Arrays aus Ganzzahlen und für
+// Ganzzahlfelder von Strukturen; <Variablenname> ist dann der Name der Liste,
+// des Arrays bzw. der Strukturvariable (REQ-SYN-02).
+#define WARNUNG_GLEITKOMMAZAHL_IN_GANZZAHLVARIABLE "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, '<Gleitkommazahl>' in die Ganzzahlvariable '<Variablenname>' zu speichern. Es wird der Wert '<Ganzzahlwert nach der Rundung>' in die Variable gespeichert."
 
 // Ohne Datei, Zeile und Spalte und ohne Variablennamen: Diese Warnung stammt
 // nicht vom Kompiler, sondern vom erzeugten Programm zur Laufzeit (REQ-SYN-02,
 // REQ-SEM-06, NFR-03).
-#define WARNUNG_LAUFZEIT_GLEITKOMMAZAHL_ALS_GANZZAHL "[WARNUNG]: Es wird versucht '<Gleitkommazahl>' in als Ganzzahl abzu speichern. Es wird auf den Wert '<Ganzzahlwert nach der Rundung>' gespeichert."
+#define WARNUNG_LAUFZEIT_GLEITKOMMAZAHL_ALS_GANZZAHL "[WARNUNG]: Es wird versucht, '<Gleitkommazahl>' als Ganzzahl zu speichern. Es wird der Wert '<Ganzzahlwert nach der Rundung>' gespeichert."
 
 // =============================================================================
 // Funktionen und Parameter (REQ-SYN-07, REQ-SYN-08)
@@ -174,6 +173,7 @@
 #define FEHLER_WERT_NICHT_IN_LISTE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Wert '<Wert>' ist nicht in der Liste '<Listenname>' enthalten."
 #define FEHLER_WERT_NICHT_IM_ARRAY "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Wert '<Wert>' ist nicht im Array '<Arrayname>' enthalten."
 #define FEHLER_WERT_NICHT_IN_STRUKTUR "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Wert '<Wert>' ist nicht in der Struktur '<Strukturname>' enthalten."
+#define WARNUNG_ZAHL_BEI_SUCHE_IN_TEXT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Wert>' wird bei der Suche in einen Text umgewandelt."
 #define FEHLER_EINZELWERT_FUER_STRUKTUR "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Einzelwert kann nicht für Struktur '<Struktur>' verwendet werden; Felder werden erwartet."
 #define FEHLER_LISTENINDEX_AUSSERHALB "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Listenindex '<Index>' liegt außerhalb des gültigen Bereichs. Der Bereich geht von 1 bis <Länge der Liste>."
 #define FEHLER_ARRAYINDEX_AUSSERHALB "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Arrayindex '<Index>' liegt außerhalb des gültigen Bereichs. Der Bereich geht von 1 bis <Länge des Arrays>."
@@ -189,10 +189,21 @@
 
 #define FEHLER_TEXT_WENIGER_ALS_NULL_MAL "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, einen Text weniger als null mal auszugeben."
 #define WARNUNG_MIT_TEXTEN_MULTIPLIZIERT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird mit Texten multipliziert."
+#define WARNUNG_TEXT_GLEITKOMMAZAHL_MAL_WIEDERHOLT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Der Text '<Text>' in der Variable '<Variablenname>' wird versucht '<Gleitkommazahl>' mal zu wiederholen. Der Text wird '<Wert nach der Rundung>' mal wiederholt."
+
+// Ohne Datei, Zeile und Spalte und ohne Variablennamen: Diese Warnung stammt
+// nicht vom Kompiler, sondern vom erzeugten Programm zur Laufzeit (REQ-SYN-14,
+// REQ-SEM-06, NFR-03).
+#define WARNUNG_LAUFZEIT_TEXT_GLEITKOMMAZAHL_MAL_WIEDERHOLT "[WARNUNG]: Der Text '<Text>' wird versucht '<Gleitkommazahl>' mal zu wiederholen. Der Text wird '<Wert nach der Rundung>' mal wiederholt."
+
 #define FEHLER_DIVISION_DURCH_NULL "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Du hast versucht, durch 0 zu teilen."
 #define FEHLER_RUECKGABE_OHNE_ERGEBNIS "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, ein Ergebnis zurückzugeben, obwohl in der Funktion kein Ergebnis berechnet wurde."
 #define FEHLER_ERGEBNIS_OHNE_RECHNUNG "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, auf das Ergebnis einer Rechnung zuzugreifen, wo noch keine Rechnung ausgeführt wurde."
 #define WARNUNG_ZAHL_BEI_DIESE_TEXTE_IN_TEXT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl <Wert> wird bei „diese … Texte“ in einen Text umgewandelt."
+// Nur ein Fehler des Kompilers: Der Typ jedes Werts steht beim Kompilieren
+// fest, einen Laufzeitfehler dafür gibt es nicht (REQ-SYN-14).
+#define FEHLER_MULTIPLIZIERT_DIESE_TEXTE_ZAHL "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Bei „multipliziert diese … Texte“ muss jeder Wert ein Text sein. Der Wert '<Wert>' ist jedoch eine Zahl."
+
 #define FEHLER_GANZE_LISTE_ERHOEHT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es sollte eine ganze Liste erhöht werden. Es kann jedoch nicht die ganze Liste erhöht werden. Gib bitte die Position an, die erhöht werden sollte."
 #define FEHLER_GANZE_LISTE_VERMINDERT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es sollte eine ganze Liste vermindert werden. Es kann jedoch nicht die ganze Liste vermindert werden. Gib bitte die Position an, die vermindert werden sollte."
 #define FEHLER_GANZES_ARRAY_ERHOEHT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es sollte ein ganzes Array erhöht werden. Es kann jedoch nicht das ganze Array erhöht werden. Gib bitte das Feld an, das erhöht werden sollte."
@@ -213,6 +224,16 @@
 #define FEHLER_ZUFALL_KEINE_GANZZAHL_IM_BEREICH "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, eine zufällige Ganzzahl zwischen '<Untergrenze>' und '<Obergrenze>' zu wählen, jedoch liegt keine Ganzzahl in diesem Bereich. Die Obergrenze muss um mindestens 2 größer sein als die Untergrenze."
 #define FEHLER_ZUFALL_BEREICH_ZU_SCHMAL "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, eine zufällige Gleitkommazahl zwischen '<Untergrenze>' und '<Obergrenze>' zu wählen, jedoch ist der Bereich zu schmal. Die Obergrenze muss um mindestens 0,2 größer sein als die Untergrenze."
 #define FEHLER_LEERE_LISTE_WERT_AUSWAEHLEN "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, aus der leeren Liste '<Listenname>' einen Wert auszuwählen."
+
+// =============================================================================
+// Programmende (REQ-SEM-07)
+// =============================================================================
+
+// Ohne Zeile und Spalte: Die Anweisung „Das Programm endet hier.“ fehlt, es
+// gibt also keine Stelle im Quelltext; vor dem Text steht nur der Dateiname
+// des Hauptprogramms. Gilt auch für ein leeres Hauptprogramm (REQ-FILE-08,
+// NFR-03).
+#define FEHLER_KEIN_FESTER_ENDPUNKT "[FEHLER]: <Dateiname des Hauptprogramms>: Das Programm besitzt keinen festen Endpunkt."
 
 // =============================================================================
 // Master-Tabellen der Zufallszahlen (REQ-SEM-03)
@@ -286,7 +307,9 @@
 #define HINWEIS_EINGABEDATEI_NAME_NICHT_ERMITTELBAR "[HINWEIS]: Die Datei '<Dateiname>' kann nicht ermittelt werden."
 
 // Gilt auch für eine Eingabe nur aus Leerzeichen und Tabulatoren; <Wert> ist
-// dann 0 bzw. 0,0 (REQ-SYN-18).
+// dann 0 bzw. 0,0. Gilt auch bei einer Zahlenabfrage in eine Textvariable;
+// <Wert> ist dann die UTF-8-Byte-Summe der Eingabe bzw. 0, und die Variable
+// behält die Eingabe als Text (REQ-SYN-18).
 #define HINWEIS_EINGABE_KEINE_ZAHL "[HINWEIS]: Die Eingabe \"<Eingabe>\" ist keine Zahl und wird in die Zahl <Wert> umgewandelt."
 
 #endif // FEHLERMELDUNGEN_HPP
