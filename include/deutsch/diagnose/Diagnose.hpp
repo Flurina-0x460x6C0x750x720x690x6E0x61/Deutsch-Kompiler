@@ -23,45 +23,50 @@
 // Geplante Typen und Schnittstellen
 // =============================================================================
 //
-// Aufzählung Schwere
-//   - Fehler   – Kompilierung schlägt fehl (Exit-Code ≠ 0), Pipeline bricht
-//                nach der aktuellen Phase ab.
-//   - Warnung  – Ausgabe mit Präfix „[WARNUNG]:“ (NFR-03), Kompilierung
-//                wird fortgesetzt.
-//   - Hinweis  – Zusatzinformation zu einer vorangehenden Fehler-/
-//                Warnungsmeldung (z. B. „Erste Definition steht hier“,
-//                „Meintest du ‚hineingeschrieben‘?“, F-074).
+// Aufzählung Schwere (NFR-03)
+//   - Fehler   – Präfix „[FEHLER]:“, stderr. Es wird kein Programm erzeugt;
+//                der Exit-Code richtet sich nach der Fehlerfamilie (NFR-04).
+//   - Warnung  – Präfix „[WARNUNG]:“, stderr. Die Kompilierung wird
+//                fortgesetzt.
+//   - Hinweis  – Präfix „[HINWEIS]:“, stdout. Eigenständige Meldung mit
+//                derselben Schwere wie eine Warnung (z. B.
+//                HINWEIS_BIBLIOTHEK_LEER), kein Zusatz zu einer anderen
+//                Meldung.
 //
-// Typ Meldungscode
-//   - Kennung aus dem Meldungskatalog (z. B. „E-LEX-001“, „W-TYP-001“).
-//     Ermöglicht Tests ohne Abhängigkeit vom Wortlaut und das spätere
-//     gezielte Abschalten von Warnungen (F-072).
+// Aufzählung Meldung
+//   - Ein Eintrag je Meldung des Kompilers, benannt wie ihr Makro in
+//     Fehlermeldungen.hpp. Ermöglicht Tests ohne Abhängigkeit vom Wortlaut.
+//     diagnose/Meldungskatalog.cpp ordnet jedem Eintrag Textvorlage, Schwere
+//     und internen Fehlercode zu.
 //
 // Struktur Diagnose
 //   - schwere          – siehe oben.
-//   - code             – Meldungscode.
-//   - bereich          – optionaler Quellbereich (fehlt z. B. bei
-//                        Kommandozeilenfehlern oder bei den Datei-Meldungen
-//                        der Vorprüfung, die nur eine DateiId haben).
-//   - datei            – optionale DateiId, falls kein Bereich vorliegt,
-//                        aber trotzdem eine Datei betroffen ist.
-//   - text             – fertig formatierter deutscher Meldungstext (die
-//                        Platzhalter des Katalogs sind bereits ersetzt).
-//   - hinweise         – Liste von untergeordneten Hinweisen (jeweils Text
-//                        und optional Bereich).
+//   - meldung          – Eintrag der Aufzählung Meldung.
+//   - fehlercode       – interner Fehlercode (Fehlercodes.hpp, NFR-04); bei
+//                        Fehlern bestimmt seine Familie den Exit-Code.
+//   - bereich          – optionaler Quellbereich (fehlt bei Meldungen ohne
+//                        Stelle im Quelltext, NFR-03).
+//   - datei            – optionale Datei, falls kein Bereich vorliegt, aber
+//                        trotzdem eine Datei betroffen ist. Fehlende oder
+//                        abgewiesene Dateien haben keine DateiId; dann steht
+//                        hier der Pfad, wie er übergeben wurde.
+//   - text             – fertiger Meldungstext (die Platzhalter der Vorlage
+//                        sind bereits ersetzt).
 //
 // Fabrikfunktionen (geplant)
-//   - erzeuge(Code, Bereich, Argumente...) – sucht die Vorlage im
-//     Meldungskatalog, setzt die Argumente in die Platzhalter ein und
-//     übernimmt die im Katalog hinterlegte Schwere. Komponenten sollen
-//     Diagnosen nur auf diesem Weg erzeugen, damit Texte nicht verstreut im
-//     Quelltext stehen (F-073).
+//   - erzeuge(Meldung, Bereich, Argumente...) – sucht die Vorlage, setzt die
+//     Argumente in die Platzhalter ein und übernimmt Schwere und Fehlercode
+//     aus dem Meldungskatalog. Komponenten sollen Diagnosen nur auf diesem
+//     Weg erzeugen, damit Texte nicht verstreut im Quelltext stehen
+//     (NFR-03).
 
 // =============================================================================
 // Zusammenspiel mit anderen Komponenten
 // =============================================================================
 //
-// - diagnose/Meldungskatalog liefert Vorlagen und Standard-Schwere.
+// - diagnose/Fehlermeldungen.hpp enthält alle Texte, Fehlercodes.hpp die
+//   Fehlercodes und Exit-Codes.
+// - diagnose/Meldungskatalog.cpp verbindet Meldung, Text, Schwere und Code.
 // - diagnose/DiagnoseSammler sammelt, zählt, sortiert und gibt aus.
 // - quelle/Quellposition liefert Bereich und DateiId.
 
@@ -69,19 +74,23 @@
 // Randfälle und Fehlerbedingungen
 // =============================================================================
 //
-// - Warnungen, die laut Spezifikation eine Zeilennummer im Text enthalten
-//   (REQ-SYN-02: „Zeile <N>: ...“), erhalten zusätzlich einen Bereich; die
-//   doppelte Angabe muss beim Formatieren vermieden werden (siehe
-//   DiagnoseSammler.cpp, abhängig von F-010).
-// - Laufzeitfehler des erzeugten Programms sind KEINE Diagnosen; sie werden
-//   von der Laufzeitbibliothek ausgegeben (F-070).
+// - Verweist ein Text auf eine zweite Stelle (z. B. „in der Zeile <Zeile der
+//   Funktion>“, REQ-SYN-07), steht sie als Argument im Text; die Stelle der
+//   Meldung selbst steht nur davor (NFR-03).
+// - Laufzeitfehler, Laufzeitwarnungen und Eingabehinweise des erzeugten
+//   Programms sind KEINE Diagnosen; sie werden von der Laufzeitbibliothek
+//   ausgegeben (REQ-SEM-06, REQ-SYN-18).
 
 // =============================================================================
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // =============================================================================
 //
-// - F-010: Präfixe für Fehler/Hinweise, Format mit Datei/Zeile/Spalte.
-// - F-072: Abschaltbarkeit von Warnungen (Codes vorgesehen).
-// - F-073: Sprache der Meldungen.
+// - F-010: Präfixe, Format und Ausgabekanäle (NFR-03), Exit-Codes (NFR-04).
+// - F-070: Laufzeitfehler gehören nicht zu den Diagnosen (REQ-SEM-06).
+// - F-072: Alle Meldungen stehen in Fehlermeldungen.hpp und werden in
+//   Fehlermeldungen.md dokumentiert; Optionen zum Abschalten von Warnungen
+//   gibt es nicht (NFR-03, REQ-CLI-02).
+// - F-073: Deutsch; international übliche Fachbegriffe bleiben (NFR-03).
+// - F-074: Alle Meldungen werden gesammelt (NFR-03).
 
 #endif // DIAGNOSE_HPP

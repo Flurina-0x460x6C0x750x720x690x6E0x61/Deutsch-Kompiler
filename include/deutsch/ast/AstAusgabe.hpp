@@ -13,8 +13,8 @@
  *  (optional annotierten) AST. Zweck:
  *    - Golden-Tests für Parser und Semantik (Vergleich mit erwarteten
  *      Textdateien in tests/),
- *    - Entwickler-Option `--ast` des Treibers (vorgeschlagen in F-001 (c)),
- *    - Fehlersuche.
+ *    - Fehlersuche während der Entwicklung (kein Schalter der
+ *      Kommandozeile, REQ-CLI-02).
  *
  *  Rolle in der Pipeline: Diagnosewerkzeug, nicht Teil der Übersetzung.
  *
@@ -32,7 +32,7 @@
  *      * mitOriginaltext   – ursprüngliche Phrase/Synonym anzeigen
  *  - Funktion „astAlsText“: Bequemlichkeitsvariante, liefert std::string.
  *
- *  Format (Vorschlag, eingerückter Baum, zwei Leerzeichen pro Ebene):
+ *  Format (geplant, eingerückter Baum, zwei Leerzeichen pro Ebene):
  *      Programm „Hauptprogramm“
  *        Zuweisung [1:1] Ziel=Flurina Verb=ist
  *          ZahlLiteral 20 : int
@@ -53,15 +53,17 @@
  * ----------------------------------------------------------------------------
  *  - Zeichenketten werden mit sichtbaren Escapes ausgegeben (Zeilenumbruch
  *    als ⏎ bzw. \n), damit Golden-Dateien zeilenstabil bleiben.
- *  - Unaufgelöste Knoten (UnquotiertesWort, PronomenRef) werden
- *    gekennzeichnet, damit Tests vor und nach der Semantik sinnvoll sind.
+ *  - Unaufgelöste Knoten (PronomenRef, WerteRef, ImplizitesErgebnis und
+ *    PluralSubjekte ohne Variablen) werden gekennzeichnet, damit Tests vor
+ *    und nach der Semantik sinnvoll sind.
  *  - Ausgabe muss unabhängig von Zeigeradressen sein (keine Adressen,
  *    nur Ids).
  *
  * ----------------------------------------------------------------------------
- *  Abhängigkeiten von offenen Fragen
+ *  Geklärte Fragen
  * ----------------------------------------------------------------------------
- *  F-001: Ob `--ast` eine offizielle CLI-Option wird.
+ *  F-001: Die Kommandozeile kennt nur die Optionen aus REQ-CLI-02; `--ast`
+ *         gehört nicht dazu.
  */
 
 #endif // ASTAUSGABE_HPP

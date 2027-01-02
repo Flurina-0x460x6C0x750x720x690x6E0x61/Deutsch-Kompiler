@@ -9,44 +9,38 @@
 // Algorithmen / Ablauf
 // ---------------------------------------------------------------------------
 //
-// ASCII-sichere Umschreibung eines Bezeichners:
-//   - [A-Za-z0-9] bleiben unverändert.
-//   - Umlaute und ß werden NICHT als „ae/oe/ue/ss“ umgeschrieben, weil das
-//     Kollisionen erzeugt (Bezeichner „Mueller“ und „Müller“ wären gleich).
-//     Stattdessen: Unterstrich als Fluchtzeichen + Codepoint in Hex +
-//     Unterstrich (z. B. ä → „_e4_“). Ein echter Unterstrich im Bezeichner
-//     (F-013: laut EBNF erlaubt) wird verdoppelt („__“), damit die
-//     Umschreibung umkehrbar und kollisionsfrei bleibt.
-//   - Für Lesbarkeit in Fehlermeldungen des eigenen Linkers kann ein
-//     Rückübersetzer (Demangler) für Diagnosen bereitgestellt werden.
+//   1. Schlüssel bilden: Art, Bibliothek, Name und bei Funktionen die Anzahl
+//      der Parameter. Die Teile werden getrennt verglichen, nicht als
+//      zusammengesetzter Text; „Ab“ + „C“ und „A“ + „BC“ sind daher
+//      verschieden.
+//   2. Ist der Schlüssel bekannt, den vorhandenen Symbolnamen liefern, sonst
+//      die nächste laufende Nummer der Art vergeben.
+//   3. Die Nummern folgen der Reihenfolge, in der der ZwischencodeGenerator
+//      die Definitionen durchläuft. Bei gleicher Eingabe entstehen so
+//      gleiche Namen.
 //
-// Längenpräfixe:
-//   - Jeder Namensteil (Modul, Name) wird mit seiner Länge in Bytes nach
-//     der Umschreibung präfixiert. Damit sind Modul „Ab“ + Name „C“ und
-//     Modul „A“ + Name „BC“ unterscheidbar.
-//
-// Typkürzel für Überladungen:
-//   - Rekursiv über die Typstruktur: Liste von double → „ld“.
-//   - Strukturtypen: „S“ + Längenpräfix + Name.
-//   - Funktionen ohne Parameter erhalten das Kürzel „v“.
+//   Bezeichner dürfen Umlaute, ß, ẞ, Ziffern und Unterstriche enthalten
+//   (REQ-LEX-01). Da nur die Nummer im Symbolnamen steht, ist keine
+//   Umschreibung in ASCII nötig, und „Mueller“ und „Müller“ können nicht
+//   zusammenfallen.
 //
 // ---------------------------------------------------------------------------
 // Randfälle und Fehlerbedingungen
 // ---------------------------------------------------------------------------
 //
-//   - Kollision mit Symbolen der C-Bibliothek („main“, „printf“, „exit“):
-//     ausgeschlossen, da alle erzeugten Namen mit „deu“ + Kennbuchstabe
-//     beginnen. Einzige Ausnahme ist „main“, das der Generator direkt
-//     erzeugt.
-//   - Windows/COFF: Symbolnamen sind auf keine praxisrelevante Länge
-//     begrenzt; keine Sonderbehandlung nötig (Windows erst in einer
-//     späteren Version, NFR-01).
-//   - Gleichnamige Funktionen in verschiedenen Modulen: durch Modulpräfix
-//     unterscheidbar; ob der Aufruf eindeutig ist, entscheidet die
-//     Semantik (F-005).
+//   - Gleichnamige Funktionen in verschiedenen Bibliotheken: verschiedene
+//     Schlüssel. Ob ein Aufruf zulässig ist, hat die Semantik bereits
+//     geprüft (REQ-MOD-05 bis REQ-MOD-07).
+//   - Funktion mit gleichem Namen und anderer Anzahl von Parametern: eigener
+//     Symbolname (REQ-SYN-01).
+//   - Lokale Variablen und Parameter erhalten keine Symbolnamen.
+//   - Texte im Programm (Ausgaben, Dateinamen) sind keine Namen und bleiben
+//     unverändert, auch wenn sie wie ein Funktionsname lauten.
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-005, F-013, F-050.
+//   - F-005: keine Namen im Klartext (REQ-MOD-05).
+//   - F-013: Zeichen in Bezeichnern (REQ-LEX-01).
+//   - F-050: Arität statt Parametertypen (REQ-SYN-01).

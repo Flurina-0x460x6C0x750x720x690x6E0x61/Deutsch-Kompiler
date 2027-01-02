@@ -17,7 +17,10 @@
 //     der Funktion. Slots werden einmal je Funktion angelegt (nicht je
 //     Schleifendurchlauf); der X86Codegenerator legt sie im Stapelrahmen
 //     der Funktion ab.
-//   - Zwischenergebnisse stehen in virtuellen Registern. Jedes virtuelle
+//   - Zahlen der Sprache (32 Byte) stehen immer in einem Slot, auch
+//     Zwischenergebnisse; Laufzeitaufrufe erhalten die Adresse des Slots.
+//   - Übrige Zwischenergebnisse (Zeiger, Maschinenzahlen) stehen in
+//     virtuellen Registern. Jedes virtuelle
 //     Register wird genau einmal beschrieben; Variablen, die mehrfach
 //     beschrieben werden, laufen über Laden/Speichern ihres Slots. Eine
 //     SSA-Form mit Phi-Befehlen wird dadurch nicht benötigt.
@@ -26,10 +29,12 @@
 //   - Jeder Block muss mit genau einem Abschlussbefehl enden. Der Erbauer
 //     merkt sich, ob der aktuelle Block bereits abgeschlossen ist; beginnt
 //     ein neuer Block ohne Abschlussbefehl im alten, wird automatisch ein
-//     unbedingter Sprung eingefügt. Nach einer Rückgabe erzeugter Code
-//     (z. B. Anweisungen nach „gibt ... zurück“, F-050) landet in einem
+//     unbedingter Sprung eingefügt. Nach einem Abschlussbefehl erzeugter
+//     Code (z. B. Anweisungen nach „gibt ... zurück“) landet in einem
 //     neuen, unerreichbaren Block, damit der Zwischencode gültig bleibt
-//     („pruefeModul“ prüft das vor der Erzeugung des Maschinencodes).
+//     („pruefeModul“ prüft das vor der Erzeugung des Maschinencodes). Text
+//     hinter „Das Programm endet hier.“ und „Die Funktion endet hier.“
+//     kommt hier nicht an, er wird nicht kompiliert (REQ-SEM-07).
 //
 // String-Konstanten:
 //   - Inhalt wird als UTF-8-Bytefolge in eine konstante globale Bytefolge
@@ -38,12 +43,10 @@
 //     damit Strings mit eingebetteten Nullbytes nicht abgeschnitten werden.
 //   - Deduplizierung über eine Tabelle Inhalt → globaler Name.
 //
-// Gleitkommakonstanten:
-//   - Werden mit ihrem exakten Bitmuster gespeichert (kein Umweg über
-//     Text), damit keine Rundung entsteht.
-//     Hinweis: Der Zahlenbereich der Sprache (REQ-SYN-01) geht über
-//     double hinaus; die passende Darstellung wird mit der Typabbildung im
-//     ZwischencodeGenerator festgelegt.
+// Zahlkonstanten:
+//   - 32 Byte, mit exaktem Bitmuster gespeichert (256-Bit-Ganzzahl bzw.
+//     binary256, REQ-SYN-01). Der Kompiler rechnet auch intern nie über
+//     den 64-Bit-double von C++, damit keine Rundung entsteht.
 //
 // Textausgabe:
 //   - Eine Zeile je Befehl, Blocknamen als Marken, Strings mit Hex-Escapes
@@ -62,8 +65,8 @@
 //     „pruefeModul“.
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-020 (Inhalte von Strings, Escape-Sequenzen der Quellsprache sind
-//   bereits vom Lexer aufgelöst).
+//   - F-020: Escape-Sequenzen und Platzhalter in Strings sind bereits vom
+//     Parser ausgewertet (REQ-LEX-03).

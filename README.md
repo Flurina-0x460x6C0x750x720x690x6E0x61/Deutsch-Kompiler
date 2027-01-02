@@ -8,7 +8,7 @@ Dokumentationskommentare, die die geplante Implementierung beschreiben; es ist n
 keine Funktionalität vorhanden.
 
 - Architektur: [`docs/Architektur.md`](docs/Architektur.md)
-- Offene Fragen zur Spezifikation: [`Fragen.txt`](Fragen.txt)
+- Geklärte Fragen zur Spezifikation: [`Fragen.txt`](Fragen.txt)
 
 ## Voraussetzungen
 

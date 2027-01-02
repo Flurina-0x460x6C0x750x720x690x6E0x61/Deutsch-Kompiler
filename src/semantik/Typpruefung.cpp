@@ -12,163 +12,232 @@
  * ============================================================================
  *  1. Grundverfahren
  * ============================================================================
- *  - Vorwärts-Inferenz in Quelltextreihenfolge (kein Hindley-Milner nötig:
- *    jede Variable erhält ihren Typ bei der ersten Zuweisung, die textuell
- *    vor jeder Verwendung liegt, F-047).
+ *  - Inferenz in Quelltextreihenfolge; wo die erste Zuweisung erst später
+ *    steht („Emma ist eine Zahl.“, leere Liste, Array ohne Elementangabe,
+ *    Parameter, Eingabe), wird der Typ vorab durch eine Suche nach vorne
+ *    bestimmt und ab der Deklaration verwendet (Backtracking, REQ-SYN-01).
  *  - Ausdrücke werden bottom-up typisiert (Besucher liefert Typ des
  *    Kindes, Elternregel kombiniert).
  *  - Ausdruck vom Typ FEHLER → keine weitere Meldung (Folgefehler).
  *  - Konvertierungen werden als Konvertierungsknoten um den Ausdruck
  *    gelegt; Warnungen tragen die Position des konvertierten Ausdrucks.
- *    Format der Bytesummen-Warnung exakt nach REQ-SYN-02:
- *    „[WARNUNG]: <Datei>:<Zeile>:<Spalte>: String wird implizit in eine
- *    Zahl konvertiert (UTF-8-Byte-Summe).“ – die Formatierung übernimmt
- *    diagnose (NFR-03, FF-120).
+ *  - Ist der Typ weder deterministisch ermittelbar noch durch eine Regel
+ *    festgelegt, ist er str (REQ-SYN-01).
+ *
+ *  Werte in Regeln und Meldungen
+ *  - Ob ein String ein Zahl-String ist, entscheidet über Typ und Warnung.
+ *    Der Inhalt kommt aus der Konstantenfaltung.
+ *  - String → Zahl, Inhalt bekannt: WARNUNG_STRING_IN_ZAHL (Zahl-String,
+ *    nur Leerraum) bzw. WARNUNG_STRING_IN_ZAHL_BYTE_SUMME. Inhalt nicht
+ *    bekannt: keine Warnung des Kompilers; der Knoten wird für die Warnung
+ *    zur Laufzeit gekennzeichnet (WARNUNG_LAUFZEIT_…, REQ-SYN-02).
+ *  - Double → Int: WARNUNG_GLEITKOMMAZAHL_IN_GANZZAHLVARIABLE, wenn der Wert
+ *    bekannt ist, sonst
+ *    WARNUNG_LAUFZEIT_GLEITKOMMAZAHL_ALS_GANZZAHL. Bei Elementen und Feldern
+ *    steht statt des Variablennamens die Beschreibung aus REQ-SYN-02
+ *    („Position 2 der Liste Flurina“).
+ *  - Nennt eine Warnung <Wert> und steht er nicht fest (Eingabe), steht
+ *    dort der Standardwert des Typs (REQ-SYN-01, REQ-SYN-10).
  *
  * ============================================================================
  *  2. Regeln im Detail
  * ============================================================================
- *  Zuweisung
- *   - Erstzuweisung: Symboltyp := Werttyp. Literal 5 → int, 5,0 → double
- *     (F-041), String → str, unquotiertes Wort je nach F-036.
- *   - „hat 100 km Reichweite“: Wertnomen dekorativ, Typ der Zahl (F-046).
- *   - Folgezuweisung: Konvertierung(Werttyp → Symboltyp). Bsp. 34:
- *     Flurina (int) ← 'Apfel' → Bytesumme + Warnung (F-042: Bytes, nicht
- *     Codepoints).
- *   - Struktur-Ziel: Struktur-Fallback: erstes Feld, dessen Typ identisch
- *     ist; sonst erstes Feld mit zulässiger Konvertierung; Warnung
- *     „Wert wird dem Feld <F> zugewiesen“; kein Feld → Fehler (F-054).
- *   - Umbenennung (F-055, Vorschlag): Ziel muss str (oder Struktur mit
- *     Namensfeld) sein.
- *   - „ist“ wandelt Strings in Zahlen um – außer bei Feldern von
- *     Strukturen und Arrays: dort entscheidet der Feldtyp (FF-096).
- *     „sein Wohnort ist "Salzburg"“ bleibt str; „Anna ist der Wert, der im
- *     … vom Spielbrett steht“ gibt Anna bei der Erstzuweisung den
- *     Elementtyp (FF-116); hat Anna schon einen Typ, wird der Wert mit
- *     Warnung umgewandelt – Typen wechseln nie (FF-126).
- *   - „heißt“ und Synonyme weisen immer einen Text zu; eine Zahl wird mit
- *     Warnung „Die Zahl <Wert> wird bei „heißt“ in einen Text
- *     umgewandelt.“ umgewandelt; ein Wert in Anführungszeichen ist schon
- *     ein String, ohne Warnung (FF-125, FF-131, FF-134). <Wert> bei erst
- *     zur Laufzeit bekanntem Wert: 0 bzw. 0,0 (FF-136; Eingabe bereits
- *     gespeichert: ebenfalls 0 bzw. 0,0, FF-138). Bei „Paul heißt
- *     Emma + 2.“ steht das Ergebnis („222“) in der Warnung (FF-138).
- *   - „Paul heißt Emma + 2.“ hängt als Text an („"222"“), auch mit
- *     „plus“ und „und“ (FF-142); folgt auf „und“ eine vollständige
- *     Anweisung, sind es zwei Anweisungen (FF-144, Parser); eine
- *     Warnung für den ganzen Satz (FF-135 – FF-137). „Paul heißt
- *     <Emma + 2>.“ rechnet zuerst („"24"“).
- *     „Paul heißt Emma.“ → Wert von Emma als String (Bsp. 2).
- *   - „diese <n> Zahlen“: n muss der Parameteranzahl entsprechen, sonst
- *     Fehler; Text-Parameter mit Warnung umwandeln (FF-132).
- *   - Wertnomen passt nicht zum Variablentyp (Zahl mit „Namen“
- *     ausgegeben): Konvertierung nur für diese Verwendung, mit Warnung
- *     (FF-096).
- *   - Plural-Subjekt (FF-099): Ergebnis erhalten alle Subjekte; jedes wird
- *     einzeln nach diesen Regeln geprüft.
+ *  Zuweisung (REQ-SYN-01)
+ *   - „hat den Wert“ und Synonyme: Typ des Werts bei der Erstzuweisung.
+ *   - „ist“ und Synonyme: weist eine Zahl zu. Ein String wird mit Warnung
+ *     umgewandelt; er legt den Typ wie seine Zahl fest („1,25“ → double,
+ *     „22“ → int), jeder andere Text ergibt int. Gilt ebenso für Felder von
+ *     Strukturen und Arrays, für Listenelemente und für „ist das Negative
+ *     von“.
+ *   - „ist der Wert, der … steht“: Typ des gelesenen Werts, ohne
+ *     Umwandlung.
+ *   - „heißt“ und Synonyme: immer Text. Eine Zahl wird mit
+ *     WARNUNG_ZAHL_BEI_HEISST_IN_TEXT umgewandelt; ein Wert in
+ *     Anführungszeichen ist schon ein String, ohne Warnung.
+ *   - „Paul heißt Emma + 2.“ (Verkettung) hängt als Text an; eine einzige
+ *     Warnung für den ganzen Satz mit dem Ergebnis als <Wert>. „Paul heißt
+ *     <Emma + 2>.“ rechnet zuerst. „und“ hängt nicht an.
+ *   - Rechnung ohne Klammern bei „ist“/„hat den Wert“: erst zuweisen, dann
+ *     rechnen; der Typ stammt aus der Zuweisung („Emma / 2“ → int,
+ *     gerundet). Mit Klammern erst rechnen; der Typ stammt aus dem
+ *     Ergebnis (double).
+ *   - Folgezuweisung: Umwandlung in den festen Typ (Bsp. 34: Flurina (int)
+ *     ← "Apfel" → Byte-Summe 488 mit Warnung). Deklaration mit einem
+ *     anderen Typ → FEHLER_TYPWECHSEL_BESTEHENDER_VARIABLE.
+ *   - „Zahl“ ohne nähere Angabe: int bei Ganzzahl oder Text, der kein
+ *     Zahl-String ist; double bei Gleitkommazahl; Zahl-String wie seine
+ *     Zahl; nicht bestimmbar → double.
+ *   - Wert mit km, m, g, kilo, Kilo oder Währung → double; Jahr/Jahre ohne
+ *     Einfluss (REQ-SYN-02, REQ-SYN-17).
+ *   - Umbenennung („hat sie in … umbenannt“): wie „heißt“ (REQ-SYN-11).
+ *   - Zahl-Literal außerhalb des Wertebereichs: geprüft nach dem Typ der
+ *     Variable, falls sie schon einen hat, sonst nach dem der Zahl
+ *     (FEHLER_GANZZAHL_AUSSERHALB_WERTEBEREICH,
+ *     FEHLER_GLEITKOMMAZAHL_AUSSERHALB_WERTEBEREICH).
+ *   - Plural-Subjekt: Das Ergebnis erhalten alle Subjekte; jedes wird
+ *     einzeln nach diesen Regeln geprüft. Einer Liste wird der Wert
+ *     angehängt (REQ-LEX-09).
  *
- *  Strukturen (F-040, F-053)
- *   - Feldtyp UNBEKANNT wird bei der ersten Initialisierung festgelegt
- *     (programmweit, Quelltextreihenfolge). Spätere abweichende Typen →
- *     Konvertierung mit Warnung.
- *   - Nicht initialisierte Felder: Standardwert-Vermerk + Warnung;
- *     bleibt ein Feldtyp programmweit UNBEKANNT → Fehler „Typ von Feld
- *     <F> nicht ableitbar“ (oder Standard str, F-040).
- *   - Wert mit Einheit „5000€“: Typ der Zahl; Einheit wird ignoriert
- *     (F-045).
+ *  Wertnomen (REQ-SYN-10)
+ *   - Heißt ein Feld der Strukturvariable so → dieses Feld.
+ *   - Passt es nicht zum Typ: Umwandlung nur für diese Verwendung, mit
+ *     WARNUNG_ZAHL_FUER_WERTNOMEN_IN_TEXT bzw.
+ *     WARNUNG_TEXT_FUER_WERTNOMEN_IN_ZAHL (dann keine weitere Warnung aus
+ *     REQ-SYN-02). Genannt wird die Grundform („Name“, nicht „Namen“).
  *
- *  Berechnungen (F-043, F-044)
- *   - Texte (FF-137): Addition verkettet (Zahl → Text mit Warnung);
- *     Subtraktion/Division mit Texten über Bytesummen ohne
- *     Umwandlungswarnung, Ergebnis Text; Multiplikation wiederholt den
- *     Text (auch „3 mal "Anna"“; 0 oder "" → "", Gleitkommazahl zur
- *     geraden Zahl gerundet, negativ → Fehler „Es wird versucht einen
- *     Text weniger als null mal auszugeben.“; erst zur Laufzeit negativ →
- *     Laufzeitfehler, Exit-Code 8, FF-141; maßgeblich ist der Wert bei
- *     der Multiplikation, FF-143); bei −, ·, ÷ Warnung „Es wird mit
- *     Texten subtrahiert.“ usw. (FF-139). Bei „ist“ oder wenn das Subjekt schon eine Zahl ist:
- *     str → Bytesumme + Warnung, dann rechnen.
- *     Liste/Struktur → Fehler.
- *   - Ergebnistyp: Typ.hpp „ergebnistypRechnung“; Subjekt erhält ihn bei
- *     Erstzuweisung, sonst Konvertierung.
+ *  Strukturen (REQ-SYN-01, REQ-SYN-11)
+ *   - Feldtyp aus der ersten Zuweisung innerhalb der Datei, in der die
+ *     Struktur definiert ist (Quelltextreihenfolge); dort keine → str.
+ *     Andere Typen werden danach umgewandelt.
+ *   - Unbekanntes oder doppelt initialisiertes Feld → Fehler. Nicht
+ *     initialisiertes Feld → Standardwert mit Warnung; ein Feld „Name“ oder
+ *     „Namen“ erhält stattdessen den Namen der Variable (Bsp. 30). Texte
+ *     dieser Meldungen sind noch nicht festgelegt.
+ *   - Einzelwert an die ganze Struktur, auch bei „heißt“ und „umbenannt“ →
+ *     FEHLER_EINZELWERT_FUER_STRUKTUR.
  *
- *  Vergleiche (F-032)
- *   - int/double gemischt → double; str/str → lexikographisch nach Bytes
- *     (Vorschlag); andere → Fehler.
- *   - Synonyme (älter/schwerer ...) ohne Einfluss.
+ *  Berechnungen (REQ-SYN-14)
+ *   - Ergebnistyp: Typ.hpp „ergebnistypRechnung“; das Subjekt erhält ihn
+ *     bei Erstzuweisung, sonst wird in seinen Typ umgewandelt. Der Typ des
+ *     Subjekts ändert nicht, wie gerechnet wird (Ausnahme Leerraum, unten).
+ *   - Addition: lauter Texte → aneinandergehängt. Ist ein Operand eine
+ *     Zahl, wird jeder Text mit Warnung zur Zahl.
+ *   - Subtraktion/Division: jeder Text wird mit Warnung zur Zahl.
+ *   - Multiplikation: Zahl-String zählt als Zahl. Jeder andere Text wird
+ *     wiederholt (WARNUNG_MIT_TEXTEN_MULTIPLIZIERT); bei zwei solchen
+ *     Texten wird der erste zur Zahl. Gleitkommazahl als Anzahl: gerundet
+ *     mit WARNUNG_TEXT_GLEITKOMMAZAHL_MAL_WIEDERHOLT bzw.
+ *     WARNUNG_TEXTLITERAL_… (Literal) oder WARNUNG_LAUFZEIT_…; negativ:
+ *     FEHLER_TEXT_WENIGER_ALS_NULL_MAL, zur Laufzeit Laufzeitfehler.
+ *   - Zahl-Strings mit Leerraum: Wird das Ergebnis in einem Text
+ *     gespeichert, wird der Leerraum je Seite mitverrechnet; in einer Zahl
+ *     zählt er nicht. Der Knoten vermerkt deshalb den Zieltyp.
+ *   - „diese … Zahlen“: jeder Text wird mit Warnung zur Zahl. „addiert/zählt
+ *     diese … Texte“: jede Zahl wird mit
+ *     WARNUNG_ZAHL_BEI_DIESE_TEXTE_IN_TEXT zum Text. „multipliziert diese …
+ *     Texte“: je Zahl FEHLER_MULTIPLIZIERT_DIESE_TEXTE_ZAHL; das Ergebnis
+ *     ist ein Text, auch bei lauter Zahl-Strings („6“), außer es wird in
+ *     einer Zahlvariable gespeichert.
+ *   - Listen, Arrays und Strukturen als Operand → Fehler (kein zulässiger
+ *     Typ nach REQ-SYN-14, Text noch nicht festgelegt).
  *
- *  Schleifen (F-060)
- *   - Laufvariable muss deklariert und int sein (double → Fehler gemäß
- *     Vorschlag); Grenze numerisch.
- *   - Bedingungsschleife: Prüfen, ob Laufvariable im Körper verändert
- *     wird (Symbolflag „wurdeVeraendert“ innerhalb des Körpers); wenn
- *     nicht → Warnung „Endlosschleife“ (Bsp. 10 ist laut Spez. bewusst
- *     endlos – Warnung ja/nein offen).
+ *  Vergleiche (REQ-SYN-15)
+ *   - int/double gemischt → double.
+ *   - Größer/Kleiner und ihre Synonyme: ein String wird mit Warnung zur
+ *     Zahl. Ausnahme „länger“/„kürzer“: bei Strings Vergleich der Länge,
+ *     ohne Umwandlung und ohne Warnung.
+ *   - „gleich“/„ungleich“ auch für zwei Strings.
+ *   - Fehlender Vergleichspartner: der der vorhergehenden Bedingung
+ *     derselben Wenn-Anweisung (Bsp. 36; setzt der Parser ein).
  *
- *  Zufall (F-063)
+ *  Schleifen (REQ-SEM-02)
+ *   - Zählschleife „bis X N ist“: X int oder double (Schrittweite 1 bzw.
+ *     1,0); N Literal oder Bezeichner.
+ *   - Vergleich mit „als“: automatische Schrittweite −1 bei „größer“, +1 bei
+ *     „kleiner“; ohne „bis“ und „als“ keine.
+ *   - Wird die Schleifenvariable im Körper nie verändert → Warnung; bei
+ *     einer erkennbaren Endlosschleife → Warnung (Bsp. 10). Texte noch
+ *     nicht festgelegt.
+ *
+ *  Zufall (REQ-SEM-03)
  *   - Beide Grenzen int → int; mindestens eine double → double.
- *   - Prüfung B − A < 2 (int) bzw. Regel für double gemäß Klärung; leeres
- *     Intervall → Fehler. Die Faltung bei B − A == 2 macht die
- *     Konstantenfaltung.
+ *   - int: B − A < 2 → FEHLER_ZUFALL_KEINE_GANZZAHL_IM_BEREICH; sonst
+ *     B − A < 0,2 → FEHLER_ZUFALL_BEREICH_ZU_SCHMAL, exakt aus den
+ *     Literalen gerechnet. Auch bei vertauschten Grenzen.
  *   - Zufallsauswahl: Ergebnistyp = Elementtyp der Liste.
  *
- *  Eingabe (F-066) – Typtabelle nach Wertnomen (Vorschlag):
- *     Zahl, Alter, Wert, Ergebnis → int; Gewicht, Größe, Reichweite →
- *     double; Eingabe, Namen → str.
+ *  Eingabe (REQ-SYN-18)
+ *   - Hat die Variable noch keinen Typ, entscheidet die erste Zuweisung nach
+ *     der Eingabe, sonst die nächste eindeutige. Keine eindeutige:
+ *     Zahl-Eingabe („Zahl“, „Alter“, „Gewicht“) → double, Wert-Eingabe →
+ *     str.
+ *   - Der Knoten hält fest, ob nach einer Zahl gefragt wurde; davon hängen
+ *     die Hinweise zur Laufzeit ab, auch bei einer Textvariable.
  *
- *  Listen (F-057)
- *   - Hinzufügen: Element → Elementtyp konvertieren (int → double ok,
- *     str → Zahl nur mit Warnung oder Fehler).
- *   - „löscht die letzte Zahl“ auf list<str> → Warnung (Wortwahl) oder
- *     erlaubt.
- *   - Herausnehmen: Vergleichstyp wie bei Vergleichen.
+ *  Listen (REQ-SYN-01, REQ-SYN-13)
+ *   - Gemischtes Literal: sofortige Umwandlung in den gemeinsamen Typ, mit
+ *     Warnung. Hinzufügen und Zuweisen: Umwandlung in den Elementtyp, beim
+ *     Hinzufügen auch int → double mit Warnung (Bsp. 27: 8 → 8,0).
+ *   - Suchen und Herausnehmen: Passt das Wertnomen nicht zum Elementtyp,
+ *     wird der GESUCHTE Wert umgewandelt, nicht die Elemente:
+ *     WARNUNG_ZAHL_BEI_SUCHE_IN_TEXT bzw. WARNUNG_STRING_IN_ZAHL…, einmal
+ *     je Anweisung. Das Subjekt erhält den ursprünglichen Wert.
+ *   - „… ihre Liste“: Subjekt keine Liste →
+ *     WARNUNG_KEINE_LISTE_ALS_LISTE_UEBERGEBEN und Wert anhängen; Ziel keine
+ *     Liste → FEHLER_KEINE_LISTE_ALS_LISTE_UEBERGEBEN.
  *
- *  Arrays (F-056)
- *   - Element passend zur Elementart (Buchstaben → ZEICHEN, Zahlen →
- *     int); Indizes 1..10 gegen Dimension prüfen → Compile-Fehler bei
- *     Überschreitung.
+ *  Arrays (REQ-SYN-12)
+ *   - Elementtyp: Buchstaben, Zeichenketten, Text → str; Zahlen → double;
+ *     Ganzzahlen → int; ohne Angabe aus der ersten Zuweisung.
+ *   - Formen ohne Zeile nur bei eindimensionalen, mit Zeile nur bei
+ *     zweidimensionalen Arrays.
+ *   - Wert suchen wie bei Listen; Herausnehmen ist nicht zulässig.
  *
- *  Bewegung (F-068)
- *   - Akteur und Ziel numerisch (bzw. Struktur mit Feld = Wertnomen).
+ *  Strukturen durchsuchen (REQ-SYN-11)
+ *   - Heißt das Wertnomen wie ein Feld → nur dieses; sonst die Felder mit
+ *     passendem Typ; gibt es keines → alle Felder, mit Umwandlung des
+ *     gesuchten Werts.
  *
- *  Funktionen (F-050, F-052)
- *   - Argumente → Parameter (REQ-SYN-07): zuerst benannte Argumente
- *     („für Zug.Hallo“), dann die übrigen nach Typen (n-tes Argument eines
- *     Typs → n-ter Parameter dieses Typs), dann der Rest der Reihe nach an
- *     die noch freien Parameter (FF-104, FF-114). Passt ein Argumenttyp
- *     nicht zum Parametertyp, wird immer umgewandelt (REQ-SYN-02); eine
- *     abweichende Anzahl von Argumenten eines Typs ist KEIN Fehler mehr
- *     (FF-104).
- *   - Generische Instanziierung (Vorschlag a): Beim Typprüfen eines
- *     Aufrufs werden die Argumenttypen bestimmt; existiert noch keine
- *     Instanz für diese Typkombination, wird der Funktionskörper mit
- *     diesen Parametertypen geprüft (eigener Typzustand pro Instanz) und
- *     die Instanz registriert. Rekursion (falls erlaubt) erfordert einen
- *     „in Bearbeitung“-Marker; rekursiver Aufruf ohne bekannten
- *     Rückgabetyp → Fehler „Rückgabetyp nicht ableitbar“.
- *   - Rückgabetyp = gemeinsamer Typ aller Rückgaben; keine Rückgabe →
- *     KEIN; Verwendung eines KEIN-Ergebnisses („merkt sich“) → Fehler.
- *   - ImplizitesErgebnis: „das Ergebnis“ = Typ der zuletzt berechneten
- *     FunktionsRechnung; „das Produkt“ ohne vorherige Multiplikation →
- *     Produkt aller Parameter (Vorschlag F-052).
- *   - Funktionen, die nie aufgerufen werden: Körper trotzdem einmal mit
- *     Parametertyp int prüfen (um Fehler zu finden), aber keine Instanz
- *     erzeugen.
+ *  Bewegung (REQ-SYN-16)
+ *   - Ziel String: mit Warnung zur Zahl, rechnen, Ergebnis wieder String.
+ *     Sonst wird der Betrag in den Typ des Ziels umgewandelt (Bsp. 9: 2 km
+ *     auf int → Warnung).
+ *   - Ganze Liste, ganzes Array oder Struktur ohne Feld →
+ *     FEHLER_GANZE_LISTE_…, FEHLER_GANZES_ARRAY_…, FEHLER_GANZE_STRUKTUR_…
+ *     (…_ERHOEHT bzw. …_VERMINDERT); gilt auch für „zählt … dazu“ und
+ *     „zieht … ab“.
+ *   - „immer“ außerhalb einer Schleife → FEHLER_IMMER_AUSSERHALB_SCHLEIFE.
+ *
+ *  Funktionen (REQ-SYN-07)
+ *   - Parametertypen stehen in der Phrase (Gleitkommazahl → double, Text →
+ *     str, Struktur) oder ergeben sich per Backtracking aus der ersten
+ *     Zuweisung im Funktionskörper: Zahl → int oder double, ohne eindeutige
+ *     Zuweisung double (Bsp. 21–25); Variable/Parameter → ohne Zuweisung
+ *     str. Argumente haben keinen Einfluss; jeder Körper wird genau einmal
+ *     geprüft, auch wenn die Funktion nie aufgerufen wird.
+ *   - Argumente → Parameter: zuerst benannte („für Zug.Hallo“), dann die
+ *     übrigen nach Typen (n-tes Argument eines Typs → n-ter Parameter dieses
+ *     Typs), dann der Rest der Reihe nach an die noch freien Parameter.
+ *     Passt der Typ nicht, wird umgewandelt, mit
+ *     WARNUNG_UEBERGABEWERT_UMGEWANDELT; int → double ohne Warnung.
+ *   - Rückgabetyp = Typ des zurückgegebenen Werts; keine Rückgabe → KEIN.
+ *     Ergebnis einer Funktion ohne Rückgabe speichern → Fehler. Mehrere
+ *     Rückgaben mit verschiedenen Typen regelt die Spezifikation nicht.
+ *     „Die Funktion endet hier.“ legt keinen Typ fest (REQ-SEM-07).
+ *   - ImplizitesErgebnis: „das Ergebnis“ = letzte Rechnung der Funktion,
+ *     „das Produkt“, „die Summe“ … = letzte Rechnung dieser Art. Keine davor
+ *     → FEHLER_RUECKGABE_OHNE_ERGEBNIS (Rückgabe) bzw.
+ *     FEHLER_ERGEBNIS_OHNE_RECHNUNG; nicht entscheidbar → Prüfung zur
+ *     Laufzeit (REQ-SYN-14).
  *
  * ============================================================================
  *  3. Randfälle
  * ============================================================================
- *  - Ausgabe von Listen/Arrays/Strukturen: erlaubt? (F-064) – bis zur
- *    Klärung Fehler „kann nicht ausgegeben werden“.
- *  - Datei lesen → str; Datei schreiben nur String-Literale laut EBNF.
- *  - Antwort „rechnet es aus“ ändert den Typ von B nicht (statische
- *    Typisierung): Quotient in int-Variable → DOUBLE_ZU_INT mit Warnung
- *    (Bsp. 14 – Konflikt F-062/F-043).
+ *  - Ausgabe von Listen ist zulässig („1, 2 und 3“, leere Liste → leere
+ *    Zeile, REQ-SYN-13). Die Ausgabe ganzer Arrays und Strukturen legt die
+ *    Spezifikation nicht fest.
+ *  - Datei lesen → str; Datei schreiben: String-Literal oder Variable, die
+ *    zuerst in einen String umgewandelt wird (REQ-SYN-06).
+ *  - „rechnet es aus und merkt sich das Ergebnis“ ändert den Typ von B
+ *    nicht: Quotient in int-Variable → gerundet, mit Warnung (REQ-SEM-01,
+ *    REQ-SYN-14; vgl. Bsp. 41).
+ *  - „X ist "…"“ mit einem String, dessen Inhalt erst zur Laufzeit
+ *    feststeht, als Erstzuweisung: Die Spezifikation nennt keinen eigenen
+ *    Typ für diesen Fall.
  *
  * ============================================================================
- *  4. Abhängigkeiten von offenen Fragen
+ *  4. Geklärte Fragen
  * ============================================================================
- *  Siehe Header; zusätzlich F-032, F-062, F-064.
+ *  F-032 bis F-068: siehe Header.
+ *  FF-096, FF-116 „ist“ weist auch bei Feldern eine Zahl zu; der Zusatz
+ *        „der Wert“ behält den Typ (REQ-SYN-01).
+ *  FF-104, FF-114 Zuordnung der Argumente (REQ-SYN-07).
+ *  FF-125, FF-131, FF-134 bis FF-138 „heißt“ und <Wert> (REQ-SYN-01).
+ *  FF-132 „diese <n> Zahlen“ zählt auch Variablen mit (REQ-SYN-14).
+ *  FF-137, FF-139, FF-141, FF-143 Rechnen mit Texten (REQ-SYN-14); ältere
+ *        Regeln (Ergebnis als Text bei − und ÷, ohne Warnung) gelten nicht
+ *        mehr.
+ *  FF-142, FF-144 „und“ verbindet nach „heißt“ nur Anweisungen (REQ-SYN-01).
  */
 
 #include "Typpruefung.hpp"

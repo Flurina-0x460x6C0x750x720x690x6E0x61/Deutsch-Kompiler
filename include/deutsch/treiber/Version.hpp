@@ -6,27 +6,26 @@
  *
  * Verantwortung
  * -------------
- * Stellt die Versionsinformationen des Kompilers bereit, die bei
- * `deutsch --Version` bzw. `deutsch -v` ausgegeben werden (Abschnitt 2 der
- * Spezifikation) und dem Schema aus REQ-VER-01 (Semantic Versioning
- * MAJOR.MINOR.PATCH) folgen. Header-only geplant; keine .cpp-Datei.
+ * Stellt die Versionsnummer des Kompilers bereit, die bei
+ * `deutsch --Version` bzw. `deutsch -v` ausgegeben wird (REQ-CLI-04) und dem
+ * Schema aus REQ-VER-01 (Semantic Versioning MAJOR.MINOR.PATCH) folgt.
+ * Header-only geplant; keine .cpp-Datei.
  *
  * Rolle in der Pipeline
  * ---------------------
  * Keine Pipeline-Phase; wird von treiber/Kommandozeile bzw. treiber/Treiber
- * für die Versionsausgabe gelesen. Kann zusätzlich als Kommentar in die
- * Textform des Zwischencodes geschrieben werden (Nachvollziehbarkeit).
+ * für die Versionsausgabe gelesen.
  */
 
 // =============================================================================
 // Geplante Inhalte
 // =============================================================================
 //
-// - Kompilerversion MAJOR, MINOR, PATCH als Ganzzahl-Konstanten und als
-//   Zeichenkette „0.1.0“.
-// - Version des Sprachstandards (.deu) – ob identisch mit der
-//   Kompilerversion, ist offen (F-012).
-// - Optional: Git-Commit-Kennung und Build-Typ (Debug/Release).
+// - Version MAJOR, MINOR, PATCH als Ganzzahl-Konstanten und als Zeichenkette
+//   „0.1.0“ (Startversion, REQ-VER-02). „1.0.0“ wird erst vergeben, wenn alle
+//   Referenzprogramme das erwartete Ergebnis liefern (REQ-VER-02).
+// - Spezifikation, Sprachstandard (.deu) und Kompiler folgen demselben Schema
+//   (REQ-VER-01); eine getrennte Sprachversion wird nicht ausgegeben.
 //
 // Quelle der Werte
 //   - Einzige Quelle ist die Projektversion in der obersten CMakeLists.txt
@@ -37,14 +36,15 @@
 //     ein und bietet eine stabile Schnittstelle. Die generierte Datei wird
 //     NICHT eingecheckt (liegt im Build-Verzeichnis).
 //
-// Ausgabeformat (Vorschlag, F-002 (c))
-//   deutsch 0.1.0 (Sprachstandard 0.1.0)
+// Ausgabeformat (REQ-CLI-04)
+//   Ausschließlich die Versionsnummer, ohne Programmnamen und ohne Zusätze:
+//   0.1.0
 
 // =============================================================================
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // =============================================================================
 //
-// - F-012: Startversion, Verhältnis Kompiler-/Sprachversion.
-// - F-002: Format der Versionsausgabe.
+// - F-002: Nur die Versionsnummer (REQ-CLI-04).
+// - F-012: Start mit 0.1.0 (REQ-VER-02).
 
 #endif // VERSION_HPP

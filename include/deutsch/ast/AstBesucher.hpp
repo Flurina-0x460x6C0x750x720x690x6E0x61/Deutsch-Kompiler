@@ -24,14 +24,15 @@
  *
  *  Entscheidung: (1) Besucher-Muster.
  *  Begründung:
- *   - Die Knotenmenge ist groß (~50 Arten) und wird mit MINOR-Versionen
- *     wachsen (F-030, weitere Verben). Bei std::variant müsste jede
+ *   - Die Knotenmenge ist groß (über 60 Arten) und kann mit
+ *     MINOR-Versionen wachsen (REQ-VER-01). Bei std::variant müsste jede
  *     Erweiterung die Variant-Definition und alle std::visit-Aufrufe
  *     gleichzeitig ändern; Kompilierzeiten und Fehlermeldungen werden bei
  *     großen Variants unhandlich.
- *   - Die Semantik muss Knoten ersetzen (UnquotiertesWort → VariablenRef,
- *     F-036; Dialog-Interpolation, REQ-SEM-01). Mit unique_ptr auf eine
- *     Basisklasse ist das einfach.
+ *   - Die Semantik muss Knoten ersetzen und einfügen (z. B. WerteRef →
+ *     konkrete Variablen, REQ-SYN-14; AufrufAnweisung → Zuweisung, wenn das
+ *     Ziel eine Variable ist, REQ-SYN-07; Konvertierung, REQ-SYN-02). Mit
+ *     unique_ptr auf eine Basisklasse ist das einfach.
  *   - Ein Basis-Besucher mit leeren Standardimplementierungen („besuche
  *     alle Kinder“) erlaubt Pässe, die nur wenige Knotenarten
  *     interessieren (z. B. Referenzanalyse), ohne Boilerplate.
@@ -56,7 +57,7 @@
  *    überschreiben nur Relevantes.
  *  - Ersetzungsfähiger Besucher: Variante, deren Methoden zusätzlich den
  *    besitzenden Slot des besuchten Knotens erhalten, um ihn ersetzen zu
- *    können (für Namensaufloesung, Typpruefung, DialogAnalyse).
+ *    können (für Pronomenaufloesung, Namensaufloesung, Typpruefung).
  *
  * ----------------------------------------------------------------------------
  *  Zusammenspiel
@@ -65,24 +66,28 @@
  *  - semantik/...: Pässe als Unterklassen von RekursiverBesucher bzw. dem
  *    ersetzungsfähigen Besucher.
  *  - codegen/ZwischencodeGenerator: konstanter Besucher, der zu jedem
- *    Ausdruck einen Wert des Zwischencodes erzeugt (Rückgabewert über Member-Variable, da
- *    Besucher-Methoden keinen Rückgabewert haben, oder über eine
- *    Template-Variante mit Rückgabetyp – Entscheidung bei Implementierung).
+ *    Ausdruck einen Wert des Zwischencodes erzeugt (Rückgabewert über
+ *    Member-Variable, da Besucher-Methoden keinen Rückgabewert haben, oder
+ *    über eine Template-Variante mit Rückgabetyp – Entscheidung bei
+ *    Implementierung).
  *  - ast/AstAusgabe: konstanter Besucher.
  *
  * ----------------------------------------------------------------------------
  *  Randfälle
  * ----------------------------------------------------------------------------
- *  - FehlerAnweisung muss ebenfalls eine Besucher-Methode haben; Standard:
- *    nichts tun.
+ *  - FehlerAnweisung und FehlerAusdruck müssen ebenfalls eine
+ *    Besucher-Methode haben; Standard: nichts tun.
+ *  - PluralSubjekt ist kein Knoten; Pässe, die Subjekte auswerten, lesen es
+ *    in der jeweiligen Anweisung (REQ-LEX-09).
  *  - Reihenfolge der Kinderbesuche muss dokumentiert und stabil sein (für
  *    deterministische Diagnosen und Golden-Tests): Quelltextreihenfolge.
  *
  * ----------------------------------------------------------------------------
- *  Abhängigkeiten von offenen Fragen
+ *  Geklärte Fragen
  * ----------------------------------------------------------------------------
- *  F-030: zusätzliche Besucher-Methoden für LogischerAusdruck/Sonst-Zweige
- *         sind vorgesehen, aber erst mit der Grammatik-Erweiterung aktiv.
+ *  F-030: und/oder und „sonst“ gehören zur Grammatik (REQ-SYN-15,
+ *         REQ-SEM-05); LogischerAusdruck hat eine eigene Besucher-Methode,
+ *         die „sonst“-Zweige sind Teil von Wenn.
  */
 
 #endif // ASTBESUCHER_HPP

@@ -13,8 +13,9 @@
  *   „semantische“ Operationen aufruft (z. B. „addiere zwei Ganzzahlen“,
  *   „springe bedingt“, „rufe Funktion auf“). Der Zwischencode ist ein
  *   einfacher Drei-Adress-Code mit Basisblöcken und entsteht im Speicher;
- *   er wird an kein externes Werkzeug übergeben. Eine Textform entsteht
- *   nur auf Wunsch (Entwickleroption --zwischencode, Tests).
+ *   er wird an kein externes Werkzeug übergeben. Eine Textform gibt es
+ *   nur intern für die Tests; eine Kommandozeilenoption dafür sieht
+ *   REQ-CLI-02 nicht vor.
  *   Der Zwischencode ist unabhängig von x86-64; alles Maschinenabhängige
  *   steht in X86Codegenerator.
  *
@@ -36,12 +37,13 @@
 //   - ZcBlock: Folge von Befehlen, endet mit genau einem Abschlussbefehl
 //     (Sprung, bedingter Sprung, Rückgabe).
 //   - ZcBefehl: Operation + bis zu zwei Operanden + Ziel. Operationen
-//     (sinngemäß): Rechenarten für Ganzzahl und Gleitkommazahl, Vergleiche,
-//     Laden/Speichern (lokaler Slot, globale Variable, Strukturfeld),
-//     Umwandlungen (Ganzzahl ↔ Gleitkommazahl), Aufruf, Sprünge, Rückgabe.
-//   - ZcTyp: die wenigen Maschinentypen des Zwischencodes (Ganzzahl,
-//     Gleitkommazahl, Zeichen, Zeiger); Breiten laut Typabbildung im
-//     ZwischencodeGenerator.
+//     (sinngemäß): Rechnen und Vergleichen mit Maschinenzahlen, Laden/
+//     Speichern/Kopieren (lokaler Slot, globale Variable, Strukturfeld),
+//     Adresse eines Slots, Aufruf, Sprünge, Rückgabe. Rechnen, Vergleichen
+//     und Umwandeln von Zahlen der Sprache sind Aufrufe der Laufzeit.
+//   - ZcTyp: GANZZAHL und KOMMAZAHL (je 32 Byte, nur im Speicher,
+//     REQ-SYN-01), MASCHINENZAHL (64 Bit, z. B. Ergebnis eines Vergleichs)
+//     und ZEIGER.
 //   - „Wert“-Handle: virtuelles Register oder Konstante, jeweils mit Typ.
 //     Die Zuordnung zu Maschinenregistern und Stapelplätzen geschieht erst
 //     im X86Codegenerator.
@@ -61,8 +63,7 @@
 //   - „pruefeModul“: prüft die Regeln des Zwischencodes (jeder Block endet
 //     mit einem Abschlussbefehl, Typen der Operanden passen, Sprungziele
 //     existieren). Ein Verstoß ist ein interner Kompilerfehler.
-//   - „druckeModul“: stabile, zeilenweise Textform für Tests und
-//     --zwischencode.
+//   - „druckeModul“: stabile, zeilenweise Textform für Tests.
 //
 // ---------------------------------------------------------------------------
 // Zusammenspiel mit anderen Komponenten
@@ -74,9 +75,10 @@
 //   - Symbolnamen kommen bereits fertig vom Namensmangling.
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   Keine (eigener Zwischencode festgelegt durch NFR-01).
+//   - F-019: Zahlen mit 256 Bit (REQ-SYN-01).
+//   - Eigener Zwischencode (NFR-01).
 
 #endif // ZWISCHENCODE_HPP

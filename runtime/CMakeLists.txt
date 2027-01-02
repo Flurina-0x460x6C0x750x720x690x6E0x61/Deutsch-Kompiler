@@ -14,10 +14,12 @@
 # geplant nach CMAKE_CXX_COMPILER_ID gesetzt, damit kein bestimmter Compiler
 # vorausgesetzt wird. Da die Laufzeit eine reine C-ABI exportiert und nichts
 # aus der Laufzeitumgebung des Compilers benötigt, hängen die erzeugten
-# Programme nicht davon ab, mit welchem Compiler sie gebaut wurde.
+# Programme nicht davon ab, mit welchem Compiler die Laufzeit gebaut wurde.
 #
-# Offen: Speicherverwaltung (F-059). Sobald Windows als Ziel unterstützt
-# wird, muss die Bibliothek zusätzlich für dieses Ziel gebaut werden.
+# Speicherverwaltung: Garbage Collector in src/Speicher.cpp (REQ-SYN-03).
+# Die Software-Arithmetik für 256-Bit-Zahlen (REQ-SYN-01) ist als eigene
+# Quelldatei src/Zahl.cpp geplant und wird mit der Implementierung ergänzt.
+# Ziel ist vorerst nur x86-64 unter Linux (NFR-01).
 # ==============================================================================
 
 add_library(deutsch_laufzeit STATIC
@@ -37,6 +39,7 @@ target_include_directories(deutsch_laufzeit PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/i
 target_compile_features(deutsch_laufzeit PUBLIC cxx_std_20)
 target_link_libraries(deutsch_laufzeit PRIVATE deutsch_warnungen deutsch_sanitizer)
 
-# Die Laufzeit wird in fremde Programme gelinkt: positionsunabhängiger Code
-# erlaubt sowohl PIE-Programme als auch eine spätere Shared-Variante.
+# Die Laufzeit wird in die erzeugten Programme gelinkt. Diese sind statisch
+# mit fester Ladeadresse (src/codegen/ElfLinker.hpp); positionsunabhängiger
+# Code ist dafür nicht nötig, hält aber spätere PIE-Programme offen.
 set_target_properties(deutsch_laufzeit PROPERTIES POSITION_INDEPENDENT_CODE ON)

@@ -25,29 +25,31 @@
  *      6. Zeilenende, Tiefe erhöhen, Kinder besuchen, Tiefe verringern.
  *  - Benannte Kindrollen (z. B. „Bedingung:“, „Körper:“, „Sonst:“) werden
  *    als eigene Zwischenzeilen ausgegeben, damit die Struktur eindeutig ist.
- *  - Zahlen: ganzzahlig unverändert; Komma-Zahlen in der Quellschreibweise
- *    (Dezimalkomma), damit der Dump zur Sprache passt und unabhängig von
- *    der C++-Locale ist (keine Ausgabe über locale-abhängige Streams).
+ *  - Zahlen: Ganzzahlen und Gleitkommazahlen in der Schreibweise der Ausgabe
+ *    (Dezimalkomma, kürzeste exakte Darstellung, REQ-SYN-18), unabhängig
+ *    von der C++-Locale (keine Ausgabe über locale-abhängige Streams).
  *
  * ----------------------------------------------------------------------------
  *  Randfälle und Fehlerbedingungen
  * ----------------------------------------------------------------------------
  *  - Null-Kinder (optionale Teile wie fehlende inline_condition) werden
  *    ausgelassen, nicht als „null“ ausgegeben.
- *  - FehlerAnweisung wird als „<Fehler>“ mit Position ausgegeben.
+ *  - FehlerAnweisung und FehlerAusdruck werden als „<Fehler>“ mit Position
+ *    ausgegeben.
  *  - Sehr lange Strings werden nicht gekürzt (Tests sollen exakt sein).
  *
  * ----------------------------------------------------------------------------
  *  Tests
  * ----------------------------------------------------------------------------
- *  tests/unit/ast: Dump kleiner, handgebauter Bäume; tests für Parser
- *  verwenden den Dump als Golden-Vergleich.
+ *  tests/unit/parser verwendet den Dump als Golden-Vergleich. Geplant ist
+ *  zusätzlich tests/unit/ast (gibt es noch nicht): Dump kleiner,
+ *  handgebauter Bäume.
  *
  * ----------------------------------------------------------------------------
- *  Abhängigkeiten von offenen Fragen
+ *  Geklärte Fragen
  * ----------------------------------------------------------------------------
- *  F-064: Falls das Ausgabeformat für double festgelegt wird, sollte der
- *         Dump dieselbe Schreibweise verwenden (Konsistenz der Tests).
+ *  F-064: Das Ausgabeformat für `double` steht in REQ-SYN-18; der Dump
+ *         verwendet dieselbe Schreibweise.
  */
 
 #include "deutsch/ast/AstAusgabe.hpp"

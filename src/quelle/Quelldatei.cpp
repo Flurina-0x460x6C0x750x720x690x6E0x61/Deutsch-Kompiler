@@ -17,29 +17,31 @@
 //
 // 1. Einlesen (Quellverwaltung::dateiLaden)
 //    - Datei im Binärmodus vollständig lesen (std::ifstream bzw.
-//      std::filesystem für Existenz-/Typprüfung). KEINE Textmodus-
-//      Umwandlung, damit CRLF unter Windows erhalten bleibt und die
-//      Vorprüfung die echten Bytes sieht.
+//      std::filesystem für Existenz-/Typprüfung), damit die Vorprüfung die
+//      echten Bytes sieht.
 //    - Vorher prüfen: existiert der Pfad, ist er eine reguläre Datei?
-//      Fehler werden als Ladefehler zurückgegeben, nicht als Ausnahme.
+//      Fehler werden als Ladefehler zurückgegeben, nicht als Ausnahme. Ein
+//      Ladefehler bricht den Lauf nicht ab: Die übrigen Dateien werden
+//      weiter geladen und geprüft (REQ-FILE-04, NFR-03).
+//    - Die Datei wird nach dem Lesen geschlossen; Schreibrechte werden nicht
+//      geprüft, da der Kompiler nur liest (REQ-FILE-07).
 //
 // 2. Registrieren (nach erfolgreicher Vorprüfung)
-//    - UTF-8-BOM (EF BB BF) am Anfang erkennen und entfernen; Flag merken.
-//      ByteOffsets beziehen sich danach auf den Text ohne BOM, damit
-//      Spalte 1 wirklich das erste sichtbare Zeichen ist.
-//    - Modulname aus dem Dateinamen ableiten (Stamm ohne letzte Endung,
-//      std::filesystem::path::stem). Prüfen, ob der Stamm ein gültiger
-//      Bezeichner ist (Großbuchstabe am Anfang, REQ-LEX-01) – sonst kann
-//      das Modul nie per „Das Modul X wird eingebunden.“ angesprochen
-//      werden; in diesem Fall Warnung (bei Bibliotheken) bzw. kein Problem
-//      (beim Hauptprogramm). Abhängig von F-003.
+//    - UTF-8-BOM (EF BB BF) am Anfang erkennen und entfernen; Flag merken
+//      (REQ-FILE-06). ByteOffsets beziehen sich danach auf den Text ohne
+//      BOM, damit Spalte 1 wirklich das erste sichtbare Zeichen ist.
+//    - Bibliothekname aus dem Dateinamen ableiten (Stamm ohne letzte Endung,
+//      std::filesystem::path::stem, REQ-MOD-01). Eine Prüfung gegen die
+//      reservierten Wörter findet nicht statt (REQ-LEX-01). Ist der Stamm
+//      kein Bezeichner („mathe.deu“), kann die Datei nicht eingebunden
+//      werden (EBNF module_import); eine eigene Meldung dafür gibt es nicht.
 //
 // 3. Zeilenindex
 //    - Einmal linear über den Inhalt laufen; Zeilenanfang 0 ist immer
 //      enthalten.
 //    - LF beendet eine Zeile; CR gefolgt von LF zählt als EIN Umbruch
-//      (Zeilenanfang hinter dem LF); ein einzelnes CR ohne LF wird ebenfalls
-//      als Umbruch behandelt (altes Mac-Format) – Vorschlag F-011 (a).
+//      (Zeilenanfang hinter dem LF), NFR-02. Ein einzelnes CR ohne LF nennt
+//      die Spezifikation nicht; geplant: kein Zeilenumbruch.
 //    - Zeilenende-Zeichen gehören nicht zum Zeilentext.
 //
 // 4. positionVon(ByteOffset)
@@ -48,7 +50,8 @@
 //    - Spalte: Codepoints zwischen Zeilenanfang und Offset zählen
 //      (UTF-8-Startbytes zählen, d. h. alle Bytes, die nicht die Form
 //      10xxxxxx haben) + 1. Da der Inhalt vorab als gültiges UTF-8
-//      validiert wurde, ist das ausreichend.
+//      validiert wurde, ist das ausreichend. Ein Tabulator ist ein Codepoint
+//      und damit eine Spalte (NFR-02).
 //    - Laufzeit O(log Zeilen + Zeilenlänge); für Diagnosen ausreichend.
 //      Der Lexer kann Zeile/Spalte zusätzlich inkrementell mitführen, um
 //      die Umrechnung pro Token zu vermeiden (Optimierung, optional).
@@ -64,16 +67,16 @@
 // - Offset genau am Dateiende → letzte Zeile, Spalte hinter letztem Zeichen.
 // - Offset hinter dem Dateiende → Programmierfehler (assert), kein
 //   Benutzerfehler.
-// - Datei nur aus BOM → nach Entfernen leer.
-// - Sehr große Dateien: kein Sonderfall vorgesehen; ein Limit (z. B. 64 MiB)
-//   könnte als Schutz eingeführt werden.
-// - Nicht-reguläre Dateien (FIFO, Gerätedatei) → Ladefehler.
+// - Datei nur aus BOM → nach Entfernen leer (REQ-FILE-08).
+// - Sehr große Dateien: kein Sonderfall vorgesehen.
+// - Verzeichnis → wie eine fehlende Datei (REQ-FILE-07). Andere nicht
+//   reguläre Dateien (FIFO, Gerätedatei) nennt die Spezifikation nicht;
+//   geplant: ebenfalls Ladefehler.
 
 // =============================================================================
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // =============================================================================
 //
-// - F-011: Wenn Tabulatoren mit Breite 4/8 gezählt werden sollen oder
-//   Grapheme statt Codepoints, ändert sich nur Schritt 4.
-// - F-008: Entscheidung über BOM und leere Dateien (Schritt 2).
-// - F-003: Ableitung des Modulnamens (Schritt 2).
+// - F-003: Bibliothekname = Dateiname ohne Endung (REQ-MOD-01).
+// - F-008: BOM überspringen (REQ-FILE-06); leere Dateien (REQ-FILE-08).
+// - F-011: Codepoints, Tabulator = eine Spalte (NFR-02).

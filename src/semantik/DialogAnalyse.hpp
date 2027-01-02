@@ -9,84 +9,68 @@
  *
  *  Verantwortung
  *  -------------
- *  Umsetzung von REQ-SEM-01 (Dialog-Interpolation & Berechnung):
- *   - Platzhalter: In den String-Literalen aller Ausgaben und beim
- *     Schreiben in Dateien werden „<Name>“, „[Name]“ und Rechnungen
- *     („<Gelgia durch Flurina>“, „<Gelgia + Flurina>“) in eine
- *     InterpolierteZeichenkette zerlegt; der Wert wird zur Laufzeit
- *     eingesetzt (FF-089, FF-101). Verdoppelte Klammern („[[“, „]]“,
- *     „<<“, „>>“) stehen für eine wörtliche Klammer. Ein unbekannter Name
- *     in Klammern ist ein Compile-Fehler („Es wird eine nicht existierende
- *     Variable aufgerufen.“, Datei/Zeile/Spalte nach NFR-03, FF-120).
- *     Platzhalter gelten in allen String-Literalen: Ausgaben,
- *     Eingabeaufforderungen (FF-112), Argumente (FF-113) und Zuweisungen
- *     (FF-125); ein Literal in Anführungszeichen bleibt dabei immer ein
- *     String („"<Emma>"“ → „"22"“, FF-125). Platzhalter ohne
- *     Anführungszeichen („Paul hat den Wert von <Emma + 2>.“) sind
- *     gewöhnliche Ausdrücke und gehören nicht zu diesem Pass; sie
- *     behandelt der Parser (EBNF placeholder, FF-131).
- *     Benutzereingaben werden nie interpretiert: Die Eingabe „<Paul>“ hat
- *     den Wert „<Paul>“ (Länge 6, Byte-Summe, Vergleiche, Dateien);
- *     Platzhalter werden nur einmal im Quelltext-Literal ausgewertet
- *     (FF-112, FF-123).
- *   - Ordnet jeder Antwort („B antwortet: "..."“) die vorausgehende Frage
- *     („A fragt B: "..."“) zu.
- *   - Bestimmt die „erfragte Rechenoperation“ für „B rechnet es aus, und
- *     antwortet:“: Produkt/Quotient vor Summe/Differenz, bei gleichem Rang
- *     das zuerst genannte Fragewort; Vergleichswörter („älter“ …) werden
- *     nur ignoriert, wenn ein Fragewort einer anderen Operation vorkommt,
- *     sonst bestimmen sie die Differenz; „mehr“/„weniger“ sind normale
- *     Differenz-Wörter (FF-101, FF-112). Vor der Ausgabe wird
- *     B = A op B eingefügt; „<B>“
- *     gibt diesen Wert aus (Bsp. 13).
- *   - Text außerhalb der Klammern wird unverändert ausgegeben, auch eine
- *     Zahl, die dem Ergebnis der erfragten Rechnung entspricht (FF-101).
- *     Die automatische Ersetzung eines solchen Zahl-Literals (F-062,
- *     FF-037) bleibt samt Warnung bestehen (FF-112), ändert den Text aber
- *     nicht. Stehen die Werte erst zur Laufzeit fest oder enthält die
- *     Antwort einen Platzhalter, entfällt die Warnung (FF-124). Text:
- *     „Keine Zahl in der Antwort entspricht dem Ergebnis der erfragten
- *     Rechnung (<Ergebnis>).“ (FF-130).
+ *  Umsetzung des Teils von REQ-SEM-01, der Frage und Antwort zusammen
+ *  betrifft:
+ *   - Ordnet jeder Antwort mit „rechnet es aus“ die Frage („A fragt B:
+ *     "..."“) zu, deren Gefragter antwortet.
+ *   - Bestimmt die erfragte Rechenoperation aus den Fragewörtern
+ *     (Synonyme.md, Abschnitt 9) und fügt die Rechnung „A op B“ (immer
+ *     Frager op Gefragter) vor der Antwort ein:
+ *       * mit „und merkt sich das Ergebnis“: B = A op B; ein Platzhalter
+ *         „<B>“ gibt danach diesen Wert aus (Bsp. 13),
+ *       * ohne diesen Zusatz: Die Rechnung wird ausgeführt, samt Prüfung
+ *         auf Division durch 0, das Ergebnis wird verworfen.
+ *   - Alles andere bleibt unverändert: Frage und Antwort werden als Text
+ *     ausgegeben, auch eine Zahl, die dem Ergebnis der erfragten Rechnung
+ *     entspricht. Gerechnet wird im Text nur in Platzhaltern.
  *
- *  Rolle in der Pipeline: nach Konstantenfaltung, vor Referenzanalyse.
- *  Die Werte von A und B müssen zur Compile-Zeit nicht bekannt sein; die
- *  Konstantenwerte braucht nur die automatische Ersetzung mit ihrer
- *  Warnung (FF-112).
+ *  Nicht Aufgabe dieses Passes: Platzhalter („<Name>“, „[Name]“, „<A durch
+ *  B>“) in String-Literalen zerlegt der Parser in
+ *  InterpolierteZeichenkette; unbekannte Namen darin meldet die
+ *  Namensaufloesung (FEHLER_NICHT_EXISTIERENDE_VARIABLE).
+ *
+ *  Rolle in der Pipeline: nach Konstantenfaltung, vor Referenzanalyse. Die
+ *  Werte von A und B müssen beim Kompilieren nicht bekannt sein, nur die
+ *  Variablen selbst (REQ-SEM-01).
  *
  * ----------------------------------------------------------------------------
  *  Geplante Schnittstelle
  * ----------------------------------------------------------------------------
- *  - „analysiereDialoge“: Programm, Ergebnis der Konstantenfaltung,
- *    TypKontext, DiagnoseSammler; ersetzt Knoten im AST.
- *  - Operationserkennung über die Fragewörter aus Synonyme.md,
- *    Abschnitt 9, mit den Vorrangregeln oben.
+ *  - „analysiereDialoge“: Programm, TypKontext, DiagnoseSammler; fügt
+ *    Berechnungen in den AST ein.
  *
  * ----------------------------------------------------------------------------
  *  Beispiele aus der Spezifikation (Erwartung)
  * ----------------------------------------------------------------------------
  *  - Bsp. 11, 12: Text ohne Platzhalter, unverändert ausgegeben.
- *  - Bsp. 13: „Wie viel älter“ → Differenz; Zuweisung Flurina = Gelgia −
- *    Flurina; „<Flurina>“ gibt den neuen Wert aus.
- *  - Bsp. 14: „<Gelgia durch Flurina>“ → Laufzeit-Rechnung 1,25 (double);
- *    Division durch 0 zur Laufzeit → Laufzeitfehler.
+ *  - Bsp. 13: „Wie viel älter“ → Differenz; Flurina = Gelgia − Flurina;
+ *    „<Flurina>“ gibt 5 aus.
+ *  - Bsp. 14: „<Gelgia durch Flurina>“ → Rechnung im Platzhalter, 1,25;
+ *    dieser Pass fügt nichts ein. Mit „rechnet es aus“ gälte ebenfalls der
+ *    Quotient („Faktor“ vor „älter“).
  *  - Eingabe 30 bei „Wie alt sind wir zusammen?“ / „Wir sind zusammen
- *    45.“ → Ausgabe „Wir sind zusammen 45.“ (FF-069, FF-101).
+ *    45.“ → Ausgabe „Wir sind zusammen 45.“
  *
  * ----------------------------------------------------------------------------
  *  Zusammenspiel
  * ----------------------------------------------------------------------------
- *  - Konstantenfaltung: Werte von A und B am Ort der Antwort (nur für die
- *    automatische Ersetzung, FF-112).
- *  - Typpruefung-Hilfsfunktionen: Typ des eingefügten BinaerAusdrucks
- *    (Pass läuft nach der Typpruefung, typisiert eingefügte Knoten
- *    deshalb selbst über Typ.hpp).
- *  - codegen: übersetzt InterpolierteZeichenkette als Folge von
- *    Ausgabeaufrufen ohne Zeilenumbruch + abschließendem Zeilenumbruch.
+ *  - Typpruefung/Typ.hpp: Typ der eingefügten Rechnung und Umwandlung in den
+ *    Typ von B (der Pass läuft nach der Typpruefung).
+ *  - codegen: übersetzt Frage und Antwort als Ausgaben mit abschließendem
+ *    Zeilenumbruch.
  *
  * ----------------------------------------------------------------------------
- *  Abhängigkeiten von offenen Fragen
+ *  Geklärte Fragen
  * ----------------------------------------------------------------------------
- *  Keine.
+ *  F-062, FF-037, FF-069, FF-101 Text außerhalb der Platzhalter bleibt
+ *        unverändert (REQ-SEM-01).
+ *  FF-112, FF-124, FF-130 automatische Ersetzung und ihre Warnung entfallen
+ *        (SF-183, SF-184).
+ *  FF-112, FF-123 Eingaben werden nie als Platzhalter ausgewertet
+ *        (REQ-SYN-18).
+ *  FF-125, FF-131 ein Literal in Anführungszeichen bleibt ein String
+ *        (REQ-SYN-01).
+ *  Vergleichswörter zählen gleich viel wie andere Fragewörter (SF-187).
  */
 
 #endif // DIALOGANALYSE_HPP

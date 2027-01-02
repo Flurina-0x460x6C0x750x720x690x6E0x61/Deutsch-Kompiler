@@ -25,8 +25,8 @@
 //     per FetchContent (Netzwerkzugriff beim Konfigurieren) oder als
 //     Systempaket eingebunden werden.
 //   - Der Bedarf ist klein: Gleichheit von Werten, Token-Folgen, Diagnose-
-//     Listen und Zwischencode-Textausschnitten prüfen. Das deckt ein Framework mit
-//     wenigen hundert Zeilen ab.
+//     Listen und Zwischencode-Textausschnitten prüfen. Das deckt ein
+//     Framework mit wenigen hundert Zeilen ab.
 //   - Die eigentliche Qualitätssicherung erfolgt über die dateibasierten
 //     Integrationstests (tests/integration/), die kein Framework brauchen.
 //   - Ein späterer Wechsel bleibt einfach, da die Makronamen an gängige
@@ -56,7 +56,7 @@
 //       * Quelltext aus String erzeugen (ohne Dateisystem) – erfordert,
 //         dass quelle/Quelldatei auch aus Speicher erzeugbar ist.
 //       * Temporäres Verzeichnis für Dateiprüfungs-Tests.
-//       * Vergleich von Diagnoselisten (Code, Zeile, Spalte) statt
+//       * Vergleich von Diagnoselisten (Meldung, Zeile, Spalte) statt
 //         vollständiger Texte, damit Textänderungen nicht alle Tests
 //         brechen.
 //
@@ -67,8 +67,9 @@
 //   - Ausnahmen in Testfällen werden gefangen und als Fehlschlag gemeldet.
 //   - Statische Initialisierungsreihenfolge: Die globale Testliste wird
 //     über eine Funktion mit lokaler statischer Variable bereitgestellt.
-//   - Tests, deren Erwartung von offenen Fragen abhängt, werden mit einer
-//     Kennzeichnung (z. B. „VORLAEUFIG(F-018)“) im Namen oder als Attribut
-//     registriert, damit sie nach Klärung leicht gefunden werden.
+//   - Testfunktionen, die einen internen Fehlercode zurückgeben, verwenden
+//     den negierten Wert aus diagnose/Fehlercodes.hpp. Diese negativen Codes
+//     stehen in einer eigenen Header-Datei im Ordner tests (geplant) und
+//     gelten nur als Rückgabewerte, nicht als Exit-Codes (NFR-04).
 
 #endif // TESTRAHMEN_HPP

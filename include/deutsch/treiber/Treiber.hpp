@@ -8,18 +8,18 @@
  * -------------
  * Orchestriert einen vollständigen Kompilerlauf: ruft alle Phasen in der
  * richtigen Reihenfolge auf, reicht die Zwischenergebnisse weiter,
- * entscheidet nach jeder Phase über Abbruch und bildet den Exit-Code.
+ * entscheidet an den Abbruchpunkten und liefert den Exit-Code.
  * Der Treiber enthält selbst keine Sprachlogik.
  *
  * Rolle in der Pipeline
  * ---------------------
  * Klammer um die gesamte Pipeline:
  *
- *   Kommandozeile
- *     → Laden + Vorprüfung (REQ-FILE-01/02/04/05) für jede Datei
+ *   Kommandozeile (REQ-CLI-01 bis REQ-CLI-05)
+ *     → Laden + Vorprüfung (REQ-FILE-01/02/04 bis 08) für jede Datei
  *     → Lexen + Parsen je Datei (AST pro Modul)
- *     → Modulauflösung + Abhängigkeitsgraph (REQ-FILE-03)
- *     → Semantische Analyse (in topologischer Reihenfolge)
+ *     → Modulauflösung + Abhängigkeitsgraph (REQ-FILE-03, REQ-MOD-01 ff.)
+ *     → Semantische Analyse (in der Kompilierreihenfolge)
  *     → Codegenerierung (eigener Zwischencode)
  *     → Werkzeugkette (eigener Codegenerator für x86-64, eigener Linker
  *       für ELF → native Binärdatei, NFR-01)
@@ -29,25 +29,22 @@
 // Geplante Typen und Schnittstellen
 // =============================================================================
 //
-// Aufzählung ExitCode (Vorschlag, F-010)
-//   - Erfolg = 0, Kompilierfehler = 1, Aufruffehler = 2,
-//     interner Fehler = 3 (Ausnahme/Programmierfehler im Kompiler),
-//     Werkzeugfehler = 4 (Laufzeitbibliothek fehlt, Linken oder Schreiben
-//     der Ausgabedatei schlägt fehl).
-//     (Diese Aufteilung ist durch die Exit-Codes aus NFR-04 überholt.)
+// Exit-Code
+//   - Die Werte stehen als EXITCODE_* in diagnose/Fehlercodes.hpp (NFR-04);
+//     der DiagnoseSammler bestimmt ihn aus den Familien der gesammelten
+//     Fehler. Eine eigene Aufzählung gibt es hier nicht.
 //
 // Klasse Treiber
 //   - Konstruktor: Aufrufkonfiguration, Ausgabeströme (stdout/stderr als
 //     Referenzen, damit Tests sie umleiten können).
-//   - Methode ausfuehren() → ExitCode. Führt die Aktion aus der
+//   - Methode ausfuehren() → Exit-Code. Führt die Aktion aus der
 //     Konfiguration aus (Hilfe, Version oder Kompilieren).
-//   - Für Tests und Entwickleroptionen (F-001 (c)) zusätzlich einzelne
-//     Phasenmethoden, die bis zu einer bestimmten Phase laufen und das
-//     Zwischenergebnis zurückgeben (z. B. nurBisParser → AST-Ausgabe,
-//     nurBisCodegen → Zwischencode-Text). Integrationstests verwenden
-//     diese, um ohne Linken testen zu können.
+//   - Für Tests zusätzlich einzelne Phasenmethoden, die bis zu einer
+//     bestimmten Phase laufen und das Zwischenergebnis zurückgeben (z. B.
+//     nurBisParser → AST-Ausgabe, nurBisCodegen → Zwischencode-Text). Auf
+//     der Kommandozeile sind sie nicht erreichbar (REQ-CLI-02).
 //
-// Freie Funktion fuehreAus(Argumentliste, Ausgabeströme) → ExitCode
+// Freie Funktion fuehreAus(Argumentliste, Ausgabeströme) → Exit-Code
 //   - Bequeme Gesamtschnittstelle für main.cpp: Kommandozeile auswerten,
 //     Treiber erzeugen, ausführen, Diagnosen ausgeben.
 
@@ -59,11 +56,14 @@
 // darf vom Treiber abhängen.
 
 // =============================================================================
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // =============================================================================
 //
-// - F-001: Ausgabedatei, Ziel.
-// - F-006/F-007: Gesamtprogramm-Übersetzung, Initialisierungsreihenfolge.
-// - F-010: Exit-Codes, Abbruch- vs. Sammelverhalten.
+// - F-001: Name und Ort der Ausgabe (REQ-CLI-05), Ziel nur Linux x86-64
+//   (NFR-01).
+// - F-006/F-007: Nur das Hauptprogramm wird ausgeführt (REQ-MOD-08); eine
+//   Binärdatei für alles (REQ-MOD-09).
+// - F-010, FF-007, FF-049, FF-076: Exit-Codes nach Familien (NFR-04); alle
+//   Fehler sammeln, dann ausgeben (NFR-03).
 
 #endif // TREIBER_HPP

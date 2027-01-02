@@ -7,14 +7,14 @@
  * Verantwortung
  * -------------
  * Zentrale Sammelstelle für alle Diagnosen eines Kompilerlaufs. Zählt
- * Fehler und Warnungen, setzt ein Fehlerlimit durch und formatiert die
- * Ausgabe für die Konsole.
+ * Fehler, Warnungen und Hinweise, bestimmt den Exit-Code aus den
+ * Fehlerfamilien und formatiert die Ausgabe für die Konsole.
  *
  * Rolle in der Pipeline
  * ---------------------
  * Der Treiber erzeugt genau einen DiagnoseSammler und reicht ihn als
- * Referenz an jede Phase weiter. Nach jeder Phase fragt der Treiber
- * hatFehler() ab und entscheidet über den Abbruch (siehe Treiber.cpp).
+ * Referenz an jede Phase weiter. An den Abbruchpunkten fragt der Treiber
+ * hatFehler() ab (siehe Treiber.cpp).
  */
 
 // =============================================================================
@@ -23,36 +23,30 @@
 //
 // Klasse DiagnoseSammler
 //   - Konstruktor erhält eine Referenz auf die Quellverwaltung (für
-//     Dateinamen und Zeilenausschnitte) und Einstellungen (siehe unten).
-//   - Methode melde(Diagnose) – nimmt eine Diagnose auf. Wird das
-//     Fehlerlimit überschritten, wird eine einmalige Meldung „zu viele
-//     Fehler, Abbruch“ ergänzt und ein Abbruch-Flag gesetzt.
-//   - Methode hatFehler / anzahlFehler / anzahlWarnungen.
-//   - Methode sollAbbrechen – true nach Erreichen des Fehlerlimits; Lexer
-//     und Parser prüfen das, um nicht endlos Folgefehler zu erzeugen.
+//     Dateinamen).
+//   - Methode melde(Diagnose) – nimmt eine Diagnose auf. Es gibt keine
+//     Obergrenze: Der Parser läuft vollständig durch und sammelt alle
+//     Meldungen (NFR-03).
+//   - Methode hatFehler / anzahlFehler / anzahlWarnungen / anzahlHinweise.
+//   - Methode exitCode – ohne Fehler EXITCODE_ERFOLG; stammen alle Fehler aus
+//     derselben Familie, deren Exit-Code; sonst
+//     EXITCODE_ALLGEMEINER_KOMPILIERFEHLER (NFR-04). Warnungen und Hinweise
+//     zählen nicht.
 //   - Methode alle – Zugriff auf alle gesammelten Diagnosen (für Tests).
-//   - Methode ausgeben(Ausgabestrom) – formatiert alle Diagnosen.
-//   - Optional: Methode sofortAusgeben-Modus (Diagnosen werden direkt beim
-//     Melden geschrieben, nützlich bei Abstürzen); Standard ist gesammelte
-//     Ausgabe am Ende jeder Phase.
-//
-// Struktur DiagnoseEinstellungen
-//   - fehlerlimit (Vorschlag 20, F-074)
-//   - warnungenAlsFehler (F-072)
-//   - abgeschalteteWarnungen (Menge von Codes, F-072)
-//   - mitQuelltextausschnitt (Zeile + Markierung ^~~~ unter dem Bereich)
-//   - farbig (nur wenn stderr ein Terminal ist; abschaltbar)
+//   - Methode ausgeben(Strom für stdout, Strom für stderr) – formatiert alle
+//     Diagnosen: Fehler und Warnungen auf stderr, Hinweise auf stdout
+//     (NFR-03).
 
 // =============================================================================
 // Zusammenspiel mit anderen Komponenten
 // =============================================================================
 //
 // - Alle Phasen melden hierher.
-// - treiber/Treiber gibt am Ende aus und bildet den Exit-Code.
+// - treiber/Treiber löst die Ausgabe aus und verwendet exitCode().
 // - Tests verwenden einen Sammler ohne Ausgabe und prüfen alle().
 
 // =============================================================================
-// Ausgabeformat (NFR-03, FF-120)
+// Ausgabeformat (NFR-03)
 // =============================================================================
 //
 //   [FEHLER]: Hauptprogramm.deu:3:7: <Text>
@@ -61,16 +55,24 @@
 //   [FEHLER]: Bibliothek.deu: <Text>      (Meldung ohne Stelle im Quelltext)
 //
 // Das Format gilt für alle Meldungen des Kompilers; der Dateiname steht
-// immer dabei, auch bei nur einer übergebenen Datei. Die Texte der
-// Spezifikation enthalten keine Angabe „In der Zeile …“ mehr.
+// immer in der Meldung, auch bei nur einer übergebenen Datei. Ausnahmen:
+//   - Fremde Endung und falscher Dateityp: Dateiname im Text statt davor
+//     (REQ-FILE-02, REQ-FILE-05).
+//   - Gleichnamige Bibliotheken: alle Dateinamen im Text (REQ-MOD-07).
+//   - Mehrfach übergebenes Hauptprogramm: absoluter Pfad (REQ-MOD-07).
+//   - Master-Tabellen: keine Quelldatei, keine Stelle (REQ-SEM-03).
+// Welche Form gilt, zeigt die Vorlage in Fehlermeldungen.hpp, die das Präfix
+// und die Platzhalter <Datei>, <Zeile> und <Spalte> bereits enthält.
 
 // =============================================================================
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // =============================================================================
 //
-// - F-010: Präfix, Format, stdout/stderr, Sammeln vs. Abbruch.
-// - F-072: Warnungen als Fehler, Abschalten.
-// - F-074: Fehlerlimit, Folgefehler.
-// - F-011: Spaltenangabe.
+// - F-010, FF-120: Format, Präfixe, Ausgabekanäle, Sammeln (NFR-03).
+// - F-011: Spalten in Codepoints ab 1 (NFR-02).
+// - F-072: Keine Optionen zur Steuerung von Warnungen (REQ-CLI-02).
+// - F-074: Vollständig durchlaufen und sammeln, kein Fehlerlimit (NFR-03).
+// - FF-007, FF-049, FF-076: Exit-Code nach Familie, mehrere Familien → 1
+//   (NFR-04).
 
 #endif // DIAGNOSESAMMLER_HPP

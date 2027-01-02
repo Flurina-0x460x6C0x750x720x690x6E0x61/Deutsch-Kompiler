@@ -10,51 +10,61 @@
  *  Verantwortung
  *  -------------
  *  Statische Typinferenz und Typprüfung (REQ-SYN-01, REQ-SYN-02):
- *   - Bei Erstzuweisung erhält ein Symbol seinen festen Typ.
- *   - Spätere Zuweisungen, Rechnungen, Vergleiche, Listenoperationen,
- *     Ein-/Ausgaben und Aufrufe werden geprüft; zulässige implizite
- *     Konvertierungen werden in den AST eingefügt und ggf. mit Warnung
- *     gemeldet; unzulässige → Fehler.
- *   - Überladungsauflösung und Instanziierung generischer Funktionen.
- *   - Typen von Strukturfeldern aus der Instanziierung.
+ *   - Jedes Symbol erhält beim Kompilieren einen festen Typ, den es nie
+ *     wechselt; eine Eingabe hat keinen Einfluss darauf.
+ *   - Zuweisungen, Rechnungen, Vergleiche, Listenoperationen, Ein-/Ausgaben
+ *     und Aufrufe werden geprüft; implizite Konvertierungen werden in den
+ *     AST eingefügt und nach den Regeln der Spezifikation gemeldet;
+ *     unzulässige → Fehler.
+ *   - Parameter- und Rückgabetypen der Funktionen, Zuordnung der Argumente.
+ *   - Typen von Strukturfeldern, Listen- und Array-Elementen.
  *
- *  Rolle in der Pipeline: nach Namensaufloesung, vor Konstantenfaltung.
+ *  Rolle in der Pipeline: nach Namensaufloesung; fragt Werte bei der
+ *  Konstantenfaltung ab (siehe SemantischeAnalyse.cpp).
  *
  * ----------------------------------------------------------------------------
  *  Geplante Schnittstelle
  * ----------------------------------------------------------------------------
  *  - „pruefeTypen“: Programm(e), Symboltabelle, TypKontext,
  *    DiagnoseSammler; setzt Typ-Annotationen an allen Ausdrücken und
- *    Symbolen, fügt Konvertierungsknoten ein, registriert
- *    Funktionsinstanzen im SemantischesModell.
+ *    Symbolen und fügt Konvertierungsknoten ein.
  *
  * ----------------------------------------------------------------------------
  *  Typregeln je Anweisung (Kurzfassung; Details in Typpruefung.cpp)
  * ----------------------------------------------------------------------------
- *  - Zuweisung (heißt/ist/hat den Wert/...): Erstzuweisung → Typ des
- *    Werts (F-037: „heißt“ und „ist“ gleich behandelt). Folgezuweisung →
- *    Konvertierung nach Typ.hpp-Matrix (F-041), Warnung bei Bytesumme
- *    (Text aus REQ-SYN-02 inkl. Zeilennummer).
- *  - Zuweisung an Struktur → Struktur-Fallback (REQ-SYN-02, F-054).
+ *  - Zuweisung: „ist“ weist eine Zahl zu, „heißt“ einen Text, „hat den
+ *    Wert“ den Typ des Werts; „ist der Wert, der …“ den Typ des gelesenen
+ *    Werts (REQ-SYN-01).
+ *  - Einzelwert an Strukturvariable → FEHLER_EINZELWERT_FUER_STRUKTUR
+ *    (REQ-SYN-11).
  *  - ListenZuweisung/ListenLiteral → list<gemeinsamer Typ> (REQ-SYN-01).
- *  - StrukturInstanz → Feldtypen festlegen/prüfen (F-040, F-053).
- *  - Berechnung → Ergebnistyp gemäß Rechenart (F-043); Rechnen mit
- *    Texten nach REQ-SYN-14 (FF-137), bei „ist“ Strings per Bytesumme.
- *  - Vergleich → numerisch vs. numerisch; Strings gemäß F-032.
- *  - Schleife → Laufvariable int (F-060).
- *  - ZufallsZahl → int oder double je nach Literalen (F-063).
- *  - Eingabe → Typ aus Wertnomen (F-066).
- *  - Listenoperationen → Elementtyp-Konvertierung beim Hinzufügen (F-057).
- *  - Befoerderung/Verlust → numerisch (F-068).
- *  - Aufrufe → Arität/Typen, Rückgabetyp (F-050, F-052).
- *  - Einheiten (F-045) und Wertnomen (F-046) → vorerst keine Prüfung,
- *    optional Hinweise.
+ *  - StrukturInstanz → Feldtypen festlegen/prüfen (REQ-SYN-01, REQ-SYN-11).
+ *  - Berechnung → Ergebnistyp nach REQ-SYN-14, auch mit Texten.
+ *  - Vergleich → Zahlen; Strings nach REQ-SYN-15.
+ *  - Schleife → Laufvariable int oder double (REQ-SEM-02).
+ *  - ZufallsZahl → int oder double je nach Literalen (REQ-SEM-03).
+ *  - Eingabe → Typ aus den folgenden Zuweisungen (REQ-SYN-18).
+ *  - Listen und Arrays → Umwandlung in den Elementtyp (REQ-SYN-12,
+ *    REQ-SYN-13).
+ *  - Befoerderung/Verlust/Erhoehung → auch Strings und einzelne Elemente
+ *    (REQ-SYN-16).
+ *  - Aufrufe → Zuordnung der Argumente, Rückgabetyp (REQ-SYN-07).
+ *  - Wertnomen → Feld oder Umwandlung mit Warnung (REQ-SYN-10).
  *
  * ----------------------------------------------------------------------------
- *  Abhängigkeiten von offenen Fragen
+ *  Geklärte Fragen
  * ----------------------------------------------------------------------------
- *  F-037, F-040, F-041, F-042, F-043, F-044, F-045, F-046, F-050, F-052,
- *  F-053, F-054, F-055, F-056, F-057, F-060, F-063, F-066, F-068.
+ *  F-032 Vergleiche (REQ-SYN-15).
+ *  F-037, F-041, F-042 Zuweisung und Umwandlung (REQ-SYN-01, REQ-SYN-02).
+ *  F-040, F-053, F-054, F-055 Strukturen (REQ-SYN-11).
+ *  F-043, F-044, F-052 Rechnungen und Ergebnisse (REQ-SYN-14).
+ *  F-045 Einheiten (REQ-SYN-17), F-046 Wertnomen (REQ-SYN-10).
+ *  F-050 Parametertypen und Überladung (REQ-SYN-01, REQ-SYN-07).
+ *  F-056 Arrays (REQ-SYN-12), F-057 Listen (REQ-SYN-13).
+ *  F-060 Schleifen (REQ-SEM-02), F-062 Dialog (REQ-SEM-01), F-063 Zufall
+ *        (REQ-SEM-03).
+ *  F-064, F-066 Aus- und Eingabe (REQ-SYN-13, REQ-SYN-18).
+ *  F-068 Bewegung (REQ-SYN-16).
  */
 
 #endif // TYPPRUEFUNG_HPP

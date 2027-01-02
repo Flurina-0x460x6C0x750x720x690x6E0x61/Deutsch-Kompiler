@@ -2,8 +2,9 @@
 
 Dieses Dokument beschreibt den geplanten Aufbau des Kompilers. Die
 Detailplanung jeder Komponente steht als Kommentar in der jeweiligen
-Quelldatei. Offene Punkte der Spezifikation sind in `Fragen.txt` gesammelt
-und werden dort mit IDs (`F-xxx`) referenziert.
+Quelldatei. Verbindlich sind `Spezifikationen.md` und `Synonyme.md`. Die Fragen
+in `Fragen.txt` sind geklärt; ihre IDs (`F-xxx`) stehen in den Quelldateien
+unter „Geklärte Fragen“.
 
 **Stand:** Planungsphase – es ist noch keine Funktionalität implementiert.
 
@@ -18,22 +19,24 @@ und werden dort mit IDs (`F-xxx`) referenziert.
 ```
 
 1. **Treiber** (`treiber/`): wertet die Kommandozeile aus (`deutsch <Hauptprogramm> <Bibliotheken…>`,
-   `-h/--Hilfe`, `-v/--Version`) und ruft die Phasen nacheinander auf. Nach jeder Phase wird
-   abgebrochen, wenn Fehler vorliegen.
-2. **Vorprüfung** (`vorpruefung/`): REQ-FILE-01/02/04/05 – Endung, Binärerkennung über Magic Bytes,
-   UTF-8-Prüfung.
+   `-z/--Ziel`, `-n/--Name`, `-h/--Hilfe`, `-v/--Version`) und ruft die Phasen nacheinander auf. Alle
+   Dateien werden geprüft und geparst und ihre Meldungen gesammelt; erst danach werden sie ausgegeben.
+   Liegen Fehler vor, entsteht kein Programm (REQ-FILE-04, NFR-03).
+2. **Vorprüfung** (`vorpruefung/`): REQ-FILE-01 bis REQ-FILE-08 – Binärerkennung über Magic Bytes, danach
+   UTF-8-Prüfung, BOM, Endung, fehlende, unlesbare und leere Dateien.
 3. **Lexer** (`lexer/`): zerlegt UTF-8-Text in Wort-, Zahl-, Zitat- und Satzzeichen-Token
-   (REQ-LEX-01…06). Großschreibung, Pronomen und Schlüsselwörter werden über den **Wortschatz**
-   klassifiziert. Inhalte von `"…"` und `'…'` werden als *rohe Zitat-Token* geliefert.
+   (REQ-LEX-01 bis REQ-LEX-09). Großschreibung, Pronomen und Schlüsselwörter werden über den **Wortschatz**
+   klassifiziert. Inhalte aller sechs Anführungszeichenarten werden als *rohe Zitat-Token* geliefert.
 4. **Parser** (`parser/`): rekursiver Abstieg mit Dispatch über das Verb und begrenztem Backtracking
-   (die EBNF ist nicht LL(1), F-035). Mehrwortphrasen werden über den **Phrasenabgleich** erkannt.
+   (die EBNF ist nicht LL(1), Spezifikation 3.2). Mehrwortphrasen werden über den **Phrasenabgleich** erkannt.
    Ob ein Zitat-Token ein String oder ein Anweisungsblock ist, entscheidet der Parser aus dem Kontext;
    Blockinhalte werden mit einem Sub-Lexer im passenden Zitatmodus erneut gelext und geparst
    (Spezifikation 3.3).
 5. **Module** (`module/`): ordnet `Das Modul X wird eingebunden.` den Kommandozeilendateien zu,
-   baut den Abhängigkeitsgraphen und sortiert topologisch (REQ-FILE-03).
+   baut den Abhängigkeitsgraphen und sortiert topologisch (REQ-FILE-03). Zyklische Einbindungen sind
+   erlaubt; ihre Dateien folgen der Reihenfolge der Kommandozeile (REQ-MOD-10).
 6. **Semantik** (`semantik/`): Pässe in fester Reihenfolge
-   Pronomenauflösung → Namensauflösung (zweiphasig) → Typprüfung/-inferenz → Konstantenfaltung →
+   Pronomenauflösung (mit Plural-Subjekten) → Namensauflösung → Typprüfung/-inferenz → Konstantenfaltung →
    Dialog-Analyse (REQ-SEM-01) → Referenzanalyse (REQ-SYN-03).
    Ergebnis ist das *semantische Modell* (attributierter AST + Symboltabellen).
 7. **Codegenerierung** (`codegen/`): baut aus dem semantischen Modell den eigenen **Zwischencode**
@@ -48,22 +51,22 @@ Querschnittlich: **Quelle** (`quelle/` – Dateiinhalt, Positionen, UTF-8) und *
 
 ## 2. Wichtige Architekturentscheidungen
 
-| Entscheidung | Begründung | Abhängig von |
+| Entscheidung | Begründung | Grundlage |
 |---|---|---|
 | Jede Komponente ist eine eigene statische Bibliothek mit festgelegten Abhängigkeiten | Komponenten unabhängig implementier- und testbar; Schichtverletzungen fallen beim Linken auf | – |
-| Lexer liefert neutrale Wort-Token, der Parser entscheidet Schlüsselwort vs. Bezeichner | Großgeschriebene Schlüsselwörter und Satzanfänge widersprechen REQ-LEX-01 | F-014, F-015 |
-| Pronomen werden als Token geliefert, nicht verworfen | EBNF benötigt sie an mehreren Stellen, sonst „wie Whitespace“ überspringbar | F-016 |
-| Zitate als rohe Token + Sub-Parser | `"…"` ist je nach Kontext String oder Block | F-021, F-022 |
-| Handgeschriebener Parser statt Generator | Natürlichsprachliche Phrasen, kontextabhängige Tokenbedeutung, gute deutsche Fehlermeldungen | F-035 |
+| Lexer liefert neutrale Wort-Token, der Parser entscheidet Schlüsselwort vs. Bezeichner | Großgeschriebene Schlüsselwörter und Satzanfänge widersprechen REQ-LEX-01 | REQ-LEX-01, REQ-LEX-01a |
+| Pronomen werden als Token geliefert, nicht verworfen | EBNF benötigt sie an mehreren Stellen, sonst „wie Whitespace“ überspringbar | REQ-LEX-02 |
+| Zitate als rohe Token + Sub-Parser | Ein Anführungszeichenpaar ist je nach Kontext String oder Block; bis zu sechs Ebenen | REQ-LEX-03, Abschnitt 3.3 |
+| Handgeschriebener Parser statt Generator | Natürlichsprachliche Phrasen, kontextabhängige Tokenbedeutung, gute deutsche Fehlermeldungen | Abschnitt 3.2 |
 | Ein einfacher eigener Zwischencode (Drei-Adress-Code) zwischen AST und Maschinencode | Trennt die Sprachsemantik von der Befehlskodierung für x86-64; als Text prüfbar | NFR-01 |
 | Eigener Codegenerator für x86-64 und eigener Linker für ELF statt LLVM und `ld` | Der fertige Kompiler darf nur Werkzeuge und Bibliotheken unter der MIT-Lizenz verwenden; LLVM/LLD (Apache-2.0) und GNU `ld` (GPL) scheiden aus, die Funktion wird selbst umgesetzt. Benutzer müssen nichts nachinstallieren | NFR-01 |
 | Codegenerator und Linker decken nur ab, was der Kompiler braucht | Erste Fassung ohne Optimierung und mit einfacher Registerzuteilung; der Linker verarbeitet nur eigene Objektmodule und die eigene Laufzeitbibliothek | NFR-01 |
 | Externe Werkzeuge nur zum Bauen | C++-Compiler, `ld` und CMake dürfen beim Bauen des Kompilers unabhängig von ihrer Lizenz verwendet werden; mitgeliefert werden sie nicht | NFR-01 |
 | Kein bestimmter C++-Compiler vorausgesetzt | Kompiler und Laufzeit verwenden nur Standard-C++20 (keine Compiler-Erweiterungen, keine compilerspezifischen Builtins ohne Ersatz); die erzeugten Programme hängen nicht vom C++-Compiler ab, mit dem der Kompiler gebaut wurde | NFR-01 |
-| Laufzeitbibliothek mit C-ABI (`deu_…`), Referenzzählung, ohne libc | Einfache Aufrufe aus generiertem Code; deterministische Freigabe; unabhängig von glibc/musl und vom C++-Compiler | F-059, NFR-01 |
+| Laufzeitbibliothek mit C-ABI (`deu_…`), Garbage Collector, ohne libc | Einfache Aufrufe aus generiertem Code; automatische Speicherverwaltung, auch bei Referenzen; unabhängig von glibc/musl und vom C++-Compiler | REQ-SYN-03, NFR-01 |
 | Header (`.hpp`) mit Include-Guards statt C++20-Modulen | Deklarationen (`.hpp`) und Definitionen (`.cpp`) sind schon am Dateinamen unterscheidbar; funktioniert mit jedem C++20-Compiler und jedem CMake-Generator | – |
 | Eigenes Mini-Testframework | Keine externen Abhängigkeiten | – |
-| Alle Meldungstexte zentral im Meldungskatalog | Spezifizierte Texte an einer Stelle, eindeutige Codes | F-010, F-072, F-073 |
+| Alle Meldungstexte zentral in `Fehlermeldungen.hpp`, Fehler- und Exit-Codes in `Fehlercodes.hpp` | Spezifizierte Texte an einer Stelle; der Meldungskatalog ordnet Text, Schwere und Fehlercode zu | NFR-03, NFR-04 |
 
 ## 3. Verzeichnisstruktur
 
@@ -79,8 +82,12 @@ tests/support/                 Mini-Testframework
 tests/unit/<komponente>/       Unit-Tests
 tests/integration/             End-to-End-Tests (Beispiele der Spezifikation)
 docs/                          Architekturdokumentation
-Fragen.txt                     offene Fragen zur Spezifikation
-Spezifikationen.md             Sprachspezifikation (wird nicht verändert)
+Spezifikationen.md             Sprachspezifikation (verbindlich)
+Synonyme.md                    zulässige Alternativen je Phrase, reservierte Wörter (verbindlich)
+Fragen.txt                     geklärte Fragen zur Spezifikation
+Sonderfälle.txt                Entscheidungen zu den Sonderfällen der Sprache
+Blacklist.txt                  bei automatischen Parameternamen übersprungene Namen (REQ-SYN-07)
+Mastertabelle_*.txt            Master-Tabellen des Zufallsgenerators (REQ-SEM-03)
 ```
 
 ## 4. Build
@@ -135,9 +142,6 @@ Optionen: `DEUTSCH_TESTS_BAUEN` (ON), `DEUTSCH_LAUFZEIT_BAUEN` (ON),
 
 1. `quelle`, `diagnose`, Testframework
 2. `vorpruefung`, `lexer` (mit Unit-Tests)
-3. `ast`, `parser` – zuerst die Beispiele, die eindeutig zur EBNF passen (1, 2, 5, 7, 8, 15–19, 21, 22, 26, 31)
+3. `ast`, `parser` – zuerst die einfachen Beispiele (1, 2, 5, 7, 8, 15–19, 21, 22, 26, 31)
 4. `module`, `semantik`
 5. `runtime`, `codegen`, `treiber`, Programm `deutsch`, Integrationstests
-
-Vor Schritt 3 sollten mindestens F-014, F-016, F-021, F-029, F-035 und F-036 beantwortet sein,
-da sie den Lexer-/Parser-Entwurf grundlegend beeinflussen.

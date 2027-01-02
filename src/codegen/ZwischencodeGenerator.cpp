@@ -3,7 +3,7 @@
  * @brief Komponente: codegen – Implementierung der Abbildung AST → Zwischencode.
  *
  * Verantwortung:
- *   Durchläuft das SemantischesModell und erzeugt für jeden Knoten das
+ *   Durchläuft das SemantischesModell und erzeugt für jeden Knoten den
  *   passenden Zwischencode über den ZwischencodeErbauer. Hier ist
  *   festgelegt, WIE jedes Sprachkonstrukt umgesetzt wird. Schnittstelle:
  *   siehe include/deutsch/codegen/ZwischencodeGenerator.hpp.
@@ -18,144 +18,209 @@
 // Algorithmen / Ablauf (Gesamtprogramm)
 // ---------------------------------------------------------------------------
 //
-// 1. Modulkopf: Zielplattform eintragen (F-001); alle benötigten
-//    Laufzeitfunktionen über LaufzeitSchnittstelle als externe Funktionen
-//    im Zwischencode-Modul eintragen.
-//    Es werden nur tatsächlich verwendete Funktionen eingetragen (wird beim
-//    Durchlauf gesammelt).
-// 2. Typdefinitionen: Für jeden Strukturtyp (StrukturDefinition) einen
-//    Aufbau mit Feldversätzen festlegen. Feldreihenfolge = Reihenfolge in
-//    der Definition. Feldtypen stammen aus der Semantik (F-040: Feldtypen
-//    aus erster Instanziierung abgeleitet).
-// 3. Globale Variablen: Top-Level-Variablen jedes Moduls werden als
-//    globale Variablen angelegt (nicht als lokale des Programmeinstiegs), weil Funktionen
-//    sie ggf. lesen dürfen (F-047) und Module sie ggf. exportieren (F-005).
-//    Initialwert Null; die eigentliche Zuweisung geschieht im
-//    Modulinitialisierer in Quelltextreihenfolge.
-// 4. Funktionen: Für jede Funktionsinstanz (F-050: bei generischen
-//    Parametern eine Instanz pro Kombination von Argumenttypen) eine
-//    Funktion im Zwischencode. Name aus Namensmangling.
-// 5. Modulinitialisierer: Pro Modul eine interne Funktion, die den
-//    Top-Level-Code VOR dem Einstiegspunkt-Marker ausführt.
-// 6. Programmeinstieg (vom Startcode _start der Laufzeit aufgerufen):
-//      - ruft deu_programmstart (Laufzeitinitialisierung, Zufallstabellen,
-//        Konsole auf UTF-8 unter Windows),
-//      - ruft die Modulinitialisierer in topologischer Reihenfolge
-//        (Bibliotheken zuerst, Hauptprogramm zuletzt),
-//      - führt den Code nach dem Einstiegspunkt-Marker des Hauptprogramms
-//        aus (bei Bibliotheken wird dieser Teil NICHT erzeugt bzw. nie
-//        aufgerufen),
-//      - ruft deu_programmende und gibt 0 zurück.
-//    Diese Reihenfolge entspricht Vorschlag (a) in F-006 und ist bis zur
-//    Klärung vorläufig.
+// 1. Laufzeitfunktionen: über LaufzeitSchnittstelle als externe Funktionen
+//    eintragen, aber nur die tatsächlich verwendeten (wird beim Durchlauf
+//    gesammelt).
+// 2. Strukturtypen: Für jede StrukturDefinition einen Aufbau mit
+//    Feldversätzen festlegen; Reihenfolge wie in der Definition. Die
+//    Feldtypen stammen aus der Semantik (REQ-SYN-11). Dazu entsteht eine
+//    Strukturbeschreibung für den Garbage Collector (Größe, Zeigerfelder).
+// 3. Globale Variablen: Top-Level-Variablen aller Module, weil Funktionen
+//    sie lesen und ändern dürfen (REQ-SYN-08) und Bibliotheken sie
+//    exportieren (REQ-MOD-05). Sie beginnen mit dem Standardwert ihres Typs;
+//    bei einer Bibliothek bleibt es dabei bis zur ersten ausgeführten
+//    Zuweisung, egal in welcher Datei (REQ-SYN-08).
+// 4. Funktionen: je FunktionsDefinition genau eine Funktion im
+//    Zwischencode, da die Parametertypen feststehen (REQ-SYN-01). Bei
+//    Bibliotheken entfällt alles nach dem Marker (REQ-MOD-06), bei allen
+//    Dateien der Text hinter „Das Programm endet hier.“ (REQ-SEM-07).
+// 5. Programmeinstieg (vom Startcode _start der Laufzeit aufgerufen):
+//      - ruft deu_programmstart mit der Programmbeschreibung auf,
+//      - führt den Top-Level-Code des Hauptprogramms aus, vor und nach dem
+//        Marker (REQ-MOD-08),
+//      - ruft deu_programmende auf (Exit-Code 0).
+//    Top-Level-Code von Bibliotheken wird nie ausgeführt und deshalb nicht
+//    erzeugt; es gibt keine Initialisierung von Modulen.
+// 6. Werte-Arrays für Zufallszahlen: siehe unten.
 //
 // ---------------------------------------------------------------------------
 // Abbildung der Typen
 // ---------------------------------------------------------------------------
 //
-//   int      → Ganzzahl, 64 Bit (F-019, vorläufig 64 Bit)
-//   double   → Gleitkommazahl, 64 Bit (IEEE-754)
-//   zeichen  → Ganzzahl, 32 Bit (Unicode-Codepoint; Arrays „wo Buchstaben ...“)
-//   str      → Zeiger auf referenzgezähltes Laufzeitobjekt (deu_text)
+//   int      → 32 Byte, Ganzzahl mit 256 Bit und Vorzeichen (REQ-SYN-01)
+//   double   → 32 Byte, IEEE 754 binary256 (REQ-SYN-01)
+//   str      → Zeiger auf ein unveränderliches Textobjekt der Laufzeit; auch
+//              Buchstaben sind Texte (REQ-LEX-03)
 //   list<T>  → Zeiger auf Laufzeitliste; Elementart als Kennung übergeben
-//   array    → Zeiger auf Laufzeitfeld (2D, feste Größe)
-//   struct   → Zeiger auf heap-allokierten, referenzgezählten Struct
-//              (wegen Referenzsemantik „zeigt“, F-058). Alternative:
-//              Wertsemantik mit Kopie – abhängig von F-058.
-//   Einheiten (km, €, ...) erzeugen keinen Code (F-045, Variante a).
+//   array    → Zeiger auf Laufzeitfeld (1D/2D, feste Größe, REQ-SYN-12)
+//   struct   → Zeiger auf ein Objekt aus deu_objekt_neu; die Übergabe
+//              kopiert tief, nur „zeigt“ teilt den Zeiger (REQ-SYN-03)
+//   Einheiten erzeugen keinen Code; ihr Einfluss auf den Typ steht schon
+//   im Modell (REQ-SYN-02, REQ-SYN-17).
 //
 // ---------------------------------------------------------------------------
 // Abbildung der Anweisungen (Auswahl, je AST-Knoten)
 // ---------------------------------------------------------------------------
 //
-//   Zuweisung: Wert berechnen, ggf. Konvertierungsknoten umsetzen
-//     (int→double und double→int: Umwandlungsbefehle des Zwischencodes;
-//     Zahl→str: deu_text_aus_zahl;
-//     str→Zahl: deu_text_bytesumme, REQ-SYN-02/F-042), alten Wert bei
-//     referenzgezählten Typen freigeben (release), neuen Wert speichern.
-//   Berechnung (Summe/Produkt/Differenz/Quotient): Rechenbefehle für
-//     Ganzzahl bzw. Gleitkommazahl; Quotient nach F-043 (vorläufig immer double, Prüfung auf
-//     Division durch 0 per Laufzeitaufruf deu_fehler_division_null mit
-//     Datei/Zeile). Zusatz „und sagt das Ergebnis“ → Ausgabeaufruf.
-//   EinAusgabe: „sagt/gibt aus“ → deu_ausgabe_* passend zum Typ;
-//     „ruft/schreit/brüllt“ → Modus GROSS; „flüstert/...“ → Modus KLEIN
-//     (REQ-SYN-04). „fragt nach“ → deu_eingabe_* (Typ aus F-066).
-//     Dialog: Frage und Antwort sind nach der Semantik bereits Folgen aus
-//     Textstücken und Ausdrücken; der Generator gibt sie stückweise aus
-//     und schließt mit Zeilenumbruch ab. Bei „rechnet es aus“ wird vorher
-//     die Zuweisung an B erzeugt (REQ-SEM-01).
-//   WennAnweisung: Bedingung auswerten (Vergleichsbefehle; Strings über
-//     deu_text_vergleiche, F-032), bedingter Sprung auf Dann-Block und
-//     Fortsetzungsblock; „sonst“-Zweige nur, falls F-030 sie zulässt.
-//   Schleife (REQ-SEM-02):
-//     Zählschleife „solange, bis X N ist“: Blöcke Kopf/Rumpf/Ende; Kopf
-//       prüft X <= N, Rumpf führt die Anweisungen aus und erhöht danach X
-//       um 1 (bei double um 1,0, falls F-060 das erlaubt).
-//     Bedingungsschleife „solange das X kleiner N ist“: wie oben, aber
-//       ohne Inkrement; Vergleich vorläufig `<=` gemäß REQ-SEM-02, obwohl
-//       F-032 das in Frage stellt. Eine Endlosschleife wird bewusst
-//       erzeugt (Beispiel 10).
-//   Nachgestellte Bedingung („, wenn dies ...“): wie WennAnweisung mit
-//     genau einer Anweisung.
-//   FunktionsDefinition/Rueckgabe/FunktionsAufruf: Parameter als lokale
-//     Slots; „das Ergebnis“ ist ein von der Semantik angelegter
-//     lokaler Slot (F-052). Aufruf mit „merkt sich ...“ speichert den
-//     Rückgabewert im Subjekt; ohne wird er verworfen (ggf. release).
-//   StrukturInstanziierung: Speicher über deu_objekt_neu, Felder setzen,
-//     nicht initialisierte Felder mit Standardwert (F-053).
-//   ArrayDefinition/ArraySchreiben: deu_feld_neu bzw. deu_feld_setze mit
-//     nullbasierten Indizes (Ordinal − 1); Grenzprüfung zur Compile-Zeit
-//     bereits erledigt, Laufzeitprüfung trotzdem in der Laufzeit (F-056).
-//   ListenOperation: Aufrufe deu_liste_* ; „übergibt ... eine Liste“ =
-//     deu_liste_tiefe_kopie, „zeigt“ = gleicher Zeiger + retain (F-058).
-//   Zufall: deu_zufall_int / deu_zufall_double mit effektiven Grenzen;
-//     gefaltete Konstanten (B − A == 2) kommen als Literal an.
-//     „wählt ... aus“ → deu_liste_zufaelliges_element.
-//   DateiOperation: deu_datei_anhaengen / _schreiben / _lesen (REQ-SYN-06).
-//   Bewegung: Addition auf das Objekt, Subtraktion auf das Subjekt
-//     (F-068, vorläufig wie Beispiel 9).
+//   Zuweisung, Konvertierung (REQ-SYN-02): Wert berechnen, umwandeln,
+//     speichern. int → double: deu_int_zu_double; double → int:
+//     deu_double_zu_int (Runden zur geraden Zahl); Zahl → str:
+//     deu_text_aus_int/_double; str → Zahl: deu_text_zu_int/_double. Das
+//     Argument Warnen ist 1, wenn der Wert beim Kompilieren nicht
+//     feststand; sonst hat der Kompiler bereits gewarnt.
+//   BinaerAusdruck, Negation, Berechnung (REQ-SYN-14): deu_int_* bzw.
+//     deu_double_*; die Laufzeit meldet den Überlauf. Ein Quotient ist
+//     immer double: Operanden umwandeln, deu_double_dividiere (prüft auf 0).
+//     Gerundet wird erst beim Speichern in int. Rechnungen mit Texten, deren
+//     Ergebnis ein Text ist: deu_text_rechne; ist das Ergebnis eine Zahl,
+//     werden die Operanden vorher umgewandelt. „und sagt das Ergebnis“ →
+//     zusätzlich eine Ausgabe.
+//   Verkettung: deu_text_verketten.
+//   Ausgabe, Frage, Antwort (REQ-SYN-04, REQ-SYN-18, REQ-SEM-01): Textstücke
+//     und Platzhalterwerte einzeln mit deu_ausgabe_* ausgeben (Modus NORMAL,
+//     GROSS oder KLEIN), danach genau ein deu_ausgabe_zeilenende. Text
+//     außerhalb der Platzhalter bleibt unverändert. Erfragt ein Dialog eine
+//     Rechnung, wird sie vor der Ausgabe der Antwort ausgeführt.
+//   Eingabe (REQ-SYN-18): Aufforderung wie eine Ausgabe, dann
+//     deu_eingabe_int, deu_eingabe_double oder deu_eingabe_text nach dem
+//     Typ der Variable. Zahlenabfrage = 1, wenn nach einer Zahl gefragt
+//     wurde, die Variable aber ein Text ist.
+//   Wenn, Vergleich, LogischerAusdruck (REQ-SEM-05, REQ-SYN-15): bedingte
+//     Sprünge auf Dann-, Sonst- und Fortsetzungsblock. Zahlen über
+//     deu_int_vergleiche bzw. deu_double_vergleiche (int gegen double:
+//     vorher nach double), Texte bei gleich/ungleich über deu_text_gleich,
+//     bei länger/kürzer über deu_text_laenge, bei größer/kleiner nach
+//     Umwandlung in Zahlen. Nachgestellte Bedingung: ein Block mit einer
+//     Anweisung; DiesRef ist der Ausgabewert.
+//   Schleife (REQ-SEM-02): Blöcke Kopf, Rumpf, Schritt, Ende.
+//     - „solange“ vor dem Rumpf: erst prüfen (while); „solange“ danach: der
+//       Rumpf läuft mindestens einmal (do-while, Beispiele 8 und 10).
+//     - „bis X N ist“: Bedingung X <= N, Schritt + 1.
+//     - mit „als“: „größer als“ Schritt - 1, „kleiner als“ Schritt + 1.
+//     - ohne „bis“/„als“: kein Schritt; „kleiner“ ist immer `<`. Beispiel 10
+//       ist dadurch eine gewollte Endlosschleife.
+//     SchleifenSteuerung: WEITER springt zum Schritt (er wird also
+//     ausgeführt), ABBRUCH zum Ende.
+//   Verlust mit „dabei“ (REQ-SYN-16): ohne „immer“ nur im ersten Durchlauf
+//     je Betreten der Schleife (Merker, vor der Schleife gesetzt), mit
+//     „immer“ in jedem Durchlauf.
+//   Programmende: deu_programmende, auch in Blöcken. Funktionsende:
+//     Rücksprung mit dem Standardwert des Rückgabetyps (REQ-SEM-07).
+//   FunktionsDefinition, Rueckgabe, Funktionsaufruf (REQ-SYN-07,
+//     REQ-SYN-08): Parameter als lokale Slots; Argumente ohne Referenz
+//     werden tief kopiert (REQ-SYN-03). „das Ergebnis“ (ImplizitesErgebnis)
+//     ist ein lokaler Slot. Steht beim Kompilieren nicht fest, ob vor der
+//     Rückgabe gerechnet wurde, kommt ein Merker dazu und die Prüfung mit
+//     LAUFZEITFEHLER_RUECKGABE_OHNE_ERGEBNIS (REQ-SYN-14). Ein nicht
+//     verwendeter Rückgabewert wird verworfen.
+//   StrukturInstanz, FeldZugriff, FeldAenderung (REQ-SYN-11):
+//     deu_objekt_neu, Felder setzen; nicht angegebene Felder erhalten den
+//     Standardwert, das Feld Name/Namen den Namen der Variable. Die Suche
+//     nach einem Wert in einer Struktur vergleicht Feld für Feld und endet
+//     sonst mit LAUFZEITFEHLER_WERT_NICHT_IN_STRUKTUR.
+//   ArrayDefinition, ElementZuweisung, ElementZugriff (REQ-SYN-12):
+//     deu_feld_neu(Zeilen, Felder, ...), deu_feld_setze_*, deu_feld_lies_*.
+//     Übergeben wird die Zählung ab 1 aus dem Quelltext; umgerechnet und
+//     geprüft wird in der Laufzeit. Ein Index, der beim Kompilieren
+//     feststeht, ist bereits geprüft.
+//   Listen (REQ-SYN-13):
+//     ListeAnlegen, ListeHinzufuegen → deu_liste_neu, deu_liste_anhaengen_*
+//     ListeUebergeben → deu_objekt_tiefe_kopie
+//     ListeWeitergeben (schenkt/vermacht/vererbt) → deu_objekt_tiefe_kopie,
+//       dann deu_liste_leeren für die Quelle
+//     ListeZeigen → derselbe Zeiger
+//     ListeLetztesLoeschen → deu_liste_letztes_entfernen
+//     ListeWertHerausnehmen → deu_liste_entferne_wert_*
+//     ListePositionHerausnehmen → deu_liste_entferne_position
+//     ListeStelleLesen → deu_liste_lies_*
+//     WertSuchen → deu_liste_suche_* bzw. deu_feld_suche_*, danach Lesen
+//     ElementZuweisung → deu_liste_setze_*
+//     ZufallsAuswahlAnweisung → deu_liste_zufaellige_position, dann Lesen
+//   ZufallsAnweisung, ZufallsZahl (REQ-SEM-03): deu_zufall_int mit den
+//     effektiven Grenzen, deu_zufall_double mit den geschriebenen Grenzen.
+//     Gefaltete Konstanten (Ganzzahlen, B − A == 2) kommen als Literal an.
+//   DateiSchreiben, DateiLesen: deu_datei_anhaengen, deu_datei_schreiben,
+//     deu_datei_lesen (REQ-SYN-06).
+//   Befoerderung, Verlust, Erhoehung: Rechnung und Speichern auf den von der
+//     Semantik bestimmten Variablen (REQ-SYN-16).
 //
 // ---------------------------------------------------------------------------
-// Speicherverwaltung (F-059, vorläufig Referenzzählung)
+// Werte-Arrays für Zufallszahlen (REQ-SEM-03)
 // ---------------------------------------------------------------------------
 //
-//   - Jeder Wert eines referenzgezählten Typs, der in eine Variable, ein
-//     Feld oder eine Liste geschrieben wird, erhält deu_behalte (retain);
-//     überschriebene Werte deu_freigeben (release).
-//   - Temporäre Werte (z. B. Ergebnis einer Konvertierung, das direkt
-//     ausgegeben wird) werden nach der Verwendung freigegeben.
-//   - Am Ende einer Funktion werden alle lokalen Slots freigegeben, außer
-//     dem Rückgabewert (Eigentum geht an den Aufrufer).
-//   - Globale Variablen werden in deu_programmende nicht einzeln
-//     freigegeben (Prozessende), außer Valgrind-Sauberkeit wird gefordert.
+//   Nur wenn eine Zufallsanweisung (Zufallszahl oder „wählt ... aus“) vom
+//   Beginn des Hauptprogramms aus erreichbar ist. Es genügt, dass das
+//   Programm theoretisch dorthin gelangen kann; Zweige und Schleifenkörper,
+//   die nachweislich nie ausgeführt werden, Anweisungen hinter einer
+//   nachweislich endlosen Schleife und nicht erreichbar aufgerufene
+//   Funktionen zählen nicht. Sonst werden die Master-Tabellen weder gelesen
+//   noch geprüft.
+//
+//   1. Beide Master-Tabellen lesen und prüfen, zuerst Ganzzahlen, dann
+//      Gleitkommazahlen. Reihenfolge je Tabelle: fehlt, nicht lesbar, leer,
+//      Anzahl der Einträge, je Zeile Spalten, Buchstabe, Sonderzeichen,
+//      Kommazahl statt Ganzzahl, Index, Wert, doppelter Index; zuletzt der
+//      Zyklus. Makros FEHLER_MASTERTABELLE_* bzw.
+//      FEHLER_MASTERTABELLEN_BEIDE_LEER, Exit-Code 1, ohne Ortsangabe im
+//      Quelltext.
+//   2. Je Tabelle: Startindex aus der Systemzeit, dann den Sprung-Indizes
+//      folgen und die Werte der Reihe nach in das Werte-Array schreiben, bis
+//      der Startindex wieder erreicht ist. Ein Hilfsarray (250 001 Einträge,
+//      Startwert -1) merkt sich besuchte Indizes; bleibt einer unbesucht,
+//      gibt es mehr als einen Zyklus.
+//   3. Beide Werte-Arrays als Konstanten in das Zwischencode-Modul legen,
+//      auch wenn nur eine Art verwendet wird. Master-Tabellen, Sprung-
+//      Indizes und Hilfsarray gelangen nicht in das Programm. Die Zähler
+//      führt die Laufzeit (runtime/src/Zufall.cpp).
 //
 // ---------------------------------------------------------------------------
-// Zeileninformation für Laufzeitfehler (F-070)
+// Speicherverwaltung (REQ-SYN-03)
 // ---------------------------------------------------------------------------
 //
-//   Jeder Laufzeitaufruf, der fehlschlagen kann, erhält als zusätzliche
-//   Argumente einen Zeiger auf eine globale Konstante mit dem Dateinamen
-//   und die Zeilennummer (32 Bit). So kann die Laufzeit
-//   „[LAUFZEITFEHLER] Datei:Zeile: ...“ ausgeben, ohne Debuginformation
-//   auszuwerten. Debuginformationen (DWARF) sind eine spätere Erweiterung.
+//   - Die Laufzeit gibt Objekte mit einem Garbage Collector frei; der
+//     generierte Code enthält keine Freigaben und keine Zähler.
+//   - Jede Funktion mit lokalen Zeigern auf Objekte (auch Zwischenwerte)
+//     legt sie in einem Rahmen ab: deu_rahmen_betreten am Anfang,
+//     deu_rahmen_verlassen vor jedem Rücksprung.
+//   - Globale Zeiger stehen in der Programmbeschreibung.
+//   - Endet der Scope einer lokalen Variable, auf die Referenzen von außen
+//     zeigen, erhalten diese vorher eine tiefe Kopie
+//     (deu_objekt_tiefe_kopie). Die Stellen liefert die Referenzanalyse.
 //
 // ---------------------------------------------------------------------------
 // Randfälle und Fehlerbedingungen
 // ---------------------------------------------------------------------------
 //
-//   - Leeres Programm: der Programmeinstieg ruft nur Start/Ende auf.
-//   - Hauptprogramm ohne Einstiegspunkt-Marker: gesamter Code gilt als
-//     Top-Level-Code (F-006).
-//   - Bezeichner mit Umlauten: niemals direkt als Symbolnamen ausgeben,
-//     immer über Namensmangling.
+//   - Leeres Hauptprogramm: kommt hier nicht an, der fehlende Endpunkt ist
+//     ein Fehler (REQ-SEM-07).
+//   - Hauptprogramm ohne Marker: Der gesamte Top-Level-Code wird ausgeführt
+//     (REQ-MOD-08).
+//   - Namen aus dem Quelltext nie als Symbolnamen ausgeben, immer über
+//     Namensmangling (REQ-MOD-05).
 //   - String-Literale mit Umlauten: als UTF-8-Bytefolgen (Zwischencode).
-//   - Ganzzahlüberlauf: vorläufig Wrap-around (F-019).
-//   - Unbekannter AST-Knoten / fehlender Typ: interner Fehler über den
-//     DiagnoseSammler, Erzeugung wird abgebrochen.
+//   - Laufzeitfehler: ohne Ortsangabe; es werden keine Dateinamen oder
+//     Zeilennummern in das Programm geschrieben (REQ-SEM-06).
+//   - Unbekannter AST-Knoten / fehlender Typ / FehlerAusdruck: interner
+//     Fehler über den DiagnoseSammler, Erzeugung wird abgebrochen.
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-001, F-006, F-019, F-030, F-032, F-043, F-050, F-052, F-053, F-056,
-//   F-058, F-059, F-060, F-064, F-068, F-069, F-070.
+//   - F-001: nur x86-64 unter Linux (NFR-01).
+//   - F-006, F-069: Ausführung und Endpunkt (REQ-MOD-08, REQ-SEM-07).
+//   - F-019: 256 Bit, Überlauf ist ein Laufzeitfehler (REQ-SYN-01).
+//   - F-030, F-032: sonst-Zweige, Vergleiche (REQ-SYN-15, REQ-SEM-05).
+//   - F-040, F-053: Feldtypen und Standardwerte (REQ-SYN-11).
+//   - F-042, F-043, F-044, F-052: Umwandeln und Rechnen (REQ-SYN-02,
+//     REQ-SYN-14).
+//   - F-045: Einheiten (REQ-SYN-17).
+//   - F-047: Zugriff auf globale Variablen (REQ-SYN-08).
+//   - F-050: Überladung nur nach Arität (REQ-SYN-01).
+//   - F-056, F-057: Arrays und Listen (REQ-SYN-12, REQ-SYN-13).
+//   - F-058, F-059: Kopie, Referenz, Garbage Collector (REQ-SYN-03).
+//   - F-060: Schleifen (REQ-SEM-02).
+//   - F-063: Zufallszahlen (REQ-SEM-03).
+//   - F-064, F-066: Ausgabe und Eingabe (REQ-SYN-18).
+//   - F-068: Beförderung und Verlust (REQ-SYN-16).
+//   - F-070: Laufzeitfehler (REQ-SEM-06).

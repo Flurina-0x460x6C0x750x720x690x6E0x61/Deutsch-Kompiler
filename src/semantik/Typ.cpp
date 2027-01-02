@@ -14,66 +14,85 @@
  *  Algorithmen / Ablauf
  * ----------------------------------------------------------------------------
  *  TypKontext (Internierung)
- *   - Primitive Typen (GANZZAHL, KOMMAZAHL, ZEICHENKETTE, ZEICHEN, KEIN,
- *     UNBEKANNT, FEHLER) existieren genau einmal.
+ *   - Primitive Typen (GANZZAHL, KOMMAZAHL, ZEICHENKETTE, KEIN, UNBEKANNT,
+ *     FEHLER) existieren genau einmal.
  *   - Zusammengesetzte Typen werden über einen Schlüssel (Art +
- *     Elementtyp-Zeiger [+ Zeilen/Spalten]) in einer Hashtabelle gesucht
+ *     Elementtyp-Zeiger [+ Zeilen/Felder]) in einer Hashtabelle gesucht
  *     und bei Bedarf angelegt. Strukturtypen werden NICHT strukturell,
  *     sondern nominal interniert (Modul + Name).
  *   - Der Kontext lebt so lange wie das SemantischesModell (der Codegen
  *     braucht die Typen noch).
  *
- *  Konvertierungsmatrix (Vorschlag gemäß Fragen, endgültig nach Klärung)
- *     von \ nach   | int            | double        | str
- *     -------------+----------------+---------------+------------------
- *     int          | identisch      | INT_ZU_DOUBLE | ZAHL_ZU_STRING
- *     double       | DOUBLE_ZU_INT* | identisch     | ZAHL_ZU_STRING
- *     str          | BYTESUMME*     | BYTESUMME*    | identisch
- *   (* = warnungspflichtig; Text der Bytesummen-Warnung ist durch
- *    REQ-SYN-02 wörtlich vorgegeben: „String wird implizit in eine Zahl
- *    konvertiert (UTF-8-Byte-Summe).“)
- *   - Listen: list<int> → list<double> nur als Promotion des
- *     Listen-Literals bei der Erstzuweisung; bei bestehender Variable
- *     (statischer Typ) ist die Änderung des Listentyps UNZULAESSIG
- *     (F-057), einzelne Elemente werden beim Einfügen konvertiert.
- *   - Struktur ← Einzelwert: STRUKTUR_FALLBACK (Feldwahl erfolgt in der
- *     Typpruefung, da sie die Feldliste kennt, REQ-SYN-02, F-054).
+ *  Konvertierungsmatrix (REQ-SYN-02)
+ *     von \ nach   | int             | double          | str
+ *     -------------+-----------------+-----------------+----------------
+ *     int          | identisch       | INT_ZU_DOUBLE   | ZAHL_ZU_STRING
+ *     double       | DOUBLE_ZU_INT   | identisch       | ZAHL_ZU_STRING
+ *     str          | STRING_ZU_ZAHL  | STRING_ZU_ZAHL  | identisch
+ *   - INT_ZU_DOUBLE: ohne Warnung; Ausnahme: gemischte Liste anlegen und
+ *     Hinzufügen zu einer Liste (REQ-SYN-01).
+ *   - DOUBLE_ZU_INT: zur geraden Zahl gerundet (2,5 → 2; 3,5 → 4; −2,5 →
+ *     −2), immer mit Warnung.
+ *   - STRING_ZU_ZAHL: ein Zahl-String wird zu seiner Zahl; jeder andere
+ *     String zur Summe seiner vorzeichenlosen UTF-8-Bytes; ein String nur
+ *     aus Leerraum zu 0. Bei Ziel double wird eine Ganzzahl danach in
+ *     double umgewandelt, bei Ziel int ein double-Wert gerundet. Immer mit
+ *     Warnung.
+ *   - ZAHL_ZU_STRING: Dezimaldarstellung, Dezimalkomma; gewarnt wird, wo
+ *     die Spezifikation es vorsieht („heißt“, Wertnomen, Argumente, „diese
+ *     … Texte“, Listen, Suche; siehe Typpruefung).
+ *   - Listen, Arrays: einzelne Elemente werden in den festen Elementtyp
+ *     umgewandelt; der Typ der Liste bzw. des Arrays ändert sich nie.
+ *   - Struktur ← Einzelwert: UNZULAESSIG, bei jeder Zuweisungsform
+ *     (FEHLER_EINZELWERT_FUER_STRUKTUR, REQ-SYN-11).
  *   - Alles andere: UNZULAESSIG → Fehler in der Typpruefung.
  *
- *  gemeinsamerTyp
+ *  zahlStringTyp (REQ-SYN-02, REQ-LEX-03)
+ *   - Führender und nachstehender Leerraum (Leerzeichen, Tabulatoren) und
+ *     ein führendes „+“ sind erlaubt; der Rest muss ein Zahl-Literal sein
+ *     (EBNF number_literal), auch mit Exponent.
+ *   - Typ wie beim Literal: ohne Exponent double, wenn ein Komma vorkommt;
+ *     mit Exponent double, wenn nach dem Verschieben des Kommas
+ *     geschriebene Nachkommastellen übrig bleiben („1e5“ → int, „1e-5“ →
+ *     double, „1,0e1“ → int).
+ *
+ *  gemeinsamerTyp (Elementtyp einer gemischten Liste, REQ-SYN-01)
  *   - FEHLER absorbiert; UNBEKANNT wird durch den anderen Typ ersetzt;
- *     int/double → double; gleiche Typen → selbst; sonst kein gemeinsamer
- *     Typ (Rückgabe „keiner“, Aufrufer meldet Fehler, F-041).
+ *     gleiche Typen → selbst; int/double → double; sobald ein str dabei
+ *     ist → str (int direkt nach str, nicht über double).
  *
- *  ergebnistypRechnung
- *   - SUMME/DIFFERENZ/PRODUKT: gemeinsamer numerischer Typ.
- *   - QUOTIENT: double (F-043 Vorschlag a) – alternativ int/int → int.
- *   - Operanden vom Typ str (FF-137, REQ-SYN-14): Summe → str
- *     (Verkettung, Zahl → Text mit Warnung); Differenz/Quotient zweier
- *     Texte → Bytesummen ohne Warnung verrechnen, Ergebnis str; Produkt →
- *     str (erster Text wiederholt). Bei „ist“ dagegen vorher Bytesumme
- *     mit Warnung, Ergebnis numerisch; ebenso, wenn das Subjekt schon
- *     eine Zahl ist (FF-139). Text mit Zahl bei −/÷: Bytesumme ohne
- *     Warnung, Ergebnis str; Produkt mit Zahl zuerst wiederholt ebenfalls
- *     den Text (FF-139).
- *
- *  Deutsche Typnamen
- *   - „Ganzzahl“, „Kommazahl“, „Zeichenkette“, „Zeichen“, „Liste von
- *     <Elementtyp im Plural>“, „Feld <Z>×<S> von ...“, Strukturname,
- *     „Funktion“, „nichts“. Plural-Formen als kleine Tabelle.
+ *  ergebnistypRechnung (REQ-SYN-14)
+ *   - Zwei Zahlen: SUMME/DIFFERENZ/PRODUKT int bei zwei int, sonst double;
+ *     QUOTIENT immer double.
+ *   - SUMME mit Texten: lauter Texte → str (aneinandergehängt); Ausnahme:
+ *     lauter Zahl-Strings, mindestens einer mit Leerraum → Zahl. Ist ein
+ *     Operand eine Zahl → Zahl.
+ *   - DIFFERENZ/QUOTIENT mit Texten: jeder Text wird zur Zahl → Zahl.
+ *   - PRODUKT: Zahl-Strings zählen als Zahl; mit mindestens einem Text, der
+ *     kein Zahl-String ist → str (Wiederholung).
+ *   - Der Ergebnistyp kann damit vom INHALT eines Strings abhängen; der
+ *     Inhalt kommt aus der Konstantenfaltung (siehe Typpruefung).
  *
  * ----------------------------------------------------------------------------
  *  Randfälle
  * ----------------------------------------------------------------------------
- *  - double → int: Abschneiden zur Null; Werte außerhalb des int-Bereichs
- *    (NaN, ±∞, > 2^63) → Laufzeitfehler oder undefiniert? Vorschlag:
- *    Laufzeitfehler (F-019, F-070).
- *  - Bytesumme eines leeren Strings = 0 (F-042).
+ *  - Werte außerhalb des Wertebereichs: Compile-Fehler, wenn es beim
+ *    Kompilieren feststeht, sonst Laufzeitfehler mit Exit-Code 7
+ *    (REQ-SYN-01). NaN kann nicht entstehen; ein Betrag unter dem kleinsten
+ *    normalisierten Wert wird 0,0.
+ *  - Byte-Summe des leeren Strings = 0.
  *
  * ----------------------------------------------------------------------------
- *  Abhängigkeiten von offenen Fragen
+ *  Geklärte Fragen
  * ----------------------------------------------------------------------------
- *  F-041 (gesamte Matrix), F-042, F-043, F-044, F-057.
+ *  F-019, F-070 Überlauf ist ein Fehler (REQ-SYN-01, REQ-SEM-06).
+ *  F-041 Matrix und Banker's Rounding (REQ-SYN-02).
+ *  F-042 UTF-8-Bytes (REQ-SYN-02).
+ *  F-043, F-044 Ergebnistypen und Reihenfolge (REQ-SYN-14).
+ *  F-054 kein Struktur-Fallback mehr, Einzelwert ist ein Fehler
+ *        (REQ-SYN-11).
+ *  F-057 Elementtyp von Listen (REQ-SYN-01, REQ-SYN-13).
+ *  FF-137, FF-139 Rechnen mit Texten: abgelöst durch REQ-SYN-14.
  */
 
 #include "deutsch/semantik/Typ.hpp"

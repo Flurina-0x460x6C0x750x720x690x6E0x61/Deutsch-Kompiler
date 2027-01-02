@@ -11,8 +11,6 @@
  * eigenen Prüfer des Zwischencodes. Codegenerator und Linker werden an
  * Bytefolgen und an ausgeführten Mini-Programmen geprüft. Es wird kein
  * externes Werkzeug benötigt.
- *
- * Legende: [V:F-xxx] = Erwartung vorläufig, hängt von offener Frage ab.
  */
 
 // ---------------------------------------------------------------------------
@@ -20,66 +18,113 @@
 // ---------------------------------------------------------------------------
 //
 // Grundgerüst
-//   1. Leeres Programm → enthält den Programmeinstieg mit Aufrufen
-//      deu_programmstart und deu_programmende.
+//   1. Hauptprogramm nur mit „Das Programm endet hier.“ → Programmeinstieg
+//      mit deu_programmstart und deu_programmende; Exit-Code 0 (REQ-SEM-07).
 //   2. Nur verwendete Laufzeitfunktionen werden als extern eingetragen.
-//   3. Zwei Module → Initialisierer in topologischer Reihenfolge
-//      [V:F-006].
+//   3. Beispiel 24 in beiden Reihenfolgen → nur der Top-Level-Code des
+//      Hauptprogramms wird erzeugt, nie der der Bibliothek; kein
+//      Initialisierer für Module (REQ-MOD-08).
+//   4. Exportierte Top-Level-Variable einer Bibliothek („Anna ist 5.“) →
+//      beginnt mit dem Standardwert 0 (REQ-SYN-08).
+//   5. Bibliothek: Code nach dem Marker erscheint nicht im Zwischencode
+//      (REQ-MOD-06); Text hinter „Das Programm endet hier.“ nie.
+//   6. „Das Programm endet hier.“ in einer Verzweigung → deu_programmende in
+//      diesem Block; „Die Funktion endet hier.“ → Rücksprung mit dem
+//      Standardwert des Rückgabetyps (REQ-SEM-07).
 //
 // Anweisungen
-//   4. Beispiel 1 → String-Konstante „Flurina“, Aufruf deu_ausgabe_text.
-//   5. Beispiel 3 → Ausgabemodus GROSS.
-//   6. Beispiel 8 → Schleife mit Vergleich „kleiner gleich“ und Inkrement
-//      um 1 am Ende des Rumpfs (REQ-SEM-02).
-//   7. Beispiel 10 → Schleife ohne Inkrement [V:F-032].
-//   8. Beispiel 15 → Multiplikation von Ganzzahlen.
-//   9. Quotient zweier int → Gleitkommadivision + Prüfung auf 0 [V:F-043].
-//  10. Beispiel 21 → Funktion mit zwei Parametern, Rückgabe [V:F-050].
-//  11. Beispiel 27 → deu_liste_tiefe_kopie für „übergibt“, nur
-//      deu_behalte für „zeigt“ [V:F-058].
+//   7. Beispiel 1 → String-Konstante „Flurina“, Aufruf deu_ausgabe_text,
+//      danach genau ein deu_ausgabe_zeilenende.
+//   8. Beispiel 3 → Ausgabemodus GROSS.
+//   9. Beispiel 8 → do-while-Schleife mit Vergleich „kleiner gleich“ und
+//      Schritt + 1 am Ende des Rumpfs (REQ-SEM-02).
+//  10. Beispiel 10 → do-while-Schleife mit Vergleich „kleiner“, ohne
+//      Schritt (REQ-SEM-02).
+//  11. „solange“ vor dem Rumpf → Prüfung vor dem ersten Durchlauf.
+//  12. Weiter in einer Schleife mit Schritt → Sprung auf den Schritt;
+//      Abbruch → Sprung auf das Ende.
+//  13. „verliert dabei“ ohne „immer“ → nur im ersten Durchlauf je Betreten,
+//      mit „immer“ → in jedem Durchlauf (REQ-SYN-16).
+//  14. Beispiel 15 → deu_int_multipliziere.
+//  15. Quotient zweier int → beide Operanden nach double,
+//      deu_double_dividiere; Ergebnis double (REQ-SYN-14).
+//  16. Beispiel 21 → eine Funktion mit zwei Parametern und Rückgabe; die
+//      Parametertypen kommen aus dem Modell (REQ-SYN-01).
+//  17. Beispiel 27 → deu_objekt_tiefe_kopie für „übergibt“, derselbe Zeiger
+//      für „zeigt“ (REQ-SYN-03).
+//  18. „schenkt“ eine Liste → Kopie und deu_liste_leeren für die Quelle.
+//  19. Array-Zugriff → Zeile und Feldnummer ab 1, wie im Quelltext
+//      (REQ-SYN-12).
+//  20. Umwandlung String → Zahl: Warnen = 0, wenn der Inhalt beim
+//      Kompilieren feststeht, sonst 1 (REQ-SYN-02).
+//  21. Zahlenabfrage in eine Textvariable → deu_eingabe_text mit
+//      Zahlenabfrage = 1 (REQ-SYN-18).
+//
+// Speicherverwaltung (REQ-SYN-03)
+//  22. Funktion mit lokalem Text → deu_rahmen_betreten am Anfang,
+//      deu_rahmen_verlassen vor jedem Rücksprung.
+//  23. Referenz von außen auf eine lokale Liste → tiefe Kopie vor dem
+//      Scope-Ende.
+//
+// Zufallszahlen (REQ-SEM-03)
+//  24. Keine Zufallsanweisung, oder nur in einer nie aufgerufenen Funktion
+//      bzw. in einem nachweislich nie ausgeführten Zweig → keine
+//      Werte-Arrays; fehlende Master-Tabellen sind dann kein Fehler.
+//  25. Zufallsanweisung in einem Zweig, der von einer Eingabe abhängt →
+//      beide Werte-Arrays mit je 250 001 Werten.
+//  26. Werte-Array = Werte der Master-Tabelle in der Reihenfolge der
+//      Sprung-Indizes ab einem beliebigen Startindex.
+//  27. Je Fehlerart eine fehlerhafte Master-Tabelle → passendes Makro
+//      FEHLER_MASTERTABELLE_*, Exit-Code 1; beide leer → nur
+//      FEHLER_MASTERTABELLEN_BEIDE_LEER; beide fehlerhaft → zuerst
+//      Ganzzahlen, dann Gleitkommazahlen.
+//  28. „zwischen 5 und 7“ → Konstante 6, kein Aufruf von deu_zufall_int.
 //
 // Zwischencode
-//  12. String mit Umlauten → Hex-Escapes in der Textform, Bytelänge
+//  29. String mit Umlauten → Hex-Escapes in der Textform, Bytelänge
 //      korrekt.
-//  13. Gleitkommakonstante 0,1 → exaktes Bitmuster.
-//  14. Code nach einer Rückgabe → neuer Block, Zwischencode bleibt gültig.
-//  15. Prüfer: Block ohne Abschlussbefehl, unbekanntes Sprungziel und
+//  30. Gleitkommakonstante 0,1 → exaktes Bitmuster in binary256.
+//  31. Ganzzahlkonstante, die nicht in 64 Bit passt → alle 32 Byte korrekt.
+//  32. Code nach einer Rückgabe → neuer Block, Zwischencode bleibt gültig.
+//  33. Prüfer: Block ohne Abschlussbefehl, unbekanntes Sprungziel und
 //      unpassende Typen werden erkannt.
 //
 // X86Codegenerator
-//  16. Kodierer: ausgewählte Befehle (mov, add, imul, cmp, jcc, call, ret,
-//      addsd, cvtsi2sd) → erwartete Bytefolgen, auch mit r8–r15 (REX).
-//  17. Direktwert außerhalb von 32 Bit → mov mit 64-Bit-Direktwert.
-//  18. Aufruf mit mehr als sechs Ganzzahlargumenten → Rest auf dem Stapel,
-//      Stapel vor dem call auf 16 Bytes ausgerichtet.
-//  19. Sprungziele innerhalb einer Funktion sind nach dem zweiten
+//  34. Kodierer: ausgewählte Befehle (mov, lea, add, imul, cmp, jcc, call,
+//      ret) → erwartete Bytefolgen, auch mit r8–r15 (REX).
+//  35. Direktwert außerhalb von 32 Bit → mov mit 64-Bit-Direktwert.
+//  36. Aufruf mit mehr als sechs Argumenten → Rest auf dem Stapel, Stapel
+//      vor dem call auf 16 Bytes ausgerichtet.
+//  37. Sprungziele innerhalb einer Funktion sind nach dem zweiten
 //      Durchlauf eingetragen; Aufrufe erzeugen Verschiebungen.
 //
 // ElfLinker
-//  20. Ein Objektmodul mit _start → gültige ELF-Datei (Kopf, Segmente,
+//  38. Ein Objektmodul mit _start → gültige ELF-Datei (Kopf, Segmente,
 //      Einsprungadresse); Programm läuft und endet mit dem erwarteten
 //      Exit-Code.
-//  21. Jede unterstützte Verschiebungsart → erwarteter Wert an der Stelle.
-//  22. Undefiniertes Symbol, doppelt definiertes Symbol, unbekannte
+//  39. Jede unterstützte Verschiebungsart → erwarteter Wert an der Stelle.
+//  40. Undefiniertes Symbol, doppelt definiertes Symbol, unbekannte
 //      Verschiebungsart, abgeschnittenes Archiv → Fehler, keine
 //      Ausgabedatei.
-//  23. Aus dem Archiv werden nur benötigte Mitglieder übernommen.
-//  24. Nach einem Fehler und nach Erfolg bleibt außer dem Programm keine
+//  41. Aus dem Archiv werden nur benötigte Mitglieder übernommen.
+//  42. Nach einem Fehler und nach Erfolg bleibt außer dem Programm keine
 //      Datei zurück (REQ-MOD-09).
 //
 // Namensmangling
-//  25. „Verkäufer“ und „Verkaeufer“ → unterschiedliche Symbole.
-//  26. Überladene Funktionen (2 und 3 Parameter) → unterschiedliche
-//      Symbole [V:F-050].
-//  27. Kein erzeugter Name beginnt mit „deu_“.
+//  43. „Verkäufer“ und „Verkaeufer“ → unterschiedliche Symbole.
+//  44. Überladene Funktionen (2 und 3 Parameter) → unterschiedliche
+//      Symbole (REQ-SYN-01).
+//  45. Kein erzeugter Name beginnt mit „deu_“.
+//  46. Funktions- und Bibliotheknamen kommen in den Bytes des fertigen
+//      Programms nicht vor (REQ-MOD-05).
 //
 // Konsistenz Kompiler ↔ Laufzeit
-//  28. Für jede LaufzeitFunktion wird ein Mini-Programm erzeugt und mit dem
+//  47. Für jede LaufzeitFunktion wird ein Mini-Programm erzeugt und mit dem
 //      eigenen Linker gegen die Laufzeitbibliothek gelinkt.
-//  29. Die Laufzeitbibliothek benötigt kein Symbol aus libc, libstdc++,
+//  48. Die Laufzeitbibliothek benötigt kein Symbol aus libc, libstdc++,
 //      libgcc oder compiler-rt (Linken aller Mitglieder ohne undefinierte
 //      Symbole).
 //
-// Fehlerort (F-070)
-//  30. Aufrufe, die fehlschlagen können, erhalten Dateiname und Zeile als
-//      letzte Argumente.
+// Laufzeitfehler (REQ-SEM-06)
+//  49. Kein Laufzeitaufruf erhält Dateiname oder Zeile; der Pfad der
+//      Quelldatei kommt im fertigen Programm nicht vor.

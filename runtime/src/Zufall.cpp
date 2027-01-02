@@ -3,15 +3,16 @@
  * @brief Komponente: Laufzeitbibliothek – Zufallszahlen (REQ-SEM-03).
  *
  * Verantwortung:
- *   Tabellenbasierter Zufallszahlengenerator für
- *   „sagt eine zufällige Zahl zwischen A und B“ (Beispiel 31, 32) und für
- *   die Zufallsauswahl „wählt ein ... aus“ (Beispiel 33).
+ *   Liest Werte aus den beiden Werte-Arrays des Programms und bildet sie ab
+ *   für „sagt eine zufällige Zahl zwischen A und B“ (Beispiele 31, 32) und
+ *   für die Zufallsauswahl „wählt ein ... aus“ (Beispiel 33).
  *
  * Rolle in der Pipeline:
- *   Der Kompiler berechnet die EFFEKTIVEN Grenzen (int: [A+1, B−1],
- *   double: [A+0,1; B−0,1]), prüft leere Intervalle und faltet den Fall
- *   B − A == 2 zu einer Konstante (semantik/Konstantenfaltung). Die
- *   Laufzeit erhält nur noch min_eff und max_eff.
+ *   Der Kompiler prüft die Breite des Bereichs, faltet den Fall B − A == 2
+ *   (nur Ganzzahlen) zu einer Konstante (semantik/Konstantenfaltung) und
+ *   erzeugt aus den Master-Tabellen die Werte-Arrays
+ *   (codegen/ZwischencodeGenerator). Effektive Grenzen: Ganzzahlen
+ *   [A+1, B−1], sonst [A + 10^-70, B − 10^-70].
  */
 
 #include "deutsch_laufzeit/Laufzeit.hpp"
@@ -20,54 +21,69 @@
 // Geplante Typen und Schnittstellen
 // ---------------------------------------------------------------------------
 //
-// Funktionen:
-//   - deu_zufall_int(min_eff, max_eff) → int
-//       Abbildung laut Spezifikation: min_eff + (r_int mod (max_eff −
-//       min_eff + 1)). Modulo-Bias wird vorläufig in Kauf genommen (F-063).
-//   - deu_zufall_double(min_eff, max_eff) → double
-//       Ablauf laut REQ-SEM-03 (FF-070, FF-090, FF-103): Ganzzahl g aus
-//       dem ganzzahligen Teil des Bereichs (Ganzzahl-Werte), Bruchteil b
-//       in (0, 1) (Gleitkomma-Werte). Liegt g + b außerhalb von
-//       [min_eff, max_eff], b := (b / 10) + Bruchteil(min_eff); liegt die
-//       Summe danach noch über max_eff, ein zweites Mal auf das Ergebnis
-//       anwenden; hilft auch das nicht (oder ist max_eff ganzzahlig), neue
-//       Ganzzahl g wählen und den zuletzt berechneten Bruchteil behalten.
-//       Keine lineare Abbildung min_eff + r · (max_eff − min_eff).
-//   - Interne Funktion für Listenindex [0, Länge − 1] (Liste.cpp).
+//   - deu_zufall_int(Ziel, min_eff, max_eff):
+//       min_eff + (r mod (max_eff − min_eff + 1)), r aus dem Werte-Array der
+//       Ganzzahlen.
+//   - deu_zufall_double(Ziel, Untergrenze, Obergrenze): geschriebene
+//       Grenzen A und B; Ablauf siehe unten.
+//   - Interne Funktion für die Zufallsauswahl: r mod Länge (Liste.cpp).
 //
-// Interne Struktur „Generator“:
-//   Laut REQ-SEM-03 erzeugt der KOMPILER aus den Master-Tabellen
-//   (Mastertabelle_Ganzzahl.txt, Mastertabelle_Gleitkommazahl.txt;
-//   Einträge Index, Sprung-Index, Wert) je ein Werte-Array (Ablauf
-//   „Index → Sprung-Index → nächster Index“, zeitabhängiger Startindex)
-//   und bettet nur diese Werte-Arrays in das erzeugte Programm ein. Die
-//   Laufzeit enthält keine Master-Tabelle und keinen eigenen Generator:
-//     - Bei der ersten Zufallszahl wird der Index in das Werte-Array aus
-//       der Systemzeit abgeleitet (analog srand(time(NULL))).
-//     - Jede weitere Zufallszahl: Zähler + 1; nach Index 250 000 weiter
-//       bei 0 (FF-070, FF-090).
+// Zustand: je Werte-Array ein eigener Zähler.
 //
 // ---------------------------------------------------------------------------
-// Algorithmen / Ablauf – Seed
+// Algorithmen / Ablauf – nächster Wert eines Werte-Arrays
 // ---------------------------------------------------------------------------
 //
-//   - Der erste Index hängt nur von der Systemzeit ab (FF-090).
-//   - Es gibt keine Umgebungsvariable DEUTSCH_ZUFALL_SEED (entfällt laut
-//     FF-103), auch nicht für Tests; Zufallsausgaben werden in Tests nur
-//     auf den effektiven Bereich geprüft.
+//   - Das Programm enthält nur die Werte-Arrays (je 250 001 Werte), keine
+//     Master-Tabelle und keine Sprung-Indizes. Jeder Start desselben
+//     Programms verwendet dieselben Arrays.
+//   - Erster Wert aus einem Array: Index aus der Systemzeit, analog
+//     srand(time(NULL)).
+//   - Jeder weitere Wert aus demselben Array: Zähler + 1; nach dem Index
+//     250 000 weiter bei 0.
+//   - Es gibt keine Umgebungsvariable und keine andere Einstellung für
+//     einen Seed, auch nicht für Tests.
+//
+// ---------------------------------------------------------------------------
+// Algorithmen / Ablauf – Gleitkommazahl
+// ---------------------------------------------------------------------------
+//
+//   1. Ganzzahl g aus dem ganzzahligen Teil des Bereichs (Werte-Array der
+//      Ganzzahlen); eine ganzzahlige Obergrenze gehört nicht dazu
+//      („zwischen 5,0 und 100,0“: 5 bis 99). Bruchteil b in (0, 1) aus dem
+//      Werte-Array der Gleitkommazahlen. Ergebnis ist g + b.
+//   2. Liegt g + b unter der effektiven Untergrenze:
+//      b := (b / 10) + Bruchteil der effektiven Untergrenze.
+//   3. Liegt g + b über der effektiven Obergrenze: dieselbe Formel, höchstens
+//      zweimal hintereinander auf das jeweils letzte b.
+//   4. Noch immer darüber: neue Ganzzahl g (kann dieselbe sein), b bleibt;
+//      dann wieder ab Schritt 2.
+//   5. Nach einer neuen Ganzzahl und zwei weiteren Anwendungen noch immer
+//      darüber: neuer Bruchteil b zur aktuellen Ganzzahl; dann wieder ab
+//      Schritt 2.
+//   Anteile eines berechneten Bruchteils unter 10^-70 werden abgeschnitten,
+//   nicht gerundet.
+//
+//   Genauigkeit (REQ-SEM-03): Grenzen und Bruchteil behalten 10^-70,
+//   unabhängig von den Stellen der Ganzzahl. Dass eine Gleitkommazahl je
+//   weiterer Stelle vor dem Komma eine Nachkommastelle weniger hat
+//   (REQ-SYN-01), wirkt erst nach dem Addieren und ist für die Wahl
+//   unerheblich. Umsetzung: g und b getrennt halten, die Grenzen exakt
+//   vergleichen und erst am Ende addieren.
 //
 // ---------------------------------------------------------------------------
 // Randfälle und Fehlerbedingungen
 // ---------------------------------------------------------------------------
 //
-//   - min_eff > max_eff: darf nicht vorkommen (Kompiler prüft); im
-//     Debug-Build interner Fehler.
-//   - max_eff − min_eff + 1 läuft über (extreme int-Grenzen): mit
-//     vorzeichenloser 64-Bit-Arithmetik rechnen.
-//   - Leere Liste bei Zufallsauswahl: Laufzeitfehler (Liste.cpp).
+//   - Zu schmaler Bereich: kommt nicht vor, der Kompiler meldet ihn
+//     (FEHLER_ZUFALL_KEINE_GANZZAHL_IM_BEREICH,
+//     FEHLER_ZUFALL_BEREICH_ZU_SCHMAL).
+//   - max_eff − min_eff + 1 kann bei extremen Grenzen den Wertebereich
+//     überschreiten: vorzeichenlos mit 256 Bit rechnen.
+//   - Leere Liste bei der Zufallsauswahl: Laufzeitfehler (Liste.cpp).
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   Keine (REQ-SEM-03 ist mit FF-103 vollständig festgelegt).
+//   - F-063: Werte-Arrays, Zähler, Grenzen, kein Seed (REQ-SEM-03).

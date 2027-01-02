@@ -16,76 +16,90 @@
  *     Modul-Scope.
  *
  *  1. Pronomenaufloesung (pro Modul)
- *     Setzt Bezüge von Pronomen, „dies“ und Pronomen-Subjekten. Muss vor
- *     der Namensaufloesung laufen, weil aus „ihr Tank“ ein FeldZugriff auf
- *     ein noch unaufgelöstes Subjekt wird. Kann rein syntaktisch arbeiten
- *     (Bezug = Subjekt des Satzes), Feld-vs.-Wertnomen-Entscheidung (F-015)
- *     wird nur vorgemerkt und nach der Typpruefung finalisiert.
+ *     Setzt Bezüge von Pronomen, „dies“, Pronomen-Subjekten sowie „die
+ *     zwei“/„beide“ (REQ-LEX-02, REQ-LEX-09, REQ-SEM-04). Muss vor der
+ *     Namensaufloesung laufen, weil aus „ihr Tank“ ein FeldZugriff auf ein
+ *     noch unaufgelöstes Subjekt wird. Arbeitet rein syntaktisch; ob das
+ *     Wort ein Feld oder ein Wertnomen ist, wird vorgemerkt und in Pass 4
+ *     entschieden.
  *
- *  2. Namensaufloesung, Phase A (alle Module, topologische Reihenfolge)
- *     Sammelt Funktionsdefinitionen und Strukturtypen (Deklarationen ohne
- *     Körper) → Aufrufe vor der Definition und modulübergreifende
- *     Überladung möglich (F-051, F-005). Danach Importe verknüpfen.
+ *  2. Namensaufloesung, Phase A (alle Module)
+ *     Sammelt Einbindungen, Funktionsdefinitionen, Strukturtypen und die
+ *     Namen der Top-Level-Variablen. Nötig, weil sich Dateien gegenseitig
+ *     einbinden dürfen (REQ-MOD-10) und weil Namenskonflikte auch spätere
+ *     Definitionen betreffen (REQ-SYN-01, REQ-SYN-08). Ein Aufruf VOR der
+ *     Definition bleibt trotzdem ein Fehler (REQ-SYN-07).
  *
  *  3. Namensaufloesung, Phase B (pro Modul, Quelltextreihenfolge)
- *     Variablen deklarieren (implizit bei Erstzuweisung, F-048),
- *     Referenzen auflösen, UnquotiertesWort entscheiden (F-036),
- *     Arrayziel ergänzen (F-056), Überladungsmenge an Aufrufen setzen.
+ *     Variablen deklarieren (implizit, REQ-SYN-09), Namen und qualifizierte
+ *     Namen auflösen, Funktion nach Arität wählen, Scopes und Rekursion
+ *     prüfen (REQ-SYN-07, REQ-SYN-08).
  *
- *  4. Typpruefung (pro Modul; Funktionsinstanzen bei Bedarf)
- *     Inferenz, implizite Konvertierungen inkl. Warnungen (REQ-SYN-02),
- *     Überladungsauflösung nach Arität/Typen, Instanziierung generischer
- *     Funktionen (F-050), Struktur-Feldtypen (F-040).
- *     Danach: offene Pronomen-Entscheidungen (F-015) finalisieren.
- *
- *  5. Konstantenfaltung
- *     Compile-Zeit-Werte (Literale, unveränderte Variablen bis zur
- *     Verwendung, Bytesumme konstanter Strings); Zufall mit B−A == 2
- *     (REQ-SEM-03); Division durch konstante 0 → Fehler.
+ *  4. Typpruefung (pro Modul) zusammen mit 5. Konstantenfaltung
+ *     Inferenz mit Backtracking, implizite Konvertierungen und ihre
+ *     Warnungen (REQ-SYN-01, REQ-SYN-02). Die Typen hängen stellenweise vom
+ *     Wert ab (ein Zahl-String legt den Typ wie seine Zahl fest), und viele
+ *     Meldungen nennen Werte. Die Typpruefung fragt den Wert deshalb
+ *     Anweisung für Anweisung bei der Konstantenfaltung ab; diese wertet
+ *     nur bereits typisierte Ausdrücke aus. Danach prüft die
+ *     Konstantenfaltung, was das ganze Programm betrifft (Zufall,
+ *     Endlosschleifen, Erreichbarkeit).
  *
  *  6. DialogAnalyse (REQ-SEM-01)
- *     Platzhalter in Ausgaben/Dateitexten, Operation für „rechnet es aus“.
- *     Konstantenwerte von A und B aus Pass 5 nur für die automatische
- *     Ersetzung und ihre Warnung (FF-112, FF-124, FF-130).
+ *     Bestimmt für „rechnet es aus“ die erfragte Operation und fügt die
+ *     Rechnung ein. Platzhalter hat bereits der Parser in
+ *     InterpolierteZeichenkette-Knoten zerlegt.
  *
  *  7. Referenzanalyse (REQ-SYN-03)
- *     Markiert Kopier-/Referenzsemantik an Zuweisungen und
- *     Listenoperationen; benötigt Typen (nur Listen/Strukturen relevant).
+ *     Kennzeichnet tiefe Kopien, Referenzen, zu leerende Quellen und
+ *     Kopien am Scope-Ende; benötigt Typen.
  *
  *  8. Modellaufbau
- *     - Einteilung jedes Moduls in Initialisierungs- und Hauptanweisungen:
- *         * Bibliotheksmodul: Top-Level-Code wird NIE ausgeführt
- *           (REQ-MOD-08); Bibliotheken liefern nur Funktionen und
- *           Strukturen. Deshalb sind Funktionen, die Top-Level-Variablen
- *           ihrer Bibliothek verwenden, beim Einbinden ein Fehler bzw. eine
- *           Warnung (REQ-SYN-08, FF-088, FF-100; siehe Namensaufloesung).
- *           Code nach dem Marker wird bei Verwendung als Bibliothek nicht
- *           kompiliert (REQ-MOD-06).
- *         * Hauptmodul: Code vor dem Marker = Initialisierung, Code danach
- *           = Hauptanweisungen; ohne Marker: alles = Hauptanweisungen.
- *     - Funktionsdefinitionen sind keine ausführbaren Anweisungen und
- *       gehören keiner der Listen an (Ort im Quelltext egal).
- *     - Initialisierungsreihenfolge = topologische Modulreihenfolge.
+ *     - Hauptprogramm: alle Top-Level-Anweisungen vor und nach dem Marker
+ *       in Quelltextreihenfolge, bis zum festen Endpunkt (REQ-MOD-08,
+ *       REQ-SEM-07).
+ *     - Bibliothek: Top-Level-Code wird NIE ausgeführt; sie liefert
+ *       Funktionen, Strukturen und Top-Level-Variablen. Eine exportierte
+ *       Top-Level-Variable hat den Standardwert ihres Typs, bis ihr das
+ *       laufende Programm zum ersten Mal etwas zuweist (REQ-SYN-08). Code
+ *       nach dem Marker wird bei Verwendung als Bibliothek nicht kompiliert
+ *       (REQ-MOD-06).
+ *     - Funktionsdefinitionen sind keine ausführbaren Anweisungen.
+ *     - Die Erreichbarkeit der Zufallsanweisungen bestimmt, ob das Programm
+ *       die beiden Werte-Arrays erhält (REQ-SEM-03).
  *
- *  Abbruchkriterien: Jeder Pass läuft auch nach Fehlern früherer Pässe;
- *  Ausnahme: Ist Pass 2 an Zyklen o. Ä. gescheitert (sollte durch die Komponente module
- *  ausgeschlossen sein), wird abgebrochen. Codegen nur bei
- *  „fehlerfrei“.
+ *  Jeder Pass läuft auch nach Fehlern früherer Pässe, damit alle Meldungen
+ *  gesammelt werden (NFR-03). Codegen nur bei „fehlerfrei“.
  *
  * ----------------------------------------------------------------------------
  *  Randfälle
  * ----------------------------------------------------------------------------
- *  - Mehrere Einstiegspunkt-Marker → Fehler (Parser oder hier, F-069).
- *  - Marker innerhalb eines Blocks/Funktionskörpers → Fehler (F-038).
- *  - Variable in Bibliothek nach dem Marker, die im Hauptprogramm genutzt
- *    wird – irrelevant, da Variablen nach F-005 a nicht exportiert werden.
+ *  - Zyklische Einbindungen sind erlaubt, auch mit dem Hauptprogramm; ein
+ *    Fehler ist erst ein Zugriff A.B.<Name> (REQ-MOD-10).
+ *  - Marker, Einbindungen und Funktionsdefinitionen innerhalb eines Blocks
+ *    oder Funktionskörpers sind nicht zulässig (EBNF simple_statement) und
+ *    werden schon vom Parser gemeldet, ebenso „Das Programm endet hier.“ in
+ *    einer Funktion und „Die Funktion endet hier.“ außerhalb (REQ-SEM-07).
+ *  - Eine Bibliothek, die übergeben, aber nirgends eingebunden wird, gehört
+ *    nicht zum Modell (REQ-MOD-03).
+ *  - Mehrere Marker in einer Datei regelt die Spezifikation nicht.
  *
  * ----------------------------------------------------------------------------
- *  Abhängigkeiten von offenen Fragen
+ *  Geklärte Fragen
  * ----------------------------------------------------------------------------
- *  F-005 (Importe in Phase A), F-006/F-069 (Einteilung in Listen),
- *  F-007 (ein Modell für alle Module), F-015 (verzögerte Entscheidung),
- *  F-050 (Instanzen).
+ *  F-005 qualifizierter Zugriff (REQ-MOD-05).
+ *  F-006, F-069 Ausführung und Marker (REQ-MOD-06, REQ-MOD-08).
+ *  F-007 ein Modell für alle Module (REQ-MOD-09).
+ *  F-015 Feld vor Wertnomen (REQ-SYN-10).
+ *  F-036 Wörter ohne Anführungszeichen sind immer Bezeichner.
+ *  F-038 erlaubte Anweisungen in Blöcken (EBNF simple_statement).
+ *  F-040 Feldtypen, F-048 implizite Deklaration, F-050 Überladung, F-051
+ *        Aufruf erst nach der Definition (REQ-SYN-01, -07, -09).
+ *  F-056 der Arrayname ist Pflicht (REQ-SYN-12).
+ *  FF-088, FF-100 Bibliotheksfunktionen dürfen Top-Level-Variablen ihrer
+ *        Bibliothek verwenden, ohne Meldung (REQ-SYN-08).
+ *  FF-112, FF-124, FF-130 automatische Ersetzung in Antworten entfällt samt
+ *        Warnung (REQ-SEM-01).
  */
 
 #include "deutsch/semantik/SemantischeAnalyse.hpp"

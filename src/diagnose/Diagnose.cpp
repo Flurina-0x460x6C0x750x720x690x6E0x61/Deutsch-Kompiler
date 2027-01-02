@@ -14,40 +14,40 @@
 // Algorithmen / Ablauf
 // =============================================================================
 //
-// erzeuge(Code, Bereich, Argumente...)
-//   1. Vorlage zum Code im Meldungskatalog nachschlagen. Unbekannter Code
-//      ist ein Programmierfehler (assert im Debug-Build; im Release eine
-//      generische Fehlermeldung mit dem Code, damit nie still verschluckt
-//      wird).
-//   2. Platzhalter ersetzen. Geplantes Platzhalterformat: nummerierte
-//      geschweifte Klammern ({0}, {1}, ...), damit die Reihenfolge in einer
-//      späteren Übersetzung (F-073) geändert werden kann. Umsetzung mit
-//      einer kleinen eigenen Ersetzungsfunktion für {n}: <format> ist zwar
-//      C++20, wird aber nicht von jeder Standardbibliothek gleich lange
-//      unterstützt (libstdc++ erst ab GCC 13). Eine eigene Funktion hält
-//      den Kompiler unabhängig vom verwendeten C++-Compiler.
-//   3. Prüfen, ob die Anzahl der Argumente zur Vorlage passt (Debug-Prüfung;
-//      der Katalog hinterlegt die erwartete Anzahl).
-//   4. Schwere aus dem Katalog übernehmen.
+// erzeuge(Meldung, Bereich, Argumente...)
+//   1. Vorlage zur Meldung im Meldungskatalog nachschlagen. Die Aufzählung
+//      stellt sicher, dass es nur bekannte Meldungen gibt.
+//   2. Platzhalter ersetzen. Die Vorlagen aus Fehlermeldungen.hpp verwenden
+//      benannte Platzhalter in spitzen Klammern (<Wert>, <Name> ...); die
+//      Argumente werden deshalb als Paare (Platzhalter, Wert) übergeben.
+//      Umsetzung mit einer kleinen eigenen Ersetzungsfunktion.
+//      Ein Platzhalter mit Schrägstrichen (<Funktion/Struktur/Variable>)
+//      steht für genau eine der genannten Möglichkeiten.
+//   3. Prüfen, ob zu jedem Platzhalter der Vorlage ein Argument vorliegt
+//      (Debug-Prüfung). <Datei>, <Zeile> und <Spalte> kommen aus dem Bereich
+//      bzw. der Datei, nicht aus den Argumenten.
+//   4. Schwere und Fehlercode aus dem Katalog übernehmen.
 //
-// Hinweise anhängen
-//   - Methode mitHinweis(Text, optionaler Bereich) gibt eine erweiterte
-//     Kopie zurück (Diagnose bleibt Werttyp).
+// Gemeinsame Hilfsfunktion zahlwort(Anzahl)
+//   - Zahlwort bis „zwölf“, darüber Ziffern (<Anzahl> in den Meldungen zur
+//     doppelten Übergabe, REQ-MOD-07). In den übrigen Texten stehen Ziffern.
 
 // =============================================================================
 // Randfälle und Fehlerbedingungen
 // =============================================================================
 //
-// - Argumente, die selbst geschweifte Klammern enthalten (z. B. Strings aus
-//   dem Quelltext), dürfen nicht erneut interpretiert werden – std::vformat
-//   ersetzt nur in der Vorlage, nicht in den Argumenten; Vorlagen selbst
-//   müssen wörtliche Klammern verdoppeln.
-// - Sehr lange Argumente (ganze Zeichenketten aus dem Quelltext) werden für
-//   die Meldung gekürzt (z. B. 60 Zeichen + „…“), UTF-8-sicher an
-//   Codepoint-Grenzen.
+// - Argumente, die selbst spitze Klammern enthalten (z. B. Strings aus dem
+//   Quelltext mit „<Emma>“), dürfen nicht erneut ersetzt werden: Die Vorlage
+//   wird einmal von links nach rechts durchlaufen, eingesetzte Werte werden
+//   nicht noch einmal durchsucht.
+// - Werte und Literale werden ungekürzt eingesetzt, so wie sie im Quelltext
+//   stehen (z. B. <Literal>, REQ-SYN-01).
+// - Steht ein Wert beim Kompilieren nicht fest, übergibt die meldende
+//   Komponente den Standardwert des Typs (REQ-SYN-01, REQ-SYN-10).
 
 // =============================================================================
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // =============================================================================
 //
-// - F-073: Platzhalter-Reihenfolge nur relevant, falls übersetzt wird.
+// - F-073: Nur Deutsch (NFR-03); Platzhalter brauchen keine übersetzbare
+//   Reihenfolge.

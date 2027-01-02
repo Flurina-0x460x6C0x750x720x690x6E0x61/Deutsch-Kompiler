@@ -16,111 +16,174 @@
 // Algorithmen / Ablauf – Hauptschleife naechstesToken()
 // =============================================================================
 //
-// 0. Whitespace überspringen (Leerzeichen, Tab, CR, LF; REQ-LEX-02).
-//    Position fortschreiben (Zeile/Spalte inkrementell mitführen, CRLF als
-//    ein Umbruch). Flag nachWhitespace für das folgende Token setzen.
-//    Kommentare (F-025, z. B. „#“ bis Zeilenende) – erst nach Klärung
-//    aktivieren; bis dahin ist „#“ ein unerwartetes Zeichen.
+// 0. Leerraum (REQ-LEX-02a)
+//    - Position fortschreiben (Zeile/Spalte ab 1, Spalten in Codepoints,
+//      Tabulator = eine Spalte, CRLF und LF = ein Umbruch; NFR-02). Flags
+//      nachLeerzeichen und nachZeilenumbruch für das nächste Token setzen.
+//    - Leerraum am Zeilenende wird ignoriert; vor dem Melden wird deshalb
+//      geprüft, ob in der Zeile noch etwas folgt.
+//    - Leerraum am Zeilenanfang wird innerhalb von Blöcken und
+//      Funktionskörpern (INNERHALB_ZITAT) als Einrückung ignoriert, in
+//      beliebiger Anzahl und gemischt. Die Ausnahme für Leerzeichen gilt
+//      laut Spezifikation nur innerhalb von Anführungszeichen.
+//    - Sonst ist genau ein Leerzeichen erlaubt, auch zwischen zwei Sätzen.
+//      Je Leerraumfolge gibt es höchstens eine Meldung, und zwar für das
+//      erste überzählige Zeichen: FEHLER_ZU_VIELE_LEERZEICHEN oder
+//      FEHLER_TABULATOR, mit der Spalte dieses Zeichens. Überzählig ist
+//      jeder Tabulator und jedes Leerzeichen, das nicht am Anfang der Folge
+//      steht.
+//    - Ein Zeilenumbruch im Satz ist ein Fehler, den der Parser meldet
+//      (FEHLER_ZEILENUMBRUCH_IM_SATZ); er kennt den Satzanfang.
 //
 // 1. Dateiende → DATEIENDE.
 //
-// 2. Punkt „.“ (REQ-LEX-04)
-//    - Folgt Whitespace oder Dateiende → TERMINATOR.
-//    - Sonst: Punkt ist Teil eines Tokens. In der Praxis tritt das nur in
-//      Dateinamen (siehe 5) und – falls zugelassen – in Dezimalzahlen
-//      (F-018) auf; beides wird schon im jeweiligen Wort-/Zahlzweig
-//      verarbeitet. Ein alleinstehender Punkt ohne Folgewhitespace (z. B.
-//      „Ende.Weiter“) → Fehler E-LEX-001 mit Hinweis auf fehlendes
-//      Leerzeichen.
-//    - Im Zitatmodus Anweisungsblock/Funktionskörper gilt dieselbe Regel;
-//      das Blockende wirkt zusätzlich als Terminator (REQ-LEX-06) – das
-//      entscheidet aber der Parser (letzte Anweisung ohne Punkt).
+// 2. Anmerkung (REQ-LEX-07): Folgt am Satzanfang auf das Wort „Anmerkung“
+//    direkt „:“, wird kein Token erzeugt:
+//    - Steht danach in derselben Zeile ein öffnendes Anführungszeichen (eine
+//      der sechs Arten), ist sie mehrzeilig: bis zum zugehörigen
+//      schließenden Zeichen lesen; danach ist ein Punkt Pflicht, sonst
+//      Syntaxfehler.
+//    - Sonst gehört der Rest der Zeile dazu; er darf leer sein.
+//    - Innerhalb einer Anmerkung ist jedes Zeichen erlaubt (REQ-FILE-05).
 //
-// 3. Ziffer oder „-“ direkt gefolgt von Ziffer → Zahl
-//    - Ziffern lesen. Folgt „,“ UND unmittelbar danach eine Ziffer (kein
-//      Whitespace) → Dezimalzahl, Nachkommaziffern lesen → ZAHL_KOMMA.
-//      Sonst ZAHL_GANZ; das Komma wird als eigenes KOMMA-Token gelesen
-//      (Listenkomma). So wird „55, 55,8 und 4“ zu 55 , 55,8 und 4 (F-018).
-//    - Folgt „.“ + Ziffer (z. B. „55.8“) → Fehler E-LEX-004 mit Hinweis
-//      „Dezimaltrenner ist das Komma“ (F-018 (a)).
-//    - Wertebereich: Ganzzahl in 64 Bit mit Vorzeichen parsen
-//      (std::from_chars); Überlauf → E-LEX-005 (F-019). Kommazahl: Komma
-//      durch Punkt ersetzen und mit std::from_chars als double lesen
-//      (locale-unabhängig!).
-//    - Direkt angehängtes „€“ („5000€“) wird NICHT Teil der Zahl; die
-//      Schleife endet an „€“, das als EINHEIT_SYMBOL folgt (F-045).
-//    - Direkt angehängte Buchstaben („100km“) → Fehler oder Aufteilung
-//      (Vorschlag: Fehler mit Hinweis „Leerzeichen zwischen Zahl und
-//      Einheit“).
+// 3. Punkt „.“ (REQ-LEX-04)
+//    - Folgt Leerzeichen, Tabulator, Zeilenumbruch oder Dateiende →
+//      TERMINATOR. Ein Tabulator dahinter beendet den Satz ebenfalls, ist
+//      aber ein Fehler, wenn in der Zeile noch etwas folgt (siehe 0).
+//    - Sonst ist er Teil eines DATEINAME (siehe 4), auch am Anfang eines
+//      relativen Pfads („./“, „../“).
+//    - Am Ende des Inhalts eines Blocks oder Funktionskörpers gilt das Ende
+//      des Inhalts wie das Dateiende.
 //
-// 4. Anführungszeichen " bzw. '
-//    - Bis zum nächsten gleichen Anführungszeichen lesen (mehrzeilig
-//      erlaubt, F-020; keine Escape-Sequenzen bis zur Klärung).
-//    - Token ZITAT_DOPPELT bzw. ZITAT_EINFACH mit dem rohen Inhalt und der
-//      Startposition des Inhalts (für den Sub-Lexer).
-//    - Moduswächter: Im Modus Anweisungsblock ist " verboten (Blöcke nicht
-//      verschachtelbar, F-021), im Modus Funktionskörper ist ' verboten
-//      (F-022). Da der Block-/Körperinhalt bereits durch das äußere Zitat
-//      begrenzt wurde, kann ein verbotenes Zeichen hier eigentlich nur
-//      auftreten, wenn der äußere Lexer das Ende zu früh gefunden hat –
-//      deshalb ist die WICHTIGERE Prüfung im äußeren Lexer: Endet ein
-//      '...'-Zitat direkt nach „Zahl“ und folgt unmittelbar ein Bezeichner
-//      + ' (Muster aus Beispiel 23: „Zahl 'Emma' und“), gezielte Meldung
-//      E-SYN-003 statt eines unverständlichen Folgefehlers.
-//    - Nicht geschlossenes Anführungszeichen → E-LEX-002 an der Position
-//      des öffnenden Zeichens; Token bis Dateiende, damit der Parser
-//      weiterarbeiten kann.
-//    - Typografische Anführungszeichen („ “ ” » « ‚ ‘ ’) → E-LEX-003.
+// 4. DATEINAME (REQ-LEX-05) – wird vor Zahl und Wort geprüft
+//    - Vorausschau ab einem Wort-, Ziffern-, Pfad- oder Punktanfang: Enthält
+//      die Folge bis zum nächsten Leerraum einen Punkt, dem unmittelbar kein
+//      Leerraum und kein Ende folgt, ist sie ein DATEINAME. Der Name darf
+//      beliebig beginnen (klein, Ziffer, Pfad); die Endung ist Pflicht,
+//      welche es ist, ist egal.
+//    - „\ “ (Backslash, Leerzeichen) ist ein Leerzeichen im Namen; ein
+//      Leerzeichen ohne „\“ beendet das Token. Ein Punkt am Ende, dem
+//      Leerraum folgt, gehört nicht dazu. Ebenso beenden Komma,
+//      Doppelpunkt, Anführungszeichen und Klammern das Token (Vorschlag;
+//      die Spezifikation nennt nur das Leerzeichen).
+//    - Pfadtrenner unter Linux ist „/“; der ganze Pfad ist ein Token.
+//    - „Multiplikation.Flurina“ und „Zug.Hallo“ sind hier ebenfalls
+//      DATEINAME; die Unterscheidung vom qualifizierten Namen folgt später
+//      (REQ-MOD-05).
+//    - Ein vergessenes Leerzeichen nach dem Punkt („5.Anna ...“) und ein
+//      Dezimalpunkt („55.8“) ergeben damit ebenfalls ein DATEINAME-Token;
+//      der Parser meldet dort einen Syntaxfehler. Eine eigene Meldung dafür
+//      legt die Spezifikation nicht fest.
 //
-// 5. Großbuchstabe → Wort (Bezeichner-Kandidat, REQ-LEX-01)
-//    - Folgezeichen nach utf8::istBezeichnerFolge (F-013).
-//    - Dateinamen-Sonderfall (REQ-LEX-05): Folgt unmittelbar „.txt“ und
-//      danach kein Buchstabe/keine Ziffer → DATEINAME „<Wort>.txt“. Weitere
-//      Endungen erst nach F-024. Damit wird „Emma.txt notiert“ korrekt
-//      erkannt, während „Emma. Paul“ (Punkt + Leerzeichen) ein Terminator
-//      bleibt.
-//    - Sonst WORT_GROSS mit normierter Form und Wortklassen.
+// 5. Ziffer oder „-“ direkt gefolgt von einer Ziffer → Zahl (REQ-LEX-03)
+//    - Aufbau: [„-“] Ziffern [„,“ Ziffern] [(„e“|„E“) [„-“|„+“] Ziffern],
+//      ohne Leerraum. Ein Komma ist nur Dezimaltrenner, wenn direkt davor
+//      und dahinter eine Ziffer steht; sonst ist es ein KOMMA-Token
+//      („55, 55,8 und 4“ → 55 , 55,8 und 4).
+//    - Weitere Kommas ohne Leerzeichen („1,2,4“) gehören zur Zahl, werden
+//      nicht gespeichert („1,24“) und ergeben eine Warnung:
+//      WARNUNG_ZAHL_MIT_MEHREREN_KOMMAS.
+//    - Art: Ohne Exponent ZAHL_KOMMA, wenn ein Dezimalkomma vorkommt. Mit
+//      Exponent ZAHL_KOMMA, wenn die Zahl mehr Nachkommastellen hat, als der
+//      Exponent angibt, oder wenn der Exponent kleiner als 0 ist (1,0e0;
+//      1,00e1; 1e-5), sonst ZAHL_GANZ (1e5; 1,0e1; 1,5e3).
+//    - Der Wert wird exakt dezimal gespeichert (Ziffern und Exponent). Den
+//      Wertebereich prüft die Semantik, weil er vom Typ der Zielvariable
+//      abhängt (1e80 ist in einer `double`-Variable gültig, REQ-SYN-01).
+//    - Direkt angehängte Einheit („5g“, „5km“, „5Kilo“, „5Jahre“, „5000€“,
+//      „1e5m“): Die Zahl endet davor, die Einheit wird ein eigenes
+//      EINHEIT-Token. Keine Einheit beginnt mit „e“ oder „E“.
+//    - Ziffern mit Ordinalendung („13te“, „13ten“, „13ter“, „13tes“) →
+//      WORT_KLEIN mit der Wortklasse ORDINALZAHL (REQ-LEX-09).
+//    - Andere direkt angehängte Buchstaben („5x“) passen zu keiner Regel →
+//      zwei Token; der Parser meldet den Syntaxfehler.
+//    - „-“ nicht direkt vor einer Ziffer → MINUS. In einer Rechnung ohne
+//      Leerzeichen („<A -2>“) deutet der Parser das Vorzeichen als
+//      Rechenzeichen (geplant).
 //
-// 6. Kleinbuchstabe → WORT_KLEIN
-//    - Analog; Wortklassen (Pronomen, Artikel, …) aus dem Wortschatz.
-//      Pronomen werden NICHT verworfen (F-016 (a)); der Parser überspringt
-//      sie, wo sie nicht erwartet werden.
-//    - Zahlwörter („zwei“) erhalten zahlwert (F-019).
-//    - Sonderfall „km“, „kilo“ → Wortklasse EINHEIT.
+// 6. Anführungszeichen → ZITAT (REQ-LEX-03, Abschnitt 3.3)
+//    - Öffnend/schließend: " ", ' ', ´ ´, ` `, „ “, » «.
+//    - Bis zum schließenden Zeichen derselben Art lesen; Zeilenumbrüche
+//      sind erlaubt. Ein „\“ nimmt das folgende Zeichen von der Suche aus.
+//    - Der Inhalt bleibt roh. Zeichen, Leerraum und Escape-Sequenzen darin
+//      prüft der Lexer hier nicht: Ist das Zitat ein Block oder ein
+//      Funktionskörper, lext der Sub-Lexer den Inhalt; ist es ein String,
+//      wertet der Parser die Escape-Sequenzen und Platzhalter aus, und
+//      jedes Zeichen und jeder Leerraum bleibt erhalten.
+//    - Nicht geschlossen → Fehler an der Position des öffnenden Zeichens
+//      (Text in der Spezifikation noch nicht festgelegt), Token FEHLER bis
+//      zum Dateiende. Die Spezifikation stuft ihn als Syntaxfehler ein
+//      (REQ-FILE-05); entsprechend eine nicht geschlossene Klammer, die der
+//      Parser meldet.
 //
-// 7. Satzzeichen: „,“ → KOMMA, „:“ → DOPPELPUNKT, „*“ → STERN,
-//    „/“ → SCHRAEGSTRICH, „-“ (nicht vor Ziffer) → MINUS, „€“ →
-//    EINHEIT_SYMBOL.
+// 7. Großbuchstabe → WORT_GROSS (REQ-LEX-01)
+//    - Erstes Zeichen A–Z, Ä, Ö, Ü, ẞ; danach nur a–z, ä, ö, ü, ß, Ziffern
+//      und „_“. Keine Unicode-Normalisierung.
+//    - Währungskürzel aus lauter Großbuchstaben („CHF“) werden vorher im
+//      Wortschatz nachgeschlagen → EINHEIT (Synonyme.md, Abschnitt 10).
+//    - Ein Großbuchstabe im Wortinneren („HAllo“) passt nicht zum Muster und
+//      beendet das Wort; ohne Leerraum folgende Wörter meldet der Parser als
+//      Syntaxfehler.
+//    - Das Genitiv-„s“ trennt der Lexer nicht ab („Pauls“ bleibt ein
+//      Wort); ob es „Paul“ + „s“ ist, entscheidet sich an den bekannten
+//      Variablen (REQ-LEX-09).
 //
-// 8. Alles andere → E-LEX-001 „Unerwartetes Zeichen“, Token FEHLER, ein
-//    Codepoint weiter (Fehlererholung).
+// 8. Kleinbuchstabe → WORT_KLEIN
+//    - Wortklassen (Pronomen, Artikel, Einheit ...) aus dem Wortschatz.
+//      Pronomen werden nicht verworfen (REQ-LEX-02).
+//    - Zahlwörter „eins“ bis „zwölf“ und Ordinalzahlen erhalten zahlwert.
+//
+// 9. Satzzeichen: KOMMA, DOPPELPUNKT, PLUS, MINUS, STERN, SCHRAEGSTRICH,
+//    KLAMMER_AUF/_ZU, SPITZ_AUF/_ZU, ECKIG_AUF/_ZU. Währungssymbole
+//    (Kategorie Sc) → EINHEIT.
+//
+// 10. Alles andere → Token FEHLER, ein Codepoint weiter. Zeichen, die es im
+//     Deutschen nicht gibt (REQ-FILE-05), ergeben je Zeichen
+//     FEHLER_ZEICHEN_NICHT_ERLAUBT. Die Prüfung gehört in den Lexer, weil
+//     erst beim Zerlegen in Strings, Blöcke und Anmerkungen feststeht, wo
+//     jedes Zeichen erlaubt ist. Erlaubte Satzzeichen ohne Bedeutung in der
+//     Grammatik („!“, „?“, „;“) meldet der Parser als Syntaxfehler.
 
 // =============================================================================
 // Randfälle und Fehlerbedingungen
 // =============================================================================
 //
-// - „Wir sind zusammen 45.“ innerhalb eines Strings: Strings sind Zitat-
-//   Token, deren Inhalt der Lexer nicht interpretiert – der Punkt ist kein
-//   Terminator.
-// - „"...".“ – Punkt nach schließendem Anführungszeichen, gefolgt von
-//   Zeilenumbruch → TERMINATOR (Beispiel 11).
-// - Fehlender Terminator am Dateiende (Beispiel 26): der Lexer meldet
-//   nichts; der Parser erkennt DATEIENDE statt TERMINATOR und meldet
-//   W-LEX-001 (F-026).
-// - Phrase „eine Liste. Auf der Liste stehen die Zahlen“: Der Punkt wird
-//   regulär als TERMINATOR gelext; der Parser behandelt den Sonderfall
-//   (F-023).
-// - Minus: „-8“ → ZAHL_GANZ −8; „- 8“ → MINUS, ZAHL_GANZ 8 (Parser meldet
-//   Fehler, F-019).
-// - Zahl direkt vor „.txt“? („2.txt“) – keine gültige Datei (Bezeichner
-//   muss groß beginnen) → Fehler.
+// - „Wir sind zusammen 45.“ innerhalb eines Strings: Der Punkt ist Teil des
+//   ZITAT-Inhalts und kein Terminator.
+// - „"...".“ – Punkt nach dem schließenden Anführungszeichen, gefolgt von
+//   einem Zeilenumbruch → TERMINATOR (Beispiel 11).
+// - Fehlender Punkt am Block- oder Dateiende: Der Lexer meldet nichts; der
+//   Parser erkennt DATEIENDE statt TERMINATOR und meldet
+//   FEHLER_ABSCHLIESSENDER_PUNKT_FEHLT (REQ-LEX-06, REQ-LEX-06a).
+// - „-8“ → ZAHL_GANZ −8; „- 8“ → MINUS, ZAHL_GANZ 8. Als Literal ist die
+//   zweite Form ungültig (number_literal ohne Whitespace), in einer
+//   Rechnung ist sie ein Rechenzeichen.
+// - „+5“ ist im Quelltext kein Literal (PLUS, ZAHL_GANZ); ein führendes „+“
+//   gilt nur in Zahl-Strings und Eingaben (REQ-SYN-02, REQ-SYN-18).
+// - „2.txt“ ist ein gültiger Dateiname (REQ-LEX-05).
+// - „5.“ am Satzende: Zahl und TERMINATOR, da dem Punkt Leerraum folgt.
+// - Ein UTF-8-BOM hat schon die Komponente quelle/vorpruefung übersprungen
+//   (REQ-FILE-06).
+// - Diagnosen werden nur vorgemerkt; der Parser verwirft alle, die hinter dem
+//   Programm- bzw. Funktionsende liegen (REQ-SEM-07). Im ignorierten Text
+//   zählen nur die Anführungszeichen, damit das Blockende gefunden wird.
 // - Sehr lange Zeilen/Wörter: keine Begrenzung nötig.
 
 // =============================================================================
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // =============================================================================
 //
-// - F-013 (Zeichen), F-016 (Pronomen), F-018 (Komma/Punkt), F-019
-//   (Wertebereich/Minus/Zahlwörter), F-020 (Escapes), F-021/F-022
-//   (Zitate), F-023, F-024 (Dateinamen), F-025 (Kommentare), F-026,
-//   F-045 („€“, „100km“).
+// - F-013: Zeichenvorrat der Bezeichner (REQ-LEX-01).
+// - F-016: Pronomen als Token (REQ-LEX-02).
+// - F-018: Komma als Dezimaltrenner, Punkt nicht; „1,2,4“ mit Warnung
+//   (REQ-LEX-03).
+// - F-019: Vorzeichen, Exponent, Zahlwörter, 256 Bit (REQ-LEX-03,
+//   REQ-SYN-01).
+// - F-020: Escape-Sequenzen und mehrzeilige Strings (REQ-LEX-03).
+// - F-021 / F-022: sechs Zitatarten, verschachtelbar (Abschnitt 3.3).
+// - F-023: Die Listenphrase enthält keinen Punkt mehr, sondern ein Komma
+//   (REQ-LEX-10).
+// - F-024: Dateinamen und Pfade (REQ-LEX-05).
+// - F-025: nur „Anmerkung:“ (REQ-LEX-07); „#“ ist kein Kommentarzeichen.
+// - F-026: fehlender Punkt ist ein Fehler (REQ-LEX-06a).
+// - F-045: „100km“ und „5000€“ sind gültig (REQ-SYN-17).

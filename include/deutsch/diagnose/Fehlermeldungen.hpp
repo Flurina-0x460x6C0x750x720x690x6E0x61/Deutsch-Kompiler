@@ -135,13 +135,14 @@
 
 #define FEHLER_GANZZAHLRECHNUNG_AUSSERHALB_WERTEBEREICH "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Ergebnis der Ganzzahlrechnung liegt außerhalb des Wertebereichs."
 #define FEHLER_KOMMAZAHLRECHNUNG_AUSSERHALB_WERTEBEREICH "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Ergebnis der Kommazahlrechnung liegt außerhalb des Wertebereichs und würde ±Unendlich werden."
-#define FEHLER_GANZZAHL_AUSSERHALB_WERTEBEREICH "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Ganzzahlen geht von '-2^{255}' bis '2^{255} - 1'."
+#define FEHLER_GANZZAHL_AUSSERHALB_WERTEBEREICH "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Ganzzahlen geht von '-2^{128}' bis '2^{128} - 1'."
 #define FEHLER_GLEITKOMMAZAHL_AUSSERHALB_WERTEBEREICH "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Gleitkommazahlen geht von '-1,61 × 10^{78913}' bis '+1,61 × 10^{78913}'."
 #define WARNUNG_ZAHL_BEI_HEISST_IN_TEXT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Wert>' wird bei „heißt“ in einen Text umgewandelt."
 // Ein Wertnomen passt nicht zum Typ der Variable (REQ-SYN-10). <Wert> ist der
 // Wert vor der Umwandlung, <Wertnomen> das Wertnomen in seiner Grundform
-// (z. B. „Name“, auch wenn in der Anweisung „Namen“ steht). Beim Suchen in Listen, Arrays und Strukturen gelten
-// stattdessen die Warnungen aus REQ-SYN-13.
+// (z. B. „Name“, auch wenn in der Anweisung „Namen“ steht). Beim Suchen in
+// Listen, Arrays und Strukturen gelten stattdessen die Warnungen aus
+// REQ-SYN-13.
 #define WARNUNG_ZAHL_FUER_WERTNOMEN_IN_TEXT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Wert>' wird für das Wertnomen '<Wertnomen>' in einen Text umgewandelt."
 #define WARNUNG_TEXT_FUER_WERTNOMEN_IN_ZAHL "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Der Text '<Wert>' wird für das Wertnomen '<Wertnomen>' in eine Zahl umgewandelt."
 #define FEHLER_ZUWEISUNG_OHNE_WERT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, '<Variablenname>' einen Wert zuzuweisen, jedoch fehlt der Wert."
@@ -243,7 +244,7 @@
 #define FEHLER_IMMER_AUSSERHALB_SCHLEIFE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Anweisung 'immer' darf nur innerhalb einer Schleife verwendet werden."
 
 // =============================================================================
-// Ausgabe und Zufall (REQ-SYN-19, REQ-SEM-03)
+// Ausgabe und Zufall (REQ-SEM-01, REQ-SEM-03)
 // =============================================================================
 
 // Die Spezifikation zitiert diesen Text ohne Stelle, legt aber fest, dass
@@ -301,8 +302,8 @@
 // =============================================================================
 // Alle Meldungen dieses Abschnitts stehen ohne Datei, Zeile und Spalte und
 // nennen keine Namen von Variablen oder Listen: Sie stammen nicht vom
-// Kompiler, sondern vom erzeugten Programm, und wer das Programm bedient,
-// kennt den Quelltext nicht (REQ-SEM-06, NFR-03). Dateinamen stehen im Text,
+// Kompiler, sondern vom erzeugten Programm, in dem diese Namen nicht mehr
+// vorhanden sind (REQ-SEM-06, NFR-03). Dateinamen stehen im Text,
 // weil die Person, die das Programm bedient, wissen soll, bei welcher Datei
 // eine Operation fehlschlägt.
 

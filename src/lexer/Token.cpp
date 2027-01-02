@@ -6,7 +6,7 @@
  * -------------
  * Hilfsfunktionen rund um das Token-Modell (Schnittstelle siehe
  * include/deutsch/lexer/Token.hpp): lesbare Namen der Token-Arten für
- * Fehlermeldungen und eine stabile Textdarstellung für Tests.
+ * Meldungen und eine stabile Textdarstellung für Tests.
  */
 
 #include "deutsch/lexer/Token.hpp"
@@ -20,20 +20,23 @@
 //       WORT_GROSS    → „Bezeichner“ (im Fehlerkontext meist passend)
 //       WORT_KLEIN    → „Wort“
 //       ZAHL_GANZ     → „Ganzzahl“
-//       ZAHL_KOMMA    → „Kommazahl“
-//       ZITAT_DOPPELT → „Text in doppelten Anführungszeichen“
-//       ZITAT_EINFACH → „Text in einfachen Anführungszeichen“
+//       ZAHL_KOMMA    → „Gleitkommazahl“
+//       ZITAT         → „Text in Anführungszeichen“
 //       DATEINAME     → „Dateiname“
+//       EINHEIT       → „Einheit“
 //       TERMINATOR    → „Punkt (Satzende)“
 //       DATEIENDE     → „Dateiende“
-//   - Die Texte gehören eigentlich in den Meldungskatalog; da sie nur
-//     Bausteine sind, bleiben sie hier, werden aber ebenfalls getestet.
+//     Rechenzeichen und Klammern werden mit ihrem Zeichen genannt.
+//   - Vollständige Meldungstexte stehen in
+//     include/deutsch/diagnose/Fehlermeldungen.hpp (NFR-03). Diese
+//     Bezeichnungen sind nur Bausteine und bleiben hier, werden aber
+//     ebenfalls getestet.
 //
 // alsText(Token) – Testdarstellung
 //   - Format pro Token eine Zeile: „<Zeile>:<Spalte> <ART> <Text>“, z. B.
 //       1:1 WORT_GROSS Flurina
 //       1:9 WORT_KLEIN heißt
-//       1:15 ZITAT_DOPPELT Flurina
+//       1:15 ZITAT(DOPPELT) Flurina
 //       1:24 TERMINATOR .
 //   - Dieses Format ist Grundlage der „Golden-File“-Tests des Lexers
 //     (tests/unit/lexer): Eingabe .deu → erwartete Tokenliste. Es muss
@@ -46,11 +49,13 @@
 // Randfälle
 // =============================================================================
 //
-// - Zitat-Token mit mehrzeiligem Inhalt (Anweisungsblöcke): nur escaped
-//   ausgeben, nicht kürzen (Tests sollen den vollen Inhalt sehen).
+// - ZITAT-Token mit mehrzeiligem Inhalt (Blöcke, Funktionskörper,
+//   mehrzeilige Strings): nur escaped ausgeben, nicht kürzen (Tests sollen
+//   den vollen Inhalt sehen).
 
 // =============================================================================
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // =============================================================================
 //
-// - F-073: Fachbegriffe in den deutschen Bezeichnungen.
+// - F-073: Meldungen auf Deutsch; im Alltag international verwendete
+//   Fachbegriffe (z. B. „String“) werden nicht eingedeutscht (NFR-03).

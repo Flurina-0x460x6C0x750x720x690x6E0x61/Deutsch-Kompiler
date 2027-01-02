@@ -7,10 +7,11 @@
  * Verantwortung
  * -------------
  * Auswertung der Kommandozeilenargumente gemäß Abschnitt 2 der
- * Spezifikation:
+ * Spezifikation (REQ-CLI-01 bis REQ-CLI-05):
  *
- *   deutsch <Hauptprogramm> <Bibliothek 1> ... <Bibliothek n>
- *   deutsch --hilfe | -h
+ *   deutsch <Hauptprogramm.deu> [<Bibliothek1.deu> ... <BibliothekN.deu>]
+ *           [--Ziel, -z <Zielordner>] [--Name, -n <Name>]
+ *   deutsch --Hilfe | -h
  *   deutsch --Version | -v
  *
  * Erzeugt eine unveränderliche Konfiguration (Aufrufkonfiguration), mit der
@@ -30,24 +31,24 @@
 //
 // Struktur Aufrufkonfiguration
 //   - aktion
-//   - hauptprogramm (Pfad) – erstes Nicht-Options-Argument.
-//   - bibliotheken (Liste von Pfaden) – alle weiteren Argumente in der
-//     angegebenen Reihenfolge (die Reihenfolge ist für die
-//     deterministische topologische Sortierung relevant).
-//   - Vorbereitet, aber noch NICHT spezifiziert (F-001):
-//       ausgabedatei (-o), ziel (linux/windows), entwickleroptionen
-//       (--ast, --zwischencode, --nur-pruefen),
-//       Diagnoseeinstellungen (F-072: Warnungen abschalten, als Fehler).
-//     Diese Felder bekommen Standardwerte; Optionen dafür werden erst nach
-//     Klärung freigeschaltet, weil CLI-Flags laut REQ-VER-01 Teil der
-//     Kompatibilitätszusage sind.
+//   - hauptprogramm (Pfad) – erste übergebene Datei (REQ-CLI-01).
+//   - bibliotheken (Liste von Pfaden) – alle weiteren Dateien in der
+//     angegebenen Reihenfolge. Sie ist nur für die Dateien eines Zyklus und
+//     für Meldungstexte von Bedeutung (REQ-CLI-01, REQ-MOD-07, REQ-MOD-10).
+//   - zielordner – Standard: das Verzeichnis, in dem der Kompiler aufgerufen
+//     wird (REQ-CLI-05).
+//   - programmname – Standard: Dateiname des Hauptprogramms ohne Endung
+//     (REQ-CLI-05).
 //
-// Funktion werteAus(Argumentliste, DiagnoseSammler) → optional
-//   Aufrufkonfiguration. Bei Fehlern (unbekannte Option, kein
-//   Hauptprogramm) wird eine Diagnose E-CLI-xxx gemeldet und nichts
-//   zurückgegeben.
+// Weitere Optionen gibt es nicht. Neue Optionen gehören zuerst in die
+// Spezifikation, weil CLI-Flags zur Kompatibilitätszusage zählen
+// (REQ-VER-01).
 //
-// Funktion hilfetext() → deutscher Hilfetext (Inhalt offen, F-002).
+// Funktion werteAus(Argumentliste) → Aufrufkonfiguration oder Aufruffehler.
+//   Bei falschen oder fehlenden Argumenten gibt der Treiber den Hilfetext aus
+//   und endet mit EXITCODE_CLI_UND_AUFRUFFEHLER (REQ-CLI-03).
+//
+// Funktion hilfetext() → fester Text aus REQ-CLI-03.
 
 // =============================================================================
 // Zusammenspiel mit anderen Komponenten
@@ -56,15 +57,18 @@
 // - apps/deutsch/main.cpp wandelt argc/argv in eine Liste von
 //   Zeichenketten und ruft werteAus auf (über den Treiber).
 // - treiber/Version für die Versionsausgabe.
-// - diagnose für Aufruffehler (ohne Quellbereich).
+// - diagnose/Fehlercodes.hpp für die Familie CLI- und Aufruffehler.
 
 // =============================================================================
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // =============================================================================
 //
-// - F-001: Ausgabedatei, Zielplattform, weitere Optionen.
-// - F-002: Schreibweise --Version/--version, Verhalten bei Kombinationen,
-//   unbekannten Optionen, leerem Aufruf; Hilfetext.
-// - F-072: Optionen zur Warnungssteuerung.
+// - F-001: Ausgabe mit --Ziel/-z und --Name/-n einstellbar; einzige
+//   Zielplattform ist Linux x86-64 (REQ-CLI-05, NFR-01).
+// - F-002, FF-043: --Hilfe und --Version mit großem Anfangsbuchstaben,
+//   case-sensitiv; Hilfetext festgelegt (REQ-CLI-02 bis REQ-CLI-04).
+// - F-072: Keine Optionen zur Warnungssteuerung (REQ-CLI-02).
+// - FF-007, FF-049: Hilfetext mit Exit-Code 0, wenn verlangt, sonst 2
+//   (REQ-CLI-03).
 
 #endif // KOMMANDOZEILE_HPP

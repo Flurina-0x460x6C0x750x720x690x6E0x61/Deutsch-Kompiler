@@ -9,8 +9,8 @@
  *   Übersetzt das von der semantischen Analyse gelieferte SemantischesModell
  *   (attributierter AST + Symboltabellen + aufgelöste Typen) in den eigenen
  *   Zwischencode des Kompilers (siehe src/codegen/Zwischencode.hpp). Der
- *   Zwischencode entsteht im Speicher (ein Zwischencode-Modul für das
- *   Gesamtprogramm bzw. je Übersetzungseinheit, siehe F-007; NFR-01).
+ *   Zwischencode entsteht im Speicher, geplant als ein Zwischencode-Modul
+ *   für das Gesamtprogramm (REQ-MOD-09, NFR-01).
  *   Es wird keine fremde Bibliothek verwendet: Zwischencode, Erzeugung des
  *   Maschinencodes und Linker sind Teil dieses Projekts (NFR-01, „Lizenz“).
  *
@@ -22,11 +22,11 @@
  *   Der Generator ist die letzte Stufe, die Wissen über die Sprache hat. Er
  *   darf davon ausgehen, dass das Modell fehlerfrei ist: Alle Bezeichner sind
  *   aufgelöst, alle Typen bekannt, alle impliziten Konvertierungen als
- *   eigene Knoten (bzw. Annotationen) eingetragen, alle Pronomen ersetzt,
- *   Dialog-Interpolationen (REQ-SEM-01) und Konstantenfaltungen
- *   (REQ-SEM-03) bereits durchgeführt. Findet der Generator dennoch eine
- *   Inkonsistenz, ist das ein interner Kompilerfehler (Diagnose mit
- *   Schwere „intern“), kein Benutzerfehler.
+ *   eigene Knoten (Konvertierung) eingetragen, alle Pronomen aufgelöst, die
+ *   Operation von Dialogen (REQ-SEM-01) bestimmt und Konstantenfaltungen
+ *   (REQ-SYN-14, REQ-SEM-03) bereits durchgeführt. Findet der Generator
+ *   dennoch eine Inkonsistenz, ist das ein interner Kompilerfehler (Diagnose
+ *   mit Schwere „intern“), kein Benutzerfehler.
  */
 
 // ---------------------------------------------------------------------------
@@ -37,19 +37,17 @@
 //   - Wird mit einer Referenz auf den DiagnoseSammler und einer
 //     Konfigurationsstruktur „GeneratorOptionen“ erzeugt.
 //   - Öffentliche Hauptoperation „erzeugeProgramm“: nimmt das
-//     SemantischesModell aller Module (in topologischer Reihenfolge aus
-//     module/Abhaengigkeitsgraph) entgegen und liefert das
-//     Zwischencode-Modul (für Tests und --zwischencode zusätzlich als Text
-//     druckbar).
-//   - Optionale Operation „erzeugeModul“ für einzelne Module, falls später
-//     separate Kompilierung gewünscht ist (F-007, Variante b).
+//     SemantischesModell aller Module (Reihenfolge aus
+//     module/Abhaengigkeitsgraph; innerhalb eines Zyklus die Reihenfolge
+//     der Kommandozeile, REQ-MOD-10) entgegen und liefert das
+//     Zwischencode-Modul (für Tests zusätzlich als Text druckbar).
 //
 // Struktur GeneratorOptionen
-//   - Zielplattform: vorerst nur Linux x86-64 (NFR-01); Windows erst in
-//     einer späteren Version.
-//   - Schalter für Zeileninformationen in Laufzeitfehlern (F-070).
-//   - Optional: Schalter für Debuginformationen (später).
-//   - Name des Hauptmoduls (für den Programmeinstieg, F-006/F-069).
+//   - Hauptmodul (die erste übergebene Datei, REQ-CLI-01): Nur sein
+//     Top-Level-Code wird ausgeführt (REQ-MOD-08).
+//   - Pfade der beiden Master-Tabellen für Zufallszahlen (REQ-SEM-03);
+//     Tests übergeben hier eigene Tabellen.
+//   Zielplattform ist nur x86-64 unter Linux (NFR-01).
 //
 // Ergebnis „ZwischencodeErgebnis“
 //   - Zwischencode-Modul, Liste der benötigten Laufzeitfunktionen (für
@@ -71,18 +69,22 @@
 //   - codegen/Werkzeugkette: übernimmt das Modul, erzeugt daraus mit
 //     codegen/X86Codegenerator den Maschinencode und mit codegen/ElfLinker
 //     die ausführbare Datei.
-//   - treiber/Treiber: ruft den Generator nach erfolgreicher Semantik auf
-//     und gibt bei der (geplanten) Option „--zwischencode“ den Zwischencode
-//     als Text aus.
+//   - diagnose/DiagnoseSammler: nimmt interne Fehler und die Fehler der
+//     Master-Tabellen (FEHLER_MASTERTABELLE_*) entgegen.
+//   - treiber/Treiber: ruft den Generator nach erfolgreicher Semantik auf.
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-001 (Zielplattform), F-006/F-069 (Programmeinstieg, Modul-
-//   initialisierung), F-007 (Gesamtprogramm vs. separate Übersetzung),
-//   F-050 (Funktionsinstanzen), F-059 (Speicherverwaltung), F-070
-//   (Laufzeitfehler).
+//   - F-001: nur x86-64 unter Linux (NFR-01).
+//   - F-006, F-069: Nur das Hauptprogramm wird ausgeführt, keine
+//     Initialisierung von Modulen (REQ-MOD-08, REQ-SEM-07).
+//   - F-007: Gesamtprogramm in einer Binärdatei (REQ-MOD-09).
+//   - F-050: Überladung nur nach Arität, eine Fassung je Funktion
+//     (REQ-SYN-01).
+//   - F-059: Garbage Collector (REQ-SYN-03).
+//   - F-070: Laufzeitfehler ohne Ortsangabe (REQ-SEM-06).
 //   Details der Abbildung stehen in src/codegen/ZwischencodeGenerator.cpp.
 
 #endif // ZWISCHENCODEGENERATOR_HPP

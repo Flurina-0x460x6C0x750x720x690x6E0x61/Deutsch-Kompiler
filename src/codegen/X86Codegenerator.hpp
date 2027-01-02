@@ -60,10 +60,10 @@
 //   - codegen/Werkzeugkette: ruft Codegenerator und Linker nacheinander auf.
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-001 (Zielplattform), F-019 (Breite der Ganzzahlen). Die eigene
-//   Umsetzung ist durch NFR-01 festgelegt.
+//   - F-001: nur x86-64 unter Linux, eigener Codegenerator (NFR-01).
+//   - F-019: Zahlen mit 256 Bit, in Software gerechnet (REQ-SYN-01).
 
 #endif // X86CODEGENERATOR_HPP

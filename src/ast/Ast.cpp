@@ -23,22 +23,22 @@
  * ----------------------------------------------------------------------------
  *  Geplante Funktionen (in Prosa)
  * ----------------------------------------------------------------------------
- *  - Kindknoten ersetzen: Die Semantik muss z. B. ein UnquotiertesWort durch
- *    eine VariablenRef oder ein ZeichenketteLiteral ersetzen (F-036), die
- *    DialogAnalyse ein ZeichenketteLiteral durch eine
- *    InterpolierteZeichenkette (REQ-SEM-01), die Typpruefung einen
- *    Konvertierungsknoten einfügen. Geplant ist ein generischer
- *    Mechanismus: Der besitzende unique_ptr-Slot wird über eine Referenz
- *    übergeben und neu belegt; der alte Knoten wird als Kind in den neuen
- *    übernommen (Konvertierung) oder verworfen (Ersetzung). Der
- *    Quellbereich des alten Knotens wird übernommen.
+ *  - Kindknoten ersetzen: Die Semantik ersetzt z. B. eine WerteRef durch die
+ *    gemeinten Variablen (REQ-SYN-14) und eine AufrufAnweisung durch eine
+ *    Zuweisung, wenn das Ziel eine Variable ist (REQ-SYN-07); die
+ *    Typpruefung fügt Konvertierungsknoten ein (REQ-SYN-02). Geplant ist
+ *    ein generischer Mechanismus: Der besitzende unique_ptr-Slot wird über
+ *    eine Referenz übergeben und neu belegt; der alte Knoten wird als Kind
+ *    in den neuen übernommen (Konvertierung) oder verworfen (Ersetzung).
+ *    Der Quellbereich des alten Knotens wird übernommen.
  *  - Textnamen der Aufzählungen: liefern stabile deutsche Bezeichnungen
  *    (z. B. „Zuweisung“, „Schleife(bis)“), die in AstAusgabe und in
  *    Testerwartungen verwendet werden. Änderungen an diesen Texten brechen
  *    Golden-Tests und sind bewusst vorzunehmen.
  *  - Synthese-Hilfen: Erzeugen von Knoten mit vom Auslöser übernommenem
- *    Quellbereich (z. B. Inkrement „X += 1“ der Zählschleife,
- *    REQ-SEM-02; Zuweisung B = A op B bei „rechnet es aus“, REQ-SEM-01).
+ *    Quellbereich (z. B. automatische Schrittweite einer Schleife,
+ *    REQ-SEM-02; Zuweisung B = A op B bei „rechnet es aus und merkt sich
+ *    das Ergebnis“, REQ-SEM-01).
  *
  * ----------------------------------------------------------------------------
  *  Zusammenspiel
@@ -59,11 +59,16 @@
  *    (Assertion im Debug-Build).
  *
  * ----------------------------------------------------------------------------
- *  Abhängigkeiten von offenen Fragen
+ *  Geklärte Fragen
  * ----------------------------------------------------------------------------
- *  F-036, F-052, F-062: bestimmen, welche Ersetzungen vorkommen.
- *  F-060: Synthese des Inkrements (immer oder nur ohne Modifikation im
- *         Körper).
+ *  F-036: Wörter ohne Anführungszeichen sind immer Namen; dafür ist keine
+ *         Ersetzung nötig (EBNF value).
+ *  F-052: Das implizite Ergebnis ist der zuletzt berechnete Wert
+ *         (REQ-SYN-14).
+ *  F-060: Die Schrittweite wird bei „bis“ und bei einem Vergleich mit „als“
+ *         immer eingefügt (REQ-SEM-02).
+ *  F-062: Platzhalter erkennt schon der Parser; Zahlen im Text werden nicht
+ *         ersetzt (REQ-SEM-01).
  */
 
 #include "deutsch/ast/Ast.hpp"

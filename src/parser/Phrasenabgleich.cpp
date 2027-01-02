@@ -7,30 +7,31 @@
  *
  *  Verantwortung
  *  -------------
- *  Implementierung von Phrasentabelle, Tokenleser, Rücksetzpunkten und
- *  Vorschlagssuche (siehe Phrasenabgleich.hpp).
+ *  Implementierung von Phrasentabelle, Tokenleser und Rücksetzpunkten
+ *  (siehe Phrasenabgleich.hpp).
  *
  * ----------------------------------------------------------------------------
  *  Algorithmen / Ablauf
  * ----------------------------------------------------------------------------
  *  Phrasentabelle
- *   - Wird einmal beim ersten Gebrauch aufgebaut (statische lokale
- *     Initialisierung, threadsicher seit C++11). Schlüssel: Aufzählung
- *     PhrasenId (z. B. BERECHNET_DAS_PRODUKT, WIRD_NUN_DER_WERT,
- *     EINE_LISTE_AUF_DER_LISTE, MERKT_SICH_FOLGENDE_SCHRITTE,
- *     EINSTIEGSPUNKT, SOLANGE_BIS, SOLANGE_DAS, ...).
- *   - Jede Phrase wird als Liste von Elementen abgelegt; Wortvarianten als
- *     kleine Mengen. Wörter liegen als UTF-8 vor, der Vergleich erfolgt
- *     bytegenau (keine Normalisierung, F-013).
+ *   - Wird einmal beim ersten Gebrauch aus dem Wortschatz aufgebaut
+ *     (statische lokale Initialisierung, threadsicher seit C++11).
+ *     Schlüssel: Aufzählung PhrasenId (z. B. BERECHNET_PRODUKT_VON,
+ *     WIRD_NUN_DER_WERT, EINE_LISTE_AUF_DIESER, EINE_LISTE_AUF_DER,
+ *     MERKT_SICH_FOLGENDE_SCHRITTE, EINSTIEGSPUNKT, PROGRAMMENDE,
+ *     FUNKTIONSENDE, SOLANGE_BIS, ...).
+ *   - Jede Phrase wird als Liste von Elementen abgelegt; Singular- und
+ *     Pluralform eines Verbs als kleine Menge. Wörter liegen als UTF-8 vor,
+ *     der Vergleich erfolgt bytegenau (keine Normalisierung, REQ-LEX-01).
  *
  *  Abgleich „passtPhrase(Phrase, ab Index)“
  *   1. Für jedes Phrasenelement:
  *      a) Pronomen-Token im Strom überspringen, wenn das Element kein
- *         Pronomen ist und der Übersprung-Modus aktiv ist (F-016);
+ *         Pronomen ist und der Übersprung-Modus aktiv ist (REQ-LEX-02);
  *         übersprungene Pronomen in eine Liste aufnehmen.
- *      b) Vergleich Token ↔ Element (Wort: Text ∈ Varianten; erstes
+ *      b) Vergleich Token ↔ Element (Wort: Text ∈ zulässige Formen; erstes
  *         Element am Satzanfang mit Großschreibungs-Toleranz für den
- *         ersten Buchstaben; Satzzeichen: TokenArt-Vergleich).
+ *         ersten Buchstaben, REQ-LEX-01a; Satzzeichen: TokenArt-Vergleich).
  *      c) Bei Misserfolg: Index des fehlgeschlagenen Elements und Token
  *         an WeitesterFehler melden; Ergebnis „passt nicht“.
  *   2. Bei Erfolg: Endindex und gesammelte Pronomen zurückgeben.
@@ -50,30 +51,26 @@
  *
  *  WeitesterFehler
  *   - Speichert (Tokenindex, Menge erwarteter Elemente). Bei gleichem Index
- *     werden die Erwartungsmengen vereinigt → Meldung „erwartet ‚zusammen‘
- *     oder ‚und‘, gefunden ‚plus‘“.
- *
- *  Vorschlagssuche
- *   - Levenshtein-Distanz auf Codepoint-Ebene (Umlaute zählen als ein
- *     Zeichen), Schwelle: max(1, Wortlänge/4). Ergebnis: bis zu drei
- *     Kandidaten, sortiert nach Distanz, dann alphabetisch (deterministisch).
+ *     werden die Erwartungsmengen vereinigt. Sie dienen der Position des
+ *     Syntaxfehlers und der Fehlersuche; der Text der Meldung ist in der
+ *     Spezifikation noch nicht festgelegt (NFR-04).
  *
  * ----------------------------------------------------------------------------
  *  Randfälle und Fehlerbedingungen
  * ----------------------------------------------------------------------------
- *  - Abgleich am Dateiende: DATEIENDE-Token passt auf kein Element →
- *    Fehler „unerwartetes Dateiende“, Position = Ende der letzten Zeile.
- *  - Sonderfall F-023: Die Phrase EINE_LISTE_AUF_DER_LISTE enthält ein
- *    TERMINATOR-Element; nur in dieser Phrase darf der Abgleich einen
- *    Terminator verbrauchen.
+ *  - Abgleich am Ende der Datei oder des Blocks: DATEIENDE passt auf kein
+ *    Element → Syntaxfehler an dieser Stelle.
+ *  - Ein TERMINATOR beendet jeden Abgleich; keine Phrase reicht über einen
+ *    Punkt hinweg (REQ-LEX-10).
  *  - Pronomen, die selbst Teil der Phrase sind („merkt sich“): Übersprung
  *    darf das Phrasenelement nicht „wegspringen“ – daher wird vor dem
  *    Überspringen immer erst der direkte Vergleich versucht.
  *
  * ----------------------------------------------------------------------------
- *  Abhängigkeiten von offenen Fragen
+ *  Geklärte Fragen
  * ----------------------------------------------------------------------------
- *  F-016, F-023, F-027, F-028, F-035, F-074 (siehe Header).
+ *  F-013: keine Unicode-Normalisierung (REQ-LEX-01).
+ *  F-016, F-023, F-027, F-028, F-035, F-074: Ergebnisse siehe Header.
  */
 
 #include "Phrasenabgleich.hpp"

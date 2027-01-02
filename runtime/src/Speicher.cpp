@@ -3,14 +3,14 @@
  * @brief Komponente: Laufzeitbibliothek – Speicherverwaltung.
  *
  * Verantwortung:
- *   Allokation und Freigabe aller dynamischen Objekte (Texte, Listen,
- *   Felder, Strukturinstanzen) über Referenzzählung. Vorläufige Umsetzung
- *   von „RAII / Garbage Collection“ aus REQ-SYN-03 gemäß F-059 (a).
+ *   Allokation aller dynamischen Objekte (Texte, Listen, Felder,
+ *   Strukturinstanzen) und ihre automatische Freigabe durch einen Garbage
+ *   Collector (REQ-SYN-03). Geplant ist ein einfacher Mark-and-Sweep-
+ *   Kollektor; Referenzzählung wird nicht verwendet.
  *
  * Rolle in der Pipeline:
- *   Grundlage aller anderen Laufzeitmodule; der generierte Code ruft
- *   deu_behalte/deu_freigeben an den vom ZwischencodeGenerator berechneten
- *   Stellen auf.
+ *   Grundlage aller anderen Laufzeitmodule. Der generierte Code gibt nichts
+ *   selbst frei; er meldet nur, wo seine Zeiger auf Objekte stehen.
  */
 
 #include "deutsch_laufzeit/Laufzeit.hpp"
@@ -20,60 +20,74 @@
 // ---------------------------------------------------------------------------
 //
 // Objektkopf (vor jedem dynamischen Objekt, gleiche Anordnung für alle):
-//   - Referenzzähler (vorzeichenlose 64-Bit-Zahl, nicht atomar)
-//   - Objektart (Text, Liste, Feld, Struktur)
-//   - Zeiger auf eine „Freigabefunktion“ der Art: gibt enthaltene Objekte
-//     frei (z. B. Texte in einer Liste, Textfelder einer Struktur).
-//     Für Strukturen erzeugt der Kompiler eine Feldbeschreibung (welche
-//     Felder Objekte sind); die Laufzeit erhält sie bei deu_objekt_neu.
+//   - Objektart (Text, Liste, Feld, Struktur) und Markierungsbit
+//   - Größe und Verkettung aller Objekte (für das Aufräumen)
+//   - bei Strukturen: Zeiger auf die Strukturbeschreibung des Kompilers
+//     (Größe und welche Felder auf Objekte zeigen)
+//
+// Rahmen (Vorschlag „Schattenstapel“): Jede generierte Funktion, die lokale
+// Zeiger auf Objekte hat, legt sie in einem Rahmen ab: Anzahl + Zeiger. Die
+// Rahmen sind verkettet; so findet der Kollektor alle lokalen Wurzeln, ohne
+// den Maschinenstapel zu deuten.
 //
 // Funktionen:
-//   - deu_objekt_neu(Größe, Strukturbeschreibung): Speicher mit Kopf
-//     anlegen, Nutzbereich mit Nullen füllen, Zähler = 1.
-//   - deu_behalte(Objekt): Zähler erhöhen; Nullzeiger wird ignoriert.
-//   - deu_freigeben(Objekt): Zähler senken; bei 0 Freigabefunktion
-//     aufrufen, dann Speicher freigeben. Nullzeiger wird ignoriert.
-//   - Interne Hilfen für andere Module: „objekt_tiefe_kopie“ (rekursiv,
-//     für „übergibt/kopiert/schenkt“, REQ-SYN-03).
+//   - deu_objekt_neu(Strukturbeschreibung): Strukturinstanz anlegen,
+//     Nutzbereich mit Nullen gefüllt.
+//   - deu_objekt_tiefe_kopie(Objekt): für „übergibt/kopiert/schenkt“,
+//     Standardzuweisungen, die Übergabe von Strukturen und Argumente ohne
+//     Referenz (REQ-SYN-03). Texte sind unveränderlich und dürfen geteilt
+//     werden.
+//   - deu_rahmen_betreten(Rahmen), deu_rahmen_verlassen().
+//   - Interne Allokation für Text, Liste und Feld.
 //
 // ---------------------------------------------------------------------------
 // Zusammenspiel mit anderen Komponenten
 // ---------------------------------------------------------------------------
 //
 //   - Zeichenkette.cpp, Liste.cpp, Feld.cpp verwenden den Objektkopf.
-//   - Fehler.cpp: Speichermangel → Laufzeitfehler „Nicht genügend
-//     Speicher“ und Abbruch (keine Ausnahmen über die C-Grenze).
-//   - Codegen: setzt die Eigentumsregeln aus Laufzeit.hpp um.
+//   - Fehler.cpp: Speichermangel, wenn auch nach einem Sammellauf kein
+//     Speicher verfügbar ist.
+//   - Speicher kommt direkt vom Betriebssystem (mmap; keine libc, NFR-01).
 //
 // ---------------------------------------------------------------------------
-// Algorithmen / Ablauf – Referenzsemantik (F-058)
+// Algorithmen / Ablauf – Sammeln
 // ---------------------------------------------------------------------------
 //
-//   „zeigt“/„teilt“ (Referenz): beide Variablen halten denselben Zeiger,
-//   Zähler + 1. Verlässt das Original seinen Scope, wird nur sein Zähler
-//   gesenkt; die Referenz hält das Objekt am Leben. Beobachtbar entspricht
-//   das der Anforderung „wandelt der Kompiler sie in eine tiefe Kopie um“,
-//   ohne dass eine Escape-Analyse oder tatsächliche Kopie nötig ist.
-//   Ob das der Anforderung genügt, ist in F-058 gefragt.
+//   1. Auslöser: Seit dem letzten Lauf wurde mehr als eine Schwelle
+//      angefordert (wächst mit der Menge lebender Objekte).
+//   2. Markieren ab den Wurzeln: globale Variablen aus der
+//      Programmbeschreibung, alle Rahmen, Zwischenwerte der Laufzeit, die
+//      gerade in Gebrauch sind. Textelemente von Listen und Feldern und
+//      Objektfelder von Strukturen werden mitmarkiert.
+//   3. Aufräumen: nicht markierte Objekte freigeben, Markierungen löschen.
+//   Zyklen sind für dieses Verfahren kein Sonderfall.
 //
-//   Zyklen (Objekt verweist indirekt auf sich selbst) können mit den
-//   derzeitigen Sprachmitteln nicht entstehen (keine Strukturen in
-//   Strukturen/Listen, F-053). Sollte sich das ändern, muss ein
-//   Zyklensammler ergänzt oder auf GC umgestellt werden (F-059 b).
+// ---------------------------------------------------------------------------
+// Algorithmen / Ablauf – Referenzen (REQ-SYN-03)
+// ---------------------------------------------------------------------------
+//
+//   „zeigt“ und seine Synonyme: beide Variablen enthalten denselben Zeiger.
+//   Endet der Scope einer lokalen Variable, auf die Referenzen von außen
+//   zeigen, erhalten diese Referenzen vorher eine tiefe Kopie. Die Stellen
+//   bestimmt semantik/Referenzanalyse, der generierte Code ruft dort
+//   deu_objekt_tiefe_kopie auf. Das Objekt der lokalen Variable ist danach
+//   nicht mehr erreichbar und wird eingesammelt; eine Referenz hält kein
+//   Objekt künstlich am Leben.
 //
 // ---------------------------------------------------------------------------
 // Randfälle und Fehlerbedingungen
 // ---------------------------------------------------------------------------
 //
-//   - Freigabe eines bereits freigegebenen Objekts (Kompilerfehler im
-//     generierten Code): im Debug-Build der Laufzeit durch Prüfmuster im
-//     Kopf erkennen und mit internem Fehler abbrechen.
-//   - Zählerüberlauf praktisch ausgeschlossen (64 Bit).
-//   - Optionale Statistik (Anzahl lebender Objekte bei Programmende) für
-//     Tests auf Speicherlecks, aktivierbar per Umgebungsvariable.
+//   - Laufzeitfunktionen, die mehrere Objekte anlegen, müssen ihre
+//     Zwischenwerte während eines Sammellaufs als Wurzeln führen.
+//   - Zum Testen geplant: Bauoption der Laufzeit, die bei jeder Allokation
+//     sammelt, damit fehlende Wurzeln sofort auffallen.
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-053, F-058, F-059.
+//   - F-053: Verschachtelte Strukturen gibt es in Version 1 nicht
+//     (REQ-SYN-11).
+//   - F-058: tiefe Kopie vor dem Scope-Ende (REQ-SYN-03).
+//   - F-059: Garbage Collector statt Referenzzählung (REQ-SYN-03).

@@ -28,7 +28,7 @@
 
 cmake_minimum_required(VERSION 3.20)
 
-# Projektversion = Kompiler-Version nach REQ-VER-01 (Startwert offen, siehe F-012).
+# Projektversion = Kompiler-Version nach REQ-VER-01, Startwert nach REQ-VER-02.
 project(DeutschKompiler
     VERSION 0.1.0
     DESCRIPTION "Kompiler für die deutschsprachige Programmiersprache .deu"

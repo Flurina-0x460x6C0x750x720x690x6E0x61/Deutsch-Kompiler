@@ -7,74 +7,67 @@
  *
  *  Verantwortung
  *  -------------
- *  Implementierung der Dialog-Interpolation (REQ-SEM-01, siehe Header).
+ *  Implementierung der Dialog-Analyse (REQ-SEM-01, siehe Header).
  *
  * ----------------------------------------------------------------------------
  *  Algorithmus
  * ----------------------------------------------------------------------------
  *  1. Zuordnung Frage ↔ Antwort
- *     - Durchlauf in Quelltextreihenfolge; die zuletzt gesehene Frage wird
- *       als „offen“ gemerkt (pro Scope/Block).
- *     - Eine Antwort gehört zur offenen Frage, wenn der Antwortende der
- *       Gefragte ist. Vorschlag (F-062): Die Antwort muss die direkt
- *       folgende Anweisung sein; sonst keine Interpolation + Warnung.
- *     - Antwort ohne Frage → reine Textausgabe.
+ *     - Nur für Antworten mit „rechnet es aus“ (oder einem Synonym) nötig.
+ *       Antworten ohne diesen Zusatz sind reine Ausgaben, auch ohne
+ *       vorherige Frage.
+ *     - Durchlauf in Quelltextreihenfolge; gemerkt wird je Gefragtem die
+ *       zuletzt gesehene Frage. Zu ihr gehört die Antwort des Gefragten.
+ *     - „rechnet es aus“ ohne passende Frage: Welche Operation gilt, legt
+ *       die Spezifikation nicht fest; geplant ist ein Fehler.
  *
- *  2. Operation bestimmen (Strategie gemäß F-062)
- *     a) Schlüsselworttabelle über den Fragetext (Groß-/Kleinschreibung
- *        ignorieren, ganze Wörter):
- *          „zusammen“, „insgesamt“                 → SUMME
- *          „mal“, „Produkt“                         → PRODUKT
- *          „älter“, „jünger“, „schwerer“, „leichter“,
- *          „mehr“, „weniger“, „Unterschied“         → DIFFERENZ
- *          „Faktor“, „wievielmal“                   → QUOTIENT
- *        „Faktor“ hat Vorrang vor „älter“ (Bsp. 14: „Um welchen Faktor bin
- *        ich älter“). Kein Treffer → keine Interpolation, Warnung.
- *     b) Alternativ: alle vier Operationen berechnen; die erste, deren
- *        Ergebnis im Antworttext vorkommt, gewinnt; mehrere → Warnung.
+ *  2. Operation bestimmen (Synonyme.md, Abschnitt 9)
+ *     - Ganze Wörter im Fragetext suchen:
+ *          „zusammen“, „Summe“                       → SUMME
+ *          „mal“, „Produkt“                          → PRODUKT
+ *          „mehr“, „weniger“, „Differenz“ und alle
+ *          Vergleichswörter („älter“, „schwerer“,
+ *          „größer“, „jünger“, „kürzer“ …)           → DIFFERENZ
+ *          „Faktor“, „wievielmal“, „Quotient“,
+ *          „geteilt“                                 → QUOTIENT
+ *     - Jedes Fragewort zählt gleich. Fragewörter mehrerer Operationen:
+ *       PRODUKT und QUOTIENT vor SUMME und DIFFERENZ, bei gleichem Rang die
+ *       zuerst genannte („Um welchen Faktor bin ich älter“ → QUOTIENT).
+ *     - Steht in der Frage oder Antwort eine Rechnung in einem Platzhalter,
+ *       gibt diese die Operation an.
+ *     - Kein Fragewort: nicht festgelegt; geplant wie „ohne passende Frage“.
  *
- *  3. Werte bestimmen
- *     - Werte von A (Frager) und B (Gefragter) aus der Konstantenfaltung
- *       an der Stelle der Antwort. Unbekannt → keine Interpolation,
- *       Warnung „Antwort kann zur Compile-Zeit nicht geprüft werden“
- *       (F-062). Ergebnis = A op B (REQ-SEM-01: immer Frager op
- *       Gefragter).
- *
- *  4. Zahlen im Antworttext finden
- *     - Antworttext mit derselben Zahlregel wie der Lexer scannen
- *       (Ziffernfolgen, optional Dezimalkomma direkt zwischen Ziffern,
- *       optional Minus). Ein Punkt direkt nach der Zahl („45.“) gehört
- *       nicht zur Zahl.
- *     - Vergleich: int exakt; double mit Toleranz nach Klärung (Vorschlag:
- *       auf zwei Nachkommastellen gerundet gleich).
- *     - Erste passende Zahl wird ersetzt (Vorschlag); weitere passende
- *       Zahlen bleiben Text, mit Hinweis.
- *
- *  5. AST umbauen
- *     - ZeichenketteLiteral → InterpolierteZeichenkette aus drei Teilen:
- *       Text davor, Ausdruck, Text danach.
- *     - Ausdruck: BinaerAusdruck(op, VariablenRef A, VariablenRef B);
- *       bei „rechnet es aus“ stattdessen VariablenRef B, und VOR die
- *       Antwort wird eine synthetisierte Zuweisung B = A op B eingefügt
- *       (inkl. Typkonvertierung in den Typ von B, ggf. Warnung).
- *     - Alle neuen Knoten erhalten den Quellbereich der Zahl im String
- *       (Spalte = Position innerhalb des String-Literals).
+ *  3. AST ergänzen
+ *     - Mit „und merkt sich das Ergebnis“: vor der Antwort Berechnung mit
+ *       Ziel B und BinaerAusdruck(op, A, B), samt Umwandlung in den Typ von
+ *       B und ihrer Warnung (Quotient in int-Variable → gerundet,
+ *       REQ-SYN-02).
+ *     - Ohne diesen Zusatz: dieselbe Berechnung ohne Ziel. Codegen darf sie
+ *       nicht weglassen, da die Division durch 0 geprüft wird.
+ *     - Texte als Werte von A oder B: Regeln wie bei jeder Rechnung
+ *       (REQ-SYN-14).
+ *     - Die neuen Knoten erhalten den Quellbereich von „rechnet es aus“.
  *
  * ----------------------------------------------------------------------------
  *  Randfälle
  * ----------------------------------------------------------------------------
- *  - Mehrdeutigkeit der Operationen bei gleichen Ergebnissen (A = B = 2).
- *  - Negative Ergebnisse, die im Text ohne Minus stehen („5 Jahre
- *    jünger“) – keine Übereinstimmung; Vorschlag: Betrag vergleichen?
- *    (Teil von F-062).
- *  - Fragen/Antworten in Schleifen: Werte unbekannt → keine Interpolation.
- *  - Ausgabeformat der interpolierten Zahl: muss zur Schreibweise im
- *    Quelltext passen („1,25“) – abhängig von F-064.
+ *  - Divisor sicher 0 → FEHLER_DIVISION_DURCH_NULL, sonst Prüfung zur
+ *    Laufzeit (REQ-SYN-14).
+ *  - Fragen und Antworten in Schleifen: keine Besonderheit, da die Werte
+ *    erst zur Laufzeit gebraucht werden. Im Körper steht die Rechnung in
+ *    jedem Durchlauf.
+ *  - Kommt die Frage nicht auf jedem Weg vor der Antwort vor (z. B. nur in
+ *    einem Zweig), zählt die letzte Frage im Quelltext (geplant).
  *
  * ----------------------------------------------------------------------------
- *  Abhängigkeiten von offenen Fragen
+ *  Geklärte Fragen
  * ----------------------------------------------------------------------------
- *  F-062 (gesamter Algorithmus), F-041/F-043 (Typ von B), F-064.
+ *  F-039 Antwort ohne Frage ist erlaubt (REQ-SEM-01).
+ *  F-041, F-043 Typ von B bleibt, Division ergibt double (REQ-SYN-01,
+ *        REQ-SYN-14).
+ *  F-062 Fragewörter statt Vergleich der Ergebnisse, keine Ersetzung im
+ *        Antworttext (REQ-SEM-01).
+ *  F-064 Ausgabeformat mit Dezimalkomma (REQ-SYN-18).
  */
 
 #include "DialogAnalyse.hpp"

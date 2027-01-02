@@ -10,10 +10,10 @@
  *  Verantwortung
  *  -------------
  *  Baut die Symboltabelle auf und verbindet jede Verwendung eines Namens
- *  mit ihrem Symbol. Entscheidet über implizite Deklarationen (F-048),
- *  über die Deutung unquotierter Wörter (F-036), ergänzt das Zielarray bei
- *  array_write (F-056) und ordnet Funktionsaufrufen ihre
- *  Überladungsmengen zu (F-050, F-051).
+ *  mit ihrem Symbol: implizite Deklarationen (REQ-SYN-09), Gültigkeits-
+ *  bereiche (REQ-SYN-08), qualifizierte Namen (REQ-MOD-05), Genitiv
+ *  (REQ-LEX-09), Auswahl der Funktion nach Arität (REQ-SYN-01) sowie die
+ *  Regeln zu Aufrufen vor der Definition und zur Rekursion (REQ-SYN-07).
  *
  *  Rolle in der Pipeline: nach Pronomenaufloesung, vor Typpruefung.
  *
@@ -21,51 +21,57 @@
  *  Geplante Schnittstelle
  * ----------------------------------------------------------------------------
  *  - „sammleDeklarationen“ (Phase A): über alle Module; legt
- *    Funktionssymbole (mit Arität) und Strukturtypen an; verknüpft
- *    Importe zwischen Modul-Scopes (F-005).
- *  - „loeseNamenAuf“ (Phase B): pro Modul; deklariert Variablen,
- *    Parameter, implizite Ergebnisvariablen; setzt Symbol-Annotationen.
+ *    Funktionssymbole (mit Arität), Strukturtypen und die Namen der
+ *    Top-Level-Variablen an; verknüpft Einbindungen zwischen Modul-Scopes.
+ *  - „loeseNamenAuf“ (Phase B): pro Modul; deklariert Variablen und
+ *    Parameter; setzt Symbol-Annotationen.
  *  - Beide erhalten Symboltabelle, TypKontext (nur zum Anlegen von
  *    Strukturtypen) und DiagnoseSammler.
  *
  * ----------------------------------------------------------------------------
  *  Regeln
  * ----------------------------------------------------------------------------
- *  Deklarierende Anweisungen (Vorschlag F-048 a) – Subjekt bzw. Ziel wird
- *  angelegt, falls unbekannt:
- *    Zuweisung, ListenZuweisung, StrukturInstanz, ArrayDefinition,
- *    Berechnung, ZufallsAnweisung, Eingabe, DateiLesen,
- *    ZufallsAuswahlAnweisung, AufrufAnweisung mit „merkt sich“,
- *    ListeUebergeben (Empfänger; Geber nach F-057 ebenfalls?),
- *    ListeZeigen (Ziel als Referenz), Antwort mit „rechnet es aus“
- *    (nur Zuweisung an existierende Variable).
- *  Lesende Verwendung eines unbekannten Namens → Fehler
- *    „<Name> ist nicht bekannt“ + Vorschlag ähnlicher Namen.
+ *  Deklarierende Anweisungen (REQ-SYN-09) – das Subjekt bzw. Ziel wird
+ *  angelegt, falls es noch nicht bekannt ist:
+ *    Deklaration, Zuweisung, Umbenennung, ListenZuweisung, StrukturInstanz,
+ *    ArrayDefinition, ListeAnlegen, Berechnung, ZufallsAnweisung, Eingabe,
+ *    DateiLesen, WertSuchen, ListeStelleLesen, ZufallsAuswahlAnweisung,
+ *    AufrufAnweisung mit gemerktem Ergebnis, ListeUebergeben (Geber und
+ *    Empfänger), ListeWeitergeben (Empfänger), ListeZeigen (Ziel als
+ *    Referenz).
+ *  Lesender Zugriff auf einen unbekannten Namen → Fehler; in einem
+ *  Platzhalter FEHLER_NICHT_EXISTIERENDE_VARIABLE, sonst ist der Text in
+ *  der Spezifikation noch nicht festgelegt.
  *
- *  UnquotiertesWort (F-036, Vorschlag a): existiert eine sichtbare Variable
- *  dieses Namens → VariablenRef, sonst ZeichenketteLiteral + Warnung
- *  „wird als Text interpretiert“. Bei Entscheidung (b) immer VariablenRef.
+ *  Wörter ohne Anführungszeichen sind immer Bezeichner, nie Text. Auch
+ *  der Arrayname steht bei jedem Zugriff da (REQ-SYN-12).
  *
- *  ArraySchreiben ohne Zielarray (F-056): zuletzt (in Quelltextreihenfolge)
- *  definiertes Array im aktuellen Scope; keines vorhanden → Fehler; mehr
- *  als ein Array im Programm → Warnung „Zielarray ist mehrdeutig“.
- *
- *  Funktionen (F-049, F-050, F-051):
- *   - Name als Funktion und Variable im selben Modul → Fehler (Vorschlag).
- *   - Aufruf: Überladungsmenge suchen; Auswahl nach Arität hier, nach
- *     Typen erst in der Typpruefung.
- *   - Aufruf vor Definition erlaubt (Phase A).
+ *  Funktionen (REQ-SYN-01, REQ-SYN-07):
+ *   - Name als Funktion und Variable in derselben Datei → Fehler.
+ *   - Auswahl nur nach Arität; zwei Funktionen mit gleichem Namen und
+ *     gleicher Arität → Fehler.
+ *   - Aufruf vor der Definition → Fehler. Wechselseitige Rekursion ist
+ *     dadurch ausgeschlossen; direkte Rekursion nur unter der Bedingung aus
+ *     REQ-SYN-07 (siehe .cpp).
  *
  * ----------------------------------------------------------------------------
  *  Zusammenspiel
  * ----------------------------------------------------------------------------
  *  Symboltabelle (schreibend), ast (Annotation/Ersetzung), diagnose,
- *  Pronomenaufloesung (liefert Bezugsnamen), Typpruefung (übernimmt).
+ *  Pronomenaufloesung (liefert Bezugsnamen), Typpruefung (übernimmt),
+ *  module (liefert, welche Datei welche Bibliothek einbindet).
  *
  * ----------------------------------------------------------------------------
- *  Abhängigkeiten von offenen Fragen
+ *  Geklärte Fragen
  * ----------------------------------------------------------------------------
- *  F-005, F-036, F-047, F-048, F-049, F-050, F-051, F-056, F-057.
+ *  F-005 qualifizierter Zugriff (REQ-MOD-05).
+ *  F-036 ohne Anführungszeichen immer Bezeichner (Bsp. 3, 30, 33).
+ *  F-047 Gültigkeitsbereiche, keine Verdeckung (REQ-SYN-08).
+ *  F-048 implizite Deklaration (REQ-SYN-09).
+ *  F-049, F-050 Namen und Überladung (REQ-SYN-01).
+ *  F-051 kein Aufruf vor der Definition (REQ-SYN-07).
+ *  F-056 Arrayname Pflicht (REQ-SYN-12).
+ *  F-057 Geber und Empfänger werden angelegt (REQ-SYN-09, REQ-SYN-13).
  */
 
 #endif // NAMENSAUFLOESUNG_HPP

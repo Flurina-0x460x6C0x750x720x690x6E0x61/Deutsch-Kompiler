@@ -13,15 +13,20 @@
 //     der Aufzählung LaufzeitFunktion eine LaufzeitSignatur. Kein
 //     dynamischer Zustand.
 //   - Die Typen des Zwischencodes werden einheitlich gewählt:
-//       int     → Ganzzahl, 64 Bit
-//       double  → Gleitkommazahl, 64 Bit
-//       zeichen → Ganzzahl, 32 Bit
-//       Zeiger (text, liste, feld, objekt, Dateiname, Bytes) → Zeiger
-//       Zeilennummer → 32 Bit, Länge/Größe → 64 Bit,
-//       Modus/Elementart → 32 Bit
-//   - Elementart- und Modus-Kennungen sind kleine Ganzzahlkonstanten, die
-//     in Laufzeit.hpp als Aufzählungen (C-kompatibel) definiert werden. Die
-//     Werte müssen hier identisch eingetragen werden.
+//       int, double (Zahlen der Sprache, 32 Byte) → Zeiger auf den
+//         Speicherplatz; Ergebnisse über den Zeiger „Ziel“ (REQ-SYN-01)
+//       Text, Liste, Feld, Objekt, Dateiname, Bytes, Rahmen → Zeiger
+//       Position, Zeile, Feldnummer → wie int (Zeiger)
+//       Länge, Größe, Ergebnis eines Vergleichs → 64 Bit
+//       Modus, Elementart, Rechenart, Warnen, Zahlenabfrage,
+//         Meldungscode → 64 Bit
+//     Funktionen, die einen Index ab 1 liefern (Suche, Zufallsauswahl),
+//     geben ihn als 64-Bit-Zahl zurück; der generierte Code erweitert ihn
+//     bei Bedarf.
+//   - Die Kennungen für Elementart, Modus und Rechenart sind kleine
+//     Ganzzahlkonstanten, die in Laufzeit.hpp als Aufzählungen
+//     (C-kompatibel) definiert werden. Die Werte müssen hier identisch
+//     eingetragen werden.
 //   - Den Eintrag im Zwischencode-Modul übernimmt der ZwischencodeErbauer; diese
 //     Datei liefert nur die Daten.
 //
@@ -35,14 +40,12 @@
 //       (1) Unit-Test, der für jede Funktion ein Mini-Programm erzeugt und gegen
 //           die Laufzeitbibliothek linkt;
 //       (2) Kommentar-Querverweis in Laufzeit.hpp auf diese Datei.
-//   - Windows x64 und System V x64 unterscheiden sich in der
-//     Aufrufkonvention. Vorerst wird nur System V x64 umgesetzt (Linux,
-//     NFR-01); die Aufrufkonvention steht an einer Stelle im
-//     X86Codegenerator. Alle Parameter sind skalare Typen oder Zeiger
-//     (keine Structs per Wert).
+//   - Aufrufkonvention ist System V AMD64 (Linux, NFR-01); sie steht an
+//     einer Stelle im X86Codegenerator. Alle Parameter sind 64-Bit-Zahlen
+//     oder Zeiger (keine Structs per Wert).
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-019 (Breite von int).
+//   - F-019: 256 Bit je Zahl (REQ-SYN-01).

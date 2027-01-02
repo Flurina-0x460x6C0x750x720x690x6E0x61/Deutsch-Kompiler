@@ -65,10 +65,11 @@
 //   - codegen/Werkzeugkette: ruft den Linker auf und schreibt die Datei.
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-007 (Bibliotheksartefakte). Die eigene Umsetzung ist durch NFR-01
-//   festgelegt.
+//   - F-007: Bibliotheken werden in das eine Programm integriert, es
+//     entstehen keine Bibliotheksdateien (REQ-MOD-09, REQ-CLI-05).
+//   - Eigener Linker statt `ld` oder LLD (NFR-01).
 
 #endif // ELFLINKER_HPP

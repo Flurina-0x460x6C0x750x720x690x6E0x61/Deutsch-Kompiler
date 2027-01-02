@@ -12,11 +12,11 @@
  *
  * Rolle in der Pipeline
  * ---------------------
- * - Vorprüfung: Validierung (REQ-FILE-04) mit Angabe der ersten ungültigen
- *   Stelle.
- * - Quelldatei: Zählen von Codepoints für Spaltenangaben (F-011).
+ * - Vorprüfung: Validierung der vollständigen Datei (REQ-FILE-04).
+ * - Quelldatei: Zählen von Codepoints für Spaltenangaben (NFR-02).
  * - Lexer: Dekodieren und Klassifizieren (Großbuchstabe? Buchstabe? Ziffer?
- *   Whitespace?) für REQ-LEX-01.
+ *   Leerraum? Währungssymbol? außerhalb von Strings erlaubt?) für
+ *   REQ-LEX-01 und REQ-FILE-05.
  * - Konstantenfaltung / Semantik: Byte-Summe für String→Zahl (REQ-SYN-02)
  *   ist trivial und braucht diese Datei nicht; die Groß-/Klein-Tabellen
  *   können aber zur Compile-Zeit-Faltung von Ausgaben verwendet werden.
@@ -48,24 +48,32 @@
 // Funktion kodiere(Codepoint, Ziel) – hängt die UTF-8-Kodierung an.
 //
 // Klassifikation (alle mit Codepoint als Eingabe):
-//   - istGrossbuchstabe – A–Z, Ä, Ö, Ü (REQ-LEX-01); ob weitere
-//     (É, ẞ) zählen, hängt von F-013 ab.
+//   - istGrossbuchstabe – A–Z, Ä, Ö, Ü, ẞ (REQ-LEX-01).
 //   - istKleinbuchstabe – a–z, ä, ö, ü, ß.
-//   - istBuchstabe, istZiffer (nur ASCII 0–9).
-//   - istBezeichnerStart / istBezeichnerFolge – die vom Lexer verwendete
-//     Regel, zentral an EINER Stelle definiert, damit F-013 nur hier
-//     umgesetzt werden muss (Folgezeichen: Buchstaben, Ziffern, ggf. „_“).
-//   - istWhitespace – Leerzeichen, Tabulator, LF, CR; ggf. geschütztes
-//     Leerzeichen U+00A0 (zu entscheiden; Vorschlag: als Whitespace mit
-//     Warnung).
-//   - istTypografischesAnfuehrungszeichen – „ “ ” » « ‚ ‘ ’ für gezielte
-//     Fehlermeldungen (F-020).
+//   - istBuchstabe – beide zusammen; andere Buchstaben (é, ñ …) sind
+//     außerhalb von Strings nicht zulässig.
+//   - istZiffer – nur ASCII 0–9.
+//   - istBezeichnerStart / istBezeichnerFolge – der reguläre Ausdruck
+//     [A-ZÄÖÜẞ][a-zäöüß0-9_]* aus REQ-LEX-01, zentral an EINER Stelle.
+//     Großbuchstaben sind nur als erstes Zeichen erlaubt, der Unterstrich
+//     überall außer als erstes.
+//   - istWhitespace – Leerzeichen, Tabulator, LF, CR. Das geschützte
+//     Leerzeichen (U+00A0) gehört nicht dazu.
+//   - istAnfuehrungszeichen – die sechs zulässigen Arten " ' ´ ` „ “ » «
+//     mit Art und Rolle (öffnend/schließend), REQ-LEX-03.
+//   - istWaehrungssymbol – Unicode-Kategorie Sc, Stand Unicode 15.0
+//     (Synonyme.md, Abschnitt 10).
+//   - istImQuelltextErlaubt – außerhalb von Strings und Anmerkungen nur
+//     deutsche Buchstaben, Ziffern, Satzzeichen, Leerraum und
+//     Währungssymbole (REQ-FILE-05); alles andere meldet der Lexer mit
+//     FEHLER_ZEICHEN_NICHT_ERLAUBT.
 //
-// Groß-/Kleinschreibung:
+// Groß-/Kleinschreibung (REQ-SYN-04):
 //   - zuGross(Text) / zuKlein(Text) – ganze Zeichenketten, locale-
-//     unabhängig, ASCII + Latin-1-Supplement (ä↔Ä, ö↔Ö, ü↔Ü, é↔É ...).
-//   - Sonderfall ß: zuGross liefert „SS“ (Vorschlag F-065 (a)); dadurch
-//     kann sich die Länge ändern.
+//     unabhängig, ASCII + Latin-1-Supplement (ä↔Ä, ö↔Ö, ü↔Ü, é↔É ...; in
+//     Strings ist jedes Zeichen erlaubt).
+//   - ß ↔ ẞ: zuGross liefert „ẞ“, nicht „SS“. Die Anzahl der Codepoints
+//     bleibt gleich, die Byte-Länge nicht (ß 2 Bytes, ẞ 3 Bytes).
 
 // =============================================================================
 // Zusammenspiel mit anderen Komponenten
@@ -75,12 +83,13 @@
 // semantik/Konstantenfaltung verwendet. Hat selbst keine Abhängigkeiten.
 
 // =============================================================================
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // =============================================================================
 //
-// - F-013: genaue Zeichenmenge für Bezeichner (Unterstrich, andere
-//   Buchstaben, Normalisierung NFC/NFD).
-// - F-065: ß → „SS“ oder „ẞ“; Umfang der Tabellen.
-// - F-011: Zählen von Codepoints vs. Graphemen.
+// - F-011: Gezählt werden Codepoints, keine Grapheme (NFR-02).
+// - F-013: Nur deutsche Buchstaben, Ziffern und Unterstrich; ẞ ist als erstes
+//   Zeichen zulässig; keine Unicode-Normalisierung (REQ-LEX-01).
+// - F-020: Sechs Anführungszeichenarten, auch typografische (REQ-LEX-03).
+// - F-065: ß wird zu ẞ (REQ-SYN-04).
 
 #endif // UTF8_HPP

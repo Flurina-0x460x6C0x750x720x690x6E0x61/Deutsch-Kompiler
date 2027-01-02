@@ -1,14 +1,16 @@
 /**
  * @file Feld.cpp
- * @brief Komponente: Laufzeitbibliothek – zweidimensionale Felder (Arrays).
+ * @brief Komponente: Laufzeitbibliothek – Felder fester Größe (Arrays).
  *
  * Verantwortung:
- *   Feste, nicht in der Größe veränderbare 2D-Felder aus EBNF `array_def`
- *   („Ein Spielbrett besteht aus 3 * 3 Feldern ...“) und Schreibzugriff
- *   aus `array_write` (Beispiele 28, 29).
+ *   Ein- und zweidimensionale Arrays mit fester Größe aus EBNF `array_def`
+ *   („Ein Spielbrett besteht aus 3 * 3 Feldern ...“, „Ein Regal besteht aus
+ *   5 Feldern.“): Lesen, Schreiben und Suchen (REQ-SYN-12, Beispiele 28,
+ *   29, 40).
  *
  * Rolle in der Pipeline:
- *   Laufzeitgegenstück zu ArrayDefinition/ArraySchreiben im AST.
+ *   Laufzeitgegenstück zu ArrayDefinition, ElementZuweisung, ElementZugriff
+ *   und WertSuchen im AST, soweit sie Arrays betreffen.
  */
 
 #include "deutsch_laufzeit/Laufzeit.hpp"
@@ -17,45 +19,61 @@
 // Geplante Typen und Schnittstellen
 // ---------------------------------------------------------------------------
 //
-// Feldobjekt: Objektkopf + Elementart (ZEICHEN für „wo Buchstaben ...“,
-// INT für „wo Zahlen ...“) + Zeilenanzahl + Spaltenanzahl + Elemente in
-// zeilenweiser Anordnung (Index = Zeile * Spalten + Spalte).
+// Feldobjekt: Objektkopf + Elementart (INT, DOUBLE, TEXT) + Zeilenanzahl +
+// Feldanzahl je Zeile + Elemente in zeilenweiser Anordnung. Die Elementart
+// bestimmt der Kompiler: „Buchstaben“, „Zeichenketten“, „Text“ → TEXT,
+// „Zahlen“ → DOUBLE, „Ganzzahlen“ → INT, ohne Angabe aus der ersten
+// Zuweisung (REQ-SYN-12).
 //
 // Funktionen:
-//   - deu_feld_neu(Zeilen, Spalten, Elementart): Initialwerte vorläufig
-//     Leerzeichen (Zeichen) bzw. 0 (Zahlen) – F-056.
-//   - deu_feld_setze_*(Feld, Zeile, Spalte, Wert, Fehlerort): Indizes sind
-//     NULLBASIERT; die Umrechnung von Ordinalzahlen („im ersten Feld in der
-//     zweiten Zeile“ → Zeile 1, Spalte 0) erfolgt im Kompiler.
-//   - deu_feld_lies_*: vorbereitet für einen späteren Lesezugriff, der in
-//     der Spezifikation noch fehlt (F-056).
+//   - deu_feld_neu(Zeilen, Felder, Elementart): Initialwerte "" bei Texten,
+//     0 bei INT, 0,0 bei DOUBLE. Ein eindimensionales Array hat eine Zeile.
+//   - deu_feld_setze_*(Feld, Zeile, Feldnummer, Wert)
+//   - deu_feld_lies_int/_double(Ziel, Feld, Zeile, Feldnummer),
+//     deu_feld_lies_text(Feld, Zeile, Feldnummer)
+//     Zeile und Feldnummer zählen ab 1; die Laufzeit prüft sie und rechnet
+//     erst danach in den Index (Zeile - 1) * Felder + (Feldnummer - 1) um.
+//     Bei eindimensionalen Arrays übergibt der Kompiler die Zeile 1.
+//   - deu_feld_suche_*(Feld, Wert, Anzeige): erstes Vorkommen, Zeile für
+//     Zeile; liefert den laufenden Index ab 1. Das Array bleibt
+//     unverändert.
 //
-// Dimensionsreihenfolge (vorläufig nach Beispiel 29): „5 * 9 Feldern“ =
-// 5 Zeilen × 9 Spalten; „Feld“ = Spalte, „Zeile“ = Zeile.
+// „5 * 9 Feldern“ = 5 Zeilen mit je 9 Feldern (REQ-SYN-12).
 //
 // ---------------------------------------------------------------------------
 // Zusammenspiel mit anderen Komponenten
 // ---------------------------------------------------------------------------
 //
-//   - Speicher.cpp (Allokation), Fehler.cpp (Grenzverletzungen),
-//     Ausgabe.cpp (eventuelle Ausgabe ganzer Felder, F-064).
-//   - Semantik prüft literale Indizes bereits zur Compile-Zeit; die
-//     Laufzeitprüfung ist eine zweite Sicherung.
+//   - Speicher.cpp (Allokation), Fehler.cpp (Grenzverletzungen). Ausgegeben
+//     werden nur einzelne Felder („gibt das erste Feld aus“): Der
+//     generierte Code liest das Feld und ruft deu_ausgabe_* auf.
+//   - Umwandlung in die Elementart (samt Warnung) und Umwandlung des
+//     gesuchten Werts erledigt der generierte Code (REQ-SYN-02,
+//     REQ-SYN-13).
+//   - Der Kompiler meldet einen Index außerhalb der Grenzen bereits selbst,
+//     wenn er beim Kompilieren feststeht.
 //
 // ---------------------------------------------------------------------------
 // Randfälle und Fehlerbedingungen
 // ---------------------------------------------------------------------------
 //
-//   - Größe 0 oder negativ: sollte der Kompiler ablehnen; die Laufzeit
-//     meldet trotzdem einen Laufzeitfehler.
-//   - Produkt Zeilen × Spalten zu groß → Überlaufprüfung vor der
-//     Allokation, sonst Speichermangel-Fehler.
-//   - Index außerhalb → Laufzeitfehler mit Fehlerort.
-//   - Mehrere Zeichen in ein Zeichenfeld schreiben (F-056): Kompiler
-//     entscheidet; Laufzeit speichert genau einen Codepoint.
+//   - Index außerhalb: LAUFZEITFEHLER_ARRAYINDEX_AUSSERHALB, Exit-Code 8.
+//     Die Spezifikation legt nicht fest, welche Zahl bei zweidimensionalen
+//     Arrays als <Länge des Arrays> gilt; geplant ist die Grenze der
+//     verletzten Angabe (Anzahl der Zeilen bzw. der Felder je Zeile).
+//   - Gesuchter Wert nicht enthalten: LAUFZEITFEHLER_WERT_NICHT_IM_ARRAY,
+//     Exit-Code 8.
+//   - Texte werden Byte für Byte verglichen, Zahlen nach ihrem Wert.
+//   - Größe 0 oder negativ: muss der Kompiler ablehnen; in der Laufzeit
+//     interner Fehler.
+//   - Produkt Zeilen × Felder zu groß → Überlaufprüfung vor der
+//     Allokation, sonst Speichermangel (Fehler.cpp).
+//   - Herausnehmen gibt es bei Arrays nicht (feste Größe, REQ-SYN-12).
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-056 (gesamte Array-Semantik), F-064.
+//   - F-056: Dimensionen, Zählung ab 1, Elementtypen, Initialwerte,
+//     Lesezugriff; Buchstaben sind Strings (REQ-SYN-12, REQ-LEX-03).
+//   - F-064: Ausgabe einzelner Felder (REQ-SYN-12, REQ-SYN-18).

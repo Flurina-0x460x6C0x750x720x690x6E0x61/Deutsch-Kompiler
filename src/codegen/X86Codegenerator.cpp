@@ -18,31 +18,33 @@
 //    Der Rahmen wird auf 16 Bytes ausgerichtet (System V AMD64).
 // 2. Registerzuteilung: erste Fassung bewusst einfach – jedes virtuelle
 //    Register lebt im Stapelrahmen, Befehle laden ihre Operanden in feste
-//    Arbeitsregister (rax, rcx, rdx bzw. xmm0, xmm1) und speichern das
-//    Ergebnis zurück. Das ist langsam, aber leicht zu prüfen. Eine
-//    Zuteilung mit linearem Durchlauf (linear scan) ist eine spätere
-//    Verbesserung, die nur diese Datei betrifft.
+//    Arbeitsregister (rax, rcx, rdx) und speichern das Ergebnis zurück. Das
+//    ist langsam, aber leicht zu prüfen. Eine Zuteilung mit linearem
+//    Durchlauf (linear scan) ist eine spätere Verbesserung, die nur diese
+//    Datei betrifft.
 // 3. Befehlsauswahl: Jeder Befehl des Zwischencodes wird auf eine feste
 //    Folge von x86-64-Befehlen abgebildet:
-//      - Ganzzahlrechnung: add/sub/imul/idiv, Vergleiche über cmp + setcc
-//        bzw. cmp + jcc.
-//      - Gleitkommarechnung: SSE2 (addsd/subsd/mulsd/divsd, ucomisd),
-//        Umwandlungen cvtsi2sd/cvttsd2si.
+//      - Maschinenzahlen (Ergebnisse von Vergleichen, Längen, Merker):
+//        add/sub/imul, Vergleiche über cmp + setcc bzw. cmp + jcc.
 //      - Laden/Speichern: mov mit rbp-relativer bzw. rip-relativer
-//        Adressierung (globale Variablen, Konstanten).
+//        Adressierung (globale Variablen, Konstanten). Zahlen der Sprache
+//        (32 Byte) werden mit vier mov zu je 8 Byte kopiert.
 //      - Aufruf: Argumente nach System V AMD64 (rdi, rsi, rdx, rcx, r8, r9,
-//        xmm0–xmm7, Rest auf dem Stapel), call mit Verschiebung auf das
-//        Symbol, Rückgabewert aus rax bzw. xmm0.
+//        Rest auf dem Stapel), call mit Verschiebung auf das Symbol,
+//        Rückgabewert aus rax. Zahlen der Sprache werden als Zeiger auf
+//        ihren Speicherplatz übergeben (lea).
 //      - Sprünge: jmp/jcc mit 32-Bit-Versatz; Ziele innerhalb der Funktion
 //        werden nach dem Kodieren aller Blöcke eingetragen (zweiter
 //        Durchlauf), nicht über Verschiebungen.
-//    Werte, die breiter sind als ein Maschinenregister (der Zahlenbereich
-//    der Sprache geht über 64 Bit hinaus, REQ-SYN-01, F-019), werden nicht
-//    hier gerechnet, sondern über deu_-Funktionen der Laufzeitbibliothek.
+//    Mit den Zahlen der Sprache (256-Bit-Ganzzahl und binary256,
+//    REQ-SYN-01) wird hier nicht gerechnet: Rechnen, Vergleichen und
+//    Umwandeln sind Aufrufe der Laufzeitbibliothek (deu_int_*,
+//    deu_double_*). SSE-Befehle für Gleitkommazahlen werden nicht erzeugt.
 // 4. Prolog/Epilog: push rbp; mov rbp, rsp; sub rsp, <Rahmengröße> bzw.
 //    leave; ret.
 // 5. Objektmodul füllen: Code nach .text, String- und Gleitkomma-
-//    konstanten nach .rodata, globale Variablen nach .data/.bss; Symbole
+//    konstanten sowie die Werte-Arrays der Zufallszahlen (REQ-SEM-03)
+//    nach .rodata, globale Variablen nach .data/.bss; Symbole
 //    und Verschiebungen eintragen.
 //
 // ---------------------------------------------------------------------------
@@ -60,16 +62,17 @@
 // ---------------------------------------------------------------------------
 //
 //   - Direktwerte, die nicht in 32 Bit passen: mov mit 64-Bit-Direktwert.
-//   - Division: idiv benötigt rdx:rax; die Prüfung auf Division durch 0
-//     steht bereits als Laufzeitaufruf im Zwischencode.
-//   - Mehr als sechs Ganzzahl- bzw. acht Gleitkommaargumente: Rest auf den
-//     Stapel, Ausrichtung vor dem call beachten.
+//   - Division gibt es hier nicht; sie ist immer ein Laufzeitaufruf, der
+//     auch auf 0 prüft (REQ-SYN-14).
+//   - Mehr als sechs Argumente: Rest auf den Stapel, Ausrichtung vor dem
+//     call beachten.
 //   - Sehr große Funktionen: Sprungweiten immer 32 Bit, keine Kurzformen
 //     in der ersten Fassung.
 //   - Befehl des Zwischencodes ohne Abbildung: interner Kompilerfehler.
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-001, F-019.
+//   - F-001: nur x86-64 unter Linux (NFR-01).
+//   - F-019: Zahlen mit 256 Bit, in Software gerechnet (REQ-SYN-01).

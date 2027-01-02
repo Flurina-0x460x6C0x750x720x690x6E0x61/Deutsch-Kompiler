@@ -33,8 +33,9 @@
 //    dass der Wert passt.
 // 6. ELF-Datei schreiben: ELF-Kopf, Programmkopftabelle, Segmente. Eine
 //    Abschnittstabelle und eine Symboltabelle sind für die Ausführung
-//    nicht nötig und werden nur mit einer Entwickleroption geschrieben.
-//    Die Datei erhält Ausführungsrechte.
+//    nicht nötig und werden nicht geschrieben; so gelangen auch keine
+//    Symbolnamen in das Programm (REQ-MOD-05). Die Datei erhält
+//    Ausführungsrechte.
 //
 // ---------------------------------------------------------------------------
 // Randfälle und Fehlerbedingungen
@@ -54,7 +55,7 @@
 //     geprüft (kein Lesen außerhalb der Datei).
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-007.
+//   - F-007: eine Binärdatei, Objektmodule nur im Speicher (REQ-MOD-09).

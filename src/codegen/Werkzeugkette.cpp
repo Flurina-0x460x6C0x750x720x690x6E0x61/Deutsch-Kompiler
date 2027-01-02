@@ -26,8 +26,8 @@
 //    der Laufzeitbibliothek. Einsprungpunkt ist _start aus
 //    Programmstart.cpp (eigener Startcode, KEIN crt1.o der
 //    C-Bibliothek). Es werden keine libc, libstdc++ oder libm
-//    eingebunden (NFR-01). Damit ist das erzeugte Programm unabhängig von
-//    glibc/musl und vom C++-Compiler, mit dem der Kompiler gebaut wurde.
+//    eingebunden (NFR-01). Das erzeugte Programm läuft damit unabhängig
+//    davon, ob die Distribution glibc oder musl verwendet.
 // 5. Ausgabedatei schreiben: zuerst unter einem nicht vorhersagbaren,
 //    vorläufigen Namen im Zielordner, dann Ausführungsrechte setzen und
 //    auf den endgültigen Namen umbenennen. So liegt unter dem endgültigen
@@ -45,17 +45,16 @@
 //
 //   - Laufzeitbibliothek nicht gefunden: eigener Fehler (häufig bei
 //     falscher Installation).
-//   - Ausgabedatei nicht schreibbar / Verzeichnis existiert nicht.
-//   - Ausgabename kollidiert mit einer Eingabedatei (z. B. Hauptprogramm
-//     ohne Endung, F-008): Abbruch statt Überschreiben des Quelltexts.
-//   - Windows: wird vorerst nicht unterstützt (NFR-01). Eine spätere
-//     Unterstützung braucht einen eigenen Schreiber für PE/COFF; andere
-//     Ziele → Fehler „nicht unterstützt“.
+//   - Ausgabedatei nicht schreibbar: Fehler.
+//   - Ausgabename und Zielordner prüft vorher der Treiber (REQ-CLI-05).
+//     Die Werkzeugkette überschreibt zusätzlich nie eine Quelldatei.
+//   - Andere Ziele als x86-64 unter Linux gibt es vorerst nicht (NFR-01).
 //   - Abbruch durch Signal (Ctrl+C): vorläufige Datei trotzdem entfernen
-//     (RAII-Wächter und Signalbehandlung).
+//     (geplant: RAII-Wächter und Signalbehandlung).
 //
 // ---------------------------------------------------------------------------
-// Abhängigkeiten von offenen Fragen
+// Geklärte Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-001, F-007.
+//   - F-001: Zielplattform und Ausgabename (NFR-01, REQ-CLI-05).
+//   - F-007: Gesamtprogramm in einer Binärdatei (REQ-MOD-09).
