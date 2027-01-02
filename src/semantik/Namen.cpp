@@ -20,11 +20,22 @@ Sicher verbinde(Sicher a, Sicher b) {
 
 /** @brief Vermerkt, dass der erste Durchgang einer Schleife diese Stelle nicht sicher erreicht. @param zustand Zustand. */
 void verunsichere(Zustand& zustand) {
-    for (auto& [v, z] : zustand.variablen) {
+    std::vector<VarId> betroffen;
+    zustand.variablen.besuche([&betroffen](VarId v, const VarZustand& z) {
         if (z.ersterDurchgang && z.belegt == Sicher::NIE) {
-            z.belegt = Sicher::VIELLEICHT;
+            betroffen.push_back(v);
+        }
+    });
+    for (const VarId v : betroffen) {
+        if (VarZustand* const z = zustand.variablen.findeAenderbar(v)) {
+            z->belegt = Sicher::VIELLEICHT;
         }
     }
+}
+
+/** @brief Vergisst die Inhalte aller Listenobjekte. @param zustand Zustand. */
+void vergissListen(Zustand& zustand) {
+    zustand.listen.wandleAlle([](const InhaltPtr& inhalt) { return inhalt ? std::optional<InhaltPtr>(nullptr) : std::nullopt; });
 }
 
 /** @brief Behält nur gleiche Werte. @param a Wert. @param b Wert. @return Wert oder nullopt. */
@@ -196,14 +207,14 @@ VarId Analyse::legeAn(const ast::Name& name) {
     } else {
         k_.lokale.push_back(v);
     }
-    k_.zustand.variablen.erase(v);
+    k_.zustand.variablen.loesche(v);
     VarZustand z = vorgabezustand(v);
     z.belegt = Sicher::NIE;
     if (konstanten_ && !vars_[v].wahl.offen && vars_[v].typ.art == TypArt::EINZELWERT) {
         z.wert = standardwert(vars_[v].typ.element);
     }
     z.inhalt = standardinhalt(vars_[v].typ);
-    k_.zustand.variablen[v] = z;
+    k_.zustand.variablen.setze(v, std::move(z));
     neuesListenobjekt(v, std::make_shared<Inhalt>());
     erwaehne(v);
     return v;
@@ -266,7 +277,7 @@ void Analyse::betreteBereich(const void* knoten) {
 /** @brief Schließt den innersten Gültigkeitsbereich und vergisst seine Variablen. */
 void Analyse::verlasseBereich() {
     for (const VarId v : k_.bereiche.back().reihenfolge) {
-        k_.zustand.variablen.erase(v);
+        k_.zustand.variablen.loesche(v);
     }
     k_.bereiche.pop_back();
 }
@@ -591,9 +602,8 @@ VarZustand Analyse::vorgabezustand(VarId variable) const {
 
 /** @brief Liefert den änderbaren Zustand einer Variable an der aktuellen Stelle. @param variable Variable. @return Zustand. */
 VarZustand& Analyse::zustandVon(VarId variable) {
-    const auto stelle = k_.zustand.variablen.find(variable);
-    if (stelle != k_.zustand.variablen.end()) {
-        return stelle->second;
+    if (VarZustand* const bekannt = k_.zustand.variablen.findeAenderbar(variable)) {
+        return *bekannt;
     }
     VarZustand z = vorgabezustand(variable);
     if (!k_.zustand.erreichbar) {
@@ -601,21 +611,25 @@ VarZustand& Analyse::zustandVon(VarId variable) {
         z.inhalt = nullptr;
         z.belegt = Sicher::VIELLEICHT;
     }
-    return k_.zustand.variablen.emplace(variable, std::move(z)).first->second;
+    return k_.zustand.variablen.setze(variable, std::move(z));
 }
 
 /** @brief Liefert den Inhalt eines Listenobjekts. @param zustand Zustand. @param objekt Nummer. @return Inhalt oder nullptr. */
 InhaltPtr Analyse::inhaltIn(const Zustand& zustand, std::uint32_t objekt) const {
-    const auto stelle = zustand.listen.find(objekt);
-    if (stelle != zustand.listen.end()) {
-        return stelle->second;
+    if (const InhaltPtr* const inhalt = zustand.listen.finde(objekt)) {
+        return *inhalt;
     }
     // Eine noch nie berührte Liste einer Bibliothek ist leer; in Funktionen ist nichts bekannt.
     const bool leer = k_.funktion == nullptr && zustand.erreichbar && !zustand.verweiseUnklar && objekt < NEUE_OBJEKTE;
     return leer ? std::make_shared<Inhalt>() : nullptr;
 }
 
-/** @brief Führt zwei Wege zusammen; nur was auf beiden gilt, bleibt bekannt. @param a Zustand. @param b Zustand. @return Gemeinsamer Zustand. */
+/**
+ * @brief Führt zwei Wege zusammen; nur was auf beiden gilt, bleibt bekannt.
+ *
+ * Was beide Zustände teilen, ist gleich und bleibt unverändert; betrachtet werden nur die Unterschiede.
+ * @param a Zustand. @param b Zustand. @return Gemeinsamer Zustand.
+ */
 Zustand Analyse::vereinige(const Zustand& a, const Zustand& b) const {
     if (a.erreichbar != b.erreichbar) {
         Zustand r = a.erreichbar ? a : b;   // Auf dem anderen Weg wurde die Stelle verlassen.
@@ -624,13 +638,10 @@ Zustand Analyse::vereinige(const Zustand& a, const Zustand& b) const {
     }
     Zustand r = a;
     r.verweiseUnklar = a.verweiseUnklar || b.verweiseUnklar;
-    for (const auto& [v, z] : b.variablen) {
-        r.variablen.try_emplace(v, vorgabezustand(v));
-    }
     bool objekteVerschieden = false;
-    for (auto& [v, z] : r.variablen) {
-        const auto stelle = b.variablen.find(v);
-        const VarZustand y = stelle != b.variablen.end() ? stelle->second : vorgabezustand(v);
+    GeteilteKarte<VarZustand>::besucheUnterschiede(a.variablen, b.variablen, [&](VarId v, const VarZustand* x, const VarZustand* y0) {
+        VarZustand z = x != nullptr ? *x : vorgabezustand(v);
+        const VarZustand y = y0 != nullptr ? *y0 : vorgabezustand(v);
         z.wert = gemeinsam(z.wert, y.wert);
         z.inhalt = gemeinsam(z.inhalt, y.inhalt);
         z.belegt = verbinde(z.belegt, y.belegt);
@@ -638,20 +649,18 @@ Zustand Analyse::vereinige(const Zustand& a, const Zustand& b) const {
         z.ersterDurchgang = z.ersterDurchgang || y.ersterDurchgang;
         z.tiefe = std::max(z.tiefe, y.tiefe);
         objekteVerschieden = objekteVerschieden || z.objekt != y.objekt;
-    }
-    for (const auto& [objekt, inhalt] : b.listen) {
-        r.listen.try_emplace(objekt, objekt < NEUE_OBJEKTE ? inhaltIn(a, objekt) : inhalt);
-    }
-    for (auto& [objekt, inhalt] : r.listen) {
-        if (b.listen.contains(objekt) || objekt < NEUE_OBJEKTE) {
-            inhalt = gemeinsam(inhalt, inhaltIn(b, objekt));
+        r.variablen.setze(v, std::move(z));
+    });
+    GeteilteKarte<InhaltPtr>::besucheUnterschiede(a.listen, b.listen, [&](std::uint32_t objekt, const InhaltPtr* x, const InhaltPtr* y) {
+        if (objekt < NEUE_OBJEKTE || (x != nullptr && y != nullptr)) {
+            r.listen.setze(objekt, gemeinsam(inhaltIn(a, objekt), inhaltIn(b, objekt)));
+        } else if (x == nullptr) {   // Das Objekt entstand nur auf dem zweiten Weg.
+            r.listen.setze(objekt, *y);
         }
-    }
+    });
     if (objekteVerschieden) {   // Welche Variablen dasselbe Objekt meinen, hängt vom Weg ab.
         r.verweiseUnklar = true;
-        for (auto& [objekt, inhalt] : r.listen) {
-            inhalt = nullptr;
-        }
+        vergissListen(r);
     }
     for (std::size_t i = 0; i < ANZAHL_ERGEBNISSE; ++i) {
         Ergebniszustand& e = r.ergebnisse[i];
@@ -675,15 +684,18 @@ Zustand Analyse::vereinige(const Zustand& a, const Zustand& b) const {
 void Analyse::macheUnbekannt(Zustand& zustand) const {
     zustand.erreichbar = false;
     zustand.verweiseUnklar = true;
-    for (auto& [v, z] : zustand.variablen) {
+    zustand.variablen.wandleAlle([](const VarZustand& bekannt) -> std::optional<VarZustand> {
+        if (!bekannt.wert && !bekannt.inhalt && bekannt.belegt != Sicher::NIE && !bekannt.ungelesen) {
+            return std::nullopt;
+        }
+        VarZustand z = bekannt;
         z.wert.reset();
         z.inhalt = nullptr;
         z.belegt = z.belegt == Sicher::NIE ? Sicher::VIELLEICHT : z.belegt;
         z.ungelesen = false;
-    }
-    for (auto& [objekt, inhalt] : zustand.listen) {
-        inhalt = nullptr;
-    }
+        return z;
+    });
+    vergissListen(zustand);
     for (Ergebniszustand& e : zustand.ergebnisse) {
         e.wert.reset();
     }
@@ -702,14 +714,12 @@ void Analyse::wendeWirkungAn(const Wirkung& wirkung) {
         z.inhalt = nullptr;
         z.belegt = z.belegt == Sicher::NIE ? Sicher::VIELLEICHT : z.belegt;
         if (vars_[v].typ.art == TypArt::LISTE) {
-            k_.zustand.listen[z.objekt] = nullptr;
+            k_.zustand.listen.setze(z.objekt, nullptr);
         }
     }
     k_.zustand.verweiseUnklar = k_.zustand.verweiseUnklar || wirkung.verweise;
     if (wirkung.verweise || (wirkung.listen && k_.zustand.verweiseUnklar)) {
-        for (auto& [objekt, inhalt] : k_.zustand.listen) {
-            inhalt = nullptr;
-        }
+        vergissListen(k_.zustand);
     }
 }
 
@@ -730,14 +740,22 @@ void Analyse::merkeSchreiben(VarId variable, Quellposition stelle) {
         return;
     }
     // Ein Referenzparameter kann dieselbe Variable meinen wie eine globale oder ein anderer Referenzparameter.
-    for (auto& [v, y] : k_.zustand.variablen) {
-        const bool beideListen = vars_[v].typ.art == TypArt::LISTE && geschrieben.typ.art == TypArt::LISTE;
-        if (v != variable && (vars_[v].istReferenz || (vars_[v].istGlobal && (geschrieben.istReferenz || beideListen)))) {
-            y.wert.reset();
-            y.inhalt = nullptr;
-            if (beideListen) {
-                k_.zustand.listen[y.objekt] = nullptr;
-            }
+    const auto istListe = [this, &geschrieben](VarId v) {
+        return vars_[v].typ.art == TypArt::LISTE && geschrieben.typ.art == TypArt::LISTE;
+    };
+    std::vector<VarId> betroffen;
+    k_.zustand.variablen.besuche([&](VarId v, const VarZustand& y) {
+        const bool gemeint = vars_[v].istReferenz || (vars_[v].istGlobal && (geschrieben.istReferenz || istListe(v)));
+        if (v != variable && gemeint && (y.wert || y.inhalt || istListe(v))) {
+            betroffen.push_back(v);
+        }
+    });
+    for (const VarId v : betroffen) {
+        VarZustand& y = zustandVon(v);
+        y.wert.reset();
+        y.inhalt = nullptr;
+        if (istListe(v)) {
+            k_.zustand.listen.setze(y.objekt, nullptr);
         }
     }
 }
@@ -749,9 +767,7 @@ void Analyse::merkeListenaenderung(VarId liste, const InhaltPtr& inhalt, Quellpo
         w->listen = true;
     }
     if (k_.zustand.verweiseUnklar) {
-        for (auto& [objekt, alt] : k_.zustand.listen) {
-            alt = nullptr;
-        }
+        vergissListen(k_.zustand);
     }
     setzeInhalt(liste, inhalt);
 }
@@ -762,7 +778,7 @@ void Analyse::setzeInhalt(VarId variable, const InhaltPtr& inhalt) {
     VarZustand& z = zustandVon(variable);
     z.belegt = Sicher::IMMER;
     if (vars_[variable].typ.art == TypArt::LISTE) {
-        k_.zustand.listen[z.objekt] = bekannt;
+        k_.zustand.listen.setze(z.objekt, bekannt);
     } else {
         z.inhalt = bekannt;
     }
@@ -781,7 +797,7 @@ InhaltPtr Analyse::inhaltVon(VarId variable) {
 void Analyse::neuesListenobjekt(VarId liste, const InhaltPtr& inhalt) {
     const std::uint32_t objekt = NEUE_OBJEKTE + naechstesObjekt_++;
     zustandVon(liste).objekt = objekt;
-    k_.zustand.listen[objekt] = konstanten_ ? inhalt : nullptr;
+    k_.zustand.listen.setze(objekt, konstanten_ ? inhalt : nullptr);
 }
 
 /**

@@ -517,7 +517,7 @@ void Analyse::listeZeigen(const ast::ListeZeigen& a) {
     const std::uint32_t objekt = zustandVon(quelle.variable).objekt;
     zustandVon(ziel.variable).objekt = objekt;
     zustandVon(ziel.variable).belegt = Sicher::IMMER;
-    k_.zustand.listen[objekt] = inhalt;
+    k_.zustand.listen.setze(objekt, inhalt);
 }
 
 /** @brief Prüft, ob ein Ziel eine Liste ist. @param ziel Ziel. @return true bei einer Liste; sonst false, außer bei noch offenem Typ nach einer Meldung. */

@@ -167,14 +167,16 @@ void Analyse::wenn(const ast::Wenn& a, std::size_t zweig) {
     }
     const std::vector<Bezug> subjekt = k_.subjekt;
     const Zustand vorher = k_.zustand;
-    const std::vector<Dialogfrage> fragen = k_.fragen;
+    const auto fragen = static_cast<std::ptrdiff_t>(k_.fragen.size());
     k_.verzweigung += bedingung.wahr ? 0U : 1U;
     if (bedingung.wahr == false) {
         beendeStelle();
     }
     MBlock dann = block(z.koerper, &z, true, genannt);
     Zustand nachDann = std::move(k_.zustand);
-    std::vector<Dialogfrage> fragenDann = std::exchange(k_.fragen, fragen);   // Der andere Zweig kennt die Fragen dieses Zweigs nicht.
+    // Der andere Zweig kennt die Fragen dieses Zweigs nicht.
+    std::vector<Dialogfrage> fragenDann(std::make_move_iterator(k_.fragen.begin() + fragen), std::make_move_iterator(k_.fragen.end()));
+    k_.fragen.erase(k_.fragen.begin() + fragen, k_.fragen.end());
     k_.zustand = vorher;
     k_.subjekt = subjekt;
     if (bedingung.wahr == true) {
@@ -189,15 +191,15 @@ void Analyse::wenn(const ast::Wenn& a, std::size_t zweig) {
     if (bedingung.wahr) {
         if (*bedingung.wahr) {
             k_.zustand = std::move(nachDann);
-            k_.fragen = std::move(fragenDann);
+            k_.fragen.erase(k_.fragen.begin() + fragen, k_.fragen.end());
+            k_.fragen.insert(k_.fragen.end(), std::make_move_iterator(fragenDann.begin()), std::make_move_iterator(fragenDann.end()));
         }
         uebernimm(*bedingung.wahr ? dann : sonst);
         return;
     }
     k_.zustand = vereinige(nachDann, k_.zustand);
     // Annahme: Welcher Zweig lief, steht nicht fest; danach zählt die zuletzt geschriebene Frage.
-    fragenDann.insert(fragenDann.end(), std::next(k_.fragen.begin(), static_cast<std::ptrdiff_t>(fragen.size())), k_.fragen.end());
-    k_.fragen = std::move(fragenDann);
+    k_.fragen.insert(k_.fragen.begin() + fragen, std::make_move_iterator(fragenDann.begin()), std::make_move_iterator(fragenDann.end()));
     if (bedingung.modell) {
         MAnweisung& w = emittiere(MAnweisungArt::WENN);
         w.wert = std::move(bedingung.modell);
@@ -220,7 +222,7 @@ void Analyse::schleife(const ast::Schleife& a) {
     s.knoten = &a;
     const std::vector<Bezug> subjekt = k_.subjekt;
     const Zustand vorher = k_.zustand;
-    const std::vector<Dialogfrage> fragen = k_.fragen;
+    const auto fragen = static_cast<std::ptrdiff_t>(k_.fragen.size());
     std::optional<bool> erste;
     if (a.kopfgeprueft) {
         MBlock verworfen;
@@ -235,8 +237,8 @@ void Analyse::schleife(const ast::Schleife& a) {
     wendeWirkungAn(bekannt);
     std::vector<VarId> nochOhneWert;   // Erst im Körper belegt.
     for (const VarId v : bekannt.geschrieben) {
-        const auto stelle = vorher.variablen.find(v);
-        if (stelle == vorher.variablen.end() || stelle->second.belegt != Sicher::NIE) {
+        const VarZustand* const stelle = vorher.variablen.finde(v);
+        if (stelle == nullptr || stelle->belegt != Sicher::NIE) {
             continue;
         }
         VarZustand& z = zustandVon(v);
@@ -317,14 +319,14 @@ void Analyse::schleife(const ast::Schleife& a) {
     }
     for (Zustand& z : s.abbruch) {
         for (const VarId v : lokale) {
-            z.variablen.erase(v);
+            z.variablen.loesche(v);
         }
         k_.zustand = vereinige(k_.zustand, z);
     }
     senken_.pop_back();
     geaendert_ = schleifen_[&a].vereinige(neu) || geaendert_;
     if (erste == false) {
-        k_.fragen = fragen;
+        k_.fragen.erase(k_.fragen.begin() + fragen, k_.fragen.end());
         return;   // Der Körper läuft nie.
     }
     if (s.ersterDurchlauf) {

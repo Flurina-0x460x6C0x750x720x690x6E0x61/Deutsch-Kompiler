@@ -32,6 +32,7 @@
 #include <utility>
 #include <vector>
 
+#include "GeteilteKarte.hpp"
 #include "Konstantenfaltung.hpp"
 #include "deutsch/semantik/SemantischeAnalyse.hpp"
 
@@ -149,12 +150,12 @@ struct Ergebniszustand {
     OptKonst wert;                     ///< Bekannter Wert.
 };
 
-/** @brief Zustand an einer Stelle des Programms. */
+/** @brief Zustand an einer Stelle des Programms; billig zu kopieren. */
 struct Zustand {
     bool erreichbar = true;                                       ///< Kann die Stelle erreicht werden?
     bool verweiseUnklar = false;                                  ///< Mehrere Listenvariablen können dasselbe Objekt meinen.
-    std::map<VarId, VarZustand> variablen;                        ///< Bekannte Variablen.
-    std::map<std::uint32_t, InhaltPtr> listen;                    ///< Inhalte der Listenobjekte.
+    GeteilteKarte<VarZustand> variablen;                          ///< Bekannte Variablen.
+    GeteilteKarte<InhaltPtr> listen;                              ///< Inhalte der Listenobjekte.
     std::array<Ergebniszustand, ANZAHL_ERGEBNISSE> ergebnisse{};  ///< Letzte Rechnungen.
 };
 

@@ -97,7 +97,9 @@ void Analyse::funktionsdefinition(const ast::Funktionsdefinition& a) {
  * @brief Legt die Parameter einer Funktion im aktuellen Bereich an.
  *
  * Annahme: Trägt ein anderer Parameter derselben Funktion schon den nächsten
- * automatischen Namen, wird dieser Name übersprungen.
+ * automatischen Namen, wird dieser Name übersprungen. Dasselbe gilt, wenn beide
+ * Namen ein Genitivpaar wären ("As" neben "A"): Ein solches Paar ist verboten
+ * (REQ-LEX-09), und "As" meint im Funktionskörper immer den Genitiv von "A".
  * @param f Funktion.
  */
 void Analyse::legeParameterAn(FunktionInfo& f) {
@@ -105,6 +107,10 @@ void Analyse::legeParameterAn(FunktionInfo& f) {
     for (const ast::Parameter* p : f.deklariert) {
         vergeben.insert(p->name.text);
     }
+    const auto belegt = [&vergeben](const std::string& name) {
+        return vergeben.contains(name) || vergeben.contains(name + "s") ||
+               (name.back() == 's' && vergeben.contains(std::string_view(name).substr(0, name.size() - 1)));
+    };
     std::vector<VarId> parameter;
     std::size_t nummer = 0;
     for (const ast::Parameter* p : f.deklariert) {
@@ -112,7 +118,8 @@ void Analyse::legeParameterAn(FunktionInfo& f) {
         if (name.text.empty()) {
             do {
                 name.text = automatischerName(nummer++);
-            } while (vergeben.contains(name.text));
+            } while (belegt(name.text));
+            vergeben.insert(name.text);
         } else if (k_.bereiche.back().namen.contains(name.text)) {
             melde(FEHLER_PARAMETER_DOPPELT, name.stelle, {{"Name", name.text}});
             continue;
@@ -152,7 +159,7 @@ void Analyse::legeParameterAn(FunktionInfo& f) {
         z.inhalt = nullptr;
         z.belegt = Sicher::IMMER;
         z.ungelesen = true;
-        k_.zustand.listen[z.objekt] = nullptr;
+        k_.zustand.listen.setze(z.objekt, nullptr);
     }
     geaendert_ = geaendert_ || f.parameter != parameter;
     f.parameter = std::move(parameter);
