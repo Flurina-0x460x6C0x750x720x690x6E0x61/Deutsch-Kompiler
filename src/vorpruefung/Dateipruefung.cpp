@@ -8,6 +8,8 @@
  * include/deutsch/vorpruefung/Dateipruefung.hpp).
  */
 
+#include "deutsch/vorpruefung/Dateipruefung.hpp"
+
 // =============================================================================
 // Algorithmen / Ablauf (vorläufige Reihenfolge nach F-008 (a))
 // =============================================================================
@@ -42,6 +44,31 @@
 //       Codierung (Schritt 2), denn UTF-16-Text enthält zwangsläufig NUL.
 //       Auch UTF-16 ohne BOM erkennen (jedes zweite Byte NUL bei ASCII-
 //       Text) → Codierung „UTF-16LE/BE“.
+//    c) Probe mit dem Parser (REQ-FILE-05, FF-093): erste 100 Bytes, dann
+//       verlängert bis zum ersten Satzende-Punkt nach diesen 100 Bytes
+//       (REQ-LEX-04; „Emma.txt“ zählt nicht); ist dort noch eine Klammer
+//       oder ein Anführungszeichen offen (Funktionskörper, Block, String,
+//       runde Klammer), weiter bis zum schließenden Zeichen der äußersten
+//       Klammer und danach bis zum nächsten Satzende; ist dort wieder eine
+//       Klammer offen, wiederholen (FF-107, FF-129). Es zählen alle
+//       Klammerarten ( ) [ ] < > sowie " und '; in Strings zählen einfache
+//       Klammern, verdoppelte („<<“, „[[“ …) nicht; außerhalb von Strings
+//       zählen auch verdoppelte (FF-118, FF-129). Nie geschlossen →
+//       Syntaxfehler an der öffnenden Klammer (FF-118). Fehler der Probe
+//       werden als gewöhnliche Syntaxfehler gemeldet (Datei, Zeile,
+//       Spalte), nicht als „Falscher Dateityp“; den gibt es nur bei
+//       passenden Magic Bytes (FF-133).
+//    d) Zeichen, die es im Deutschen nicht gibt (außerhalb von Strings und
+//       Anmerkungen: alles außer A–Z, a–z, ÄÖÜäöüßẞ, Ziffern, Satzzeichen,
+//       Leerraum, Währungssymbolen) → je Zeichen „[FEHLER]: <Datei>:
+//       <Zeile>:<Spalte>: Das Zeichen '<Zeichen>' ist außerhalb eines
+//       Strings nicht erlaubt.“, dann Abbruch (FF-129, FF-133). Ist
+//       zusätzlich eine Klammer nie geschlossen, werden beide Fehler
+//       gemeldet (FF-133). Eine UTF-16/UTF-32-BOM führt vorher zum
+//       Codierungsfehler (REQ-FILE-04, FF-133). Die frühere Regel
+//       „Probe endet am letzten Punkt innerhalb der 100 Bytes“ (FF-075)
+//       gilt nicht mehr. Dafür braucht die Vorprüfung Zugriff auf Lexer
+//       und Parser (nur lesend; Fehler der Probe werden gemeldet).
 //
 // 2. UTF-8-Prüfung (REQ-FILE-04 / REQ-FILE-02)
 //    - utf8::validiere über den gesamten Inhalt (UTF-8-BOM zulässig, F-008).
@@ -80,6 +107,16 @@
 //   PE-Header-Offset bei 0x3C prüfen, bei „ID3“ die Versionsbytes usw.
 //   Allgemein: Signaturen < 4 Byte nur mit Zusatzprüfung verwenden.
 // - Sehr kurze Dateien (< Signaturlänge): keine Signaturprüfung.
+// - Fehlende Leserechte → Fehler „[FEHLER]: Die Datei <Dateiname> kann
+//   durch fehlende Leserechte nicht gelesen werden.“ (REQ-FILE-07,
+//   FF-098). Wird die Datei von keiner anderen eingebunden, nur Warnung
+//   „[WARNUNG]: …“ (gilt auch für falsche Codierung; REQ-FILE-04,
+//   REQ-FILE-07, FF-110). Ob eine Datei eingebunden wird, steht erst nach
+//   dem Parsen der einbindenden Dateien fest: Die Vorprüfung merkt solche
+//   Befunde daher nur vor; Fehler oder Warnung entscheidet die
+//   Modulauflösung.
+// - Fehlende Schreibrechte auf Quelldateien sind bedeutungslos und werden
+//   nicht geprüft (FF-098).
 
 // =============================================================================
 // Abhängigkeiten von offenen Fragen

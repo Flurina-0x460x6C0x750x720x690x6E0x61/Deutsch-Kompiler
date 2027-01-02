@@ -10,15 +10,15 @@ und werden dort mit IDs (`F-xxx`) referenziert.
 ## 1. Pipeline
 
 ```
- Kommandozeile ─► Vorprüfung ─► Lexer ─► Parser ─► Modulgraph ─► Semantik ─► LLVM-IR ─► clang/Linker ─► Binärdatei
-  (treiber)      (vorpruefung)  (lexer)  (parser)   (module)     (semantik)  (codegen)  (codegen/Werkzeugkette)
-                                   ▲         │                                              ▲
-                                   └─────────┘                                              │
-                         Sub-Lexing von Blöcken "..." / '...'              Laufzeitbibliothek (runtime/)
+ Kommandozeile ─► Vorprüfung ─► Lexer ─► Parser ─► Modulgraph ─► Semantik ─► Zwischencode ─► Maschinencode ─► Linker ─► Binärdatei
+  (treiber)      (vorpruefung)  (lexer)  (parser)   (module)     (semantik)   (codegen)      (codegen/Werkzeugkette: x86-64, ELF)
+                                   ▲         │                                                                   ▲
+                                   └─────────┘                                                                   │
+                         Sub-Lexing von Blöcken "..." / '...'                                   Laufzeitbibliothek (runtime/)
 ```
 
 1. **Treiber** (`treiber/`): wertet die Kommandozeile aus (`deutsch <Hauptprogramm> <Bibliotheken…>`,
-   `-h/--hilfe`, `-v/--Version`) und ruft die Phasen nacheinander auf. Nach jeder Phase wird
+   `-h/--Hilfe`, `-v/--Version`) und ruft die Phasen nacheinander auf. Nach jeder Phase wird
    abgebrochen, wenn Fehler vorliegen.
 2. **Vorprüfung** (`vorpruefung/`): REQ-FILE-01/02/04/05 – Endung, Binärerkennung über Magic Bytes,
    UTF-8-Prüfung.
@@ -36,8 +36,12 @@ und werden dort mit IDs (`F-xxx`) referenziert.
    Pronomenauflösung → Namensauflösung (zweiphasig) → Typprüfung/-inferenz → Konstantenfaltung →
    Dialog-Analyse (REQ-SEM-01) → Referenzanalyse (REQ-SYN-03).
    Ergebnis ist das *semantische Modell* (attributierter AST + Symboltabellen).
-7. **Codegenerierung** (`codegen/`): erzeugt textuelles LLVM-IR und ruft `clang` als Backend und
-   Linker-Treiber auf; die **Laufzeitbibliothek** (`runtime/`) wird statisch dazugelinkt.
+7. **Codegenerierung** (`codegen/`): baut aus dem semantischen Modell den eigenen **Zwischencode**
+   im Speicher auf (`ZwischencodeGenerator`, `Zwischencode`). Die **Werkzeugkette** erzeugt daraus
+   mit dem eigenen Codegenerator Maschinencode für x86-64 (`X86Codegenerator`) und verbindet ihn
+   mit dem eigenen Linker (`ElfLinker`) und der **Laufzeitbibliothek** (`runtime/`) zu einer
+   statisch gelinkten ELF-Datei. Der fertige Kompiler ruft kein externes Werkzeug auf und bindet
+   keine fremde Bibliothek ein – weder LLVM noch `ld` noch einen C/C++-Compiler (NFR-01).
 
 Querschnittlich: **Quelle** (`quelle/` – Dateiinhalt, Positionen, UTF-8) und **Diagnose**
 (`diagnose/` – Fehler/Warnungen mit Datei, Zeile, Spalte; zentraler Meldungskatalog).
@@ -51,9 +55,13 @@ Querschnittlich: **Quelle** (`quelle/` – Dateiinhalt, Positionen, UTF-8) und *
 | Pronomen werden als Token geliefert, nicht verworfen | EBNF benötigt sie an mehreren Stellen, sonst „wie Whitespace“ überspringbar | F-016 |
 | Zitate als rohe Token + Sub-Parser | `"…"` ist je nach Kontext String oder Block | F-021, F-022 |
 | Handgeschriebener Parser statt Generator | Natürlichsprachliche Phrasen, kontextabhängige Tokenbedeutung, gute deutsche Fehlermeldungen | F-035 |
-| Kein eigenes Zwischenformat zwischen AST und LLVM-IR | Sprache ist klein; attributierter AST genügt – vermeidet Überentwicklung | – |
-| Textuelles LLVM-IR + `clang` statt LLVM-C++-API | Keine Build-Abhängigkeit von LLVM, lesbares und testbares IR | F-071 |
-| Laufzeitbibliothek mit C-ABI (`deu_…`), Referenzzählung | Einfache Aufrufe aus generiertem IR; deterministische Freigabe | F-059, F-071 |
+| Ein einfacher eigener Zwischencode (Drei-Adress-Code) zwischen AST und Maschinencode | Trennt die Sprachsemantik von der Befehlskodierung für x86-64; als Text prüfbar | NFR-01 |
+| Eigener Codegenerator für x86-64 und eigener Linker für ELF statt LLVM und `ld` | Der fertige Kompiler darf nur Werkzeuge und Bibliotheken unter der MIT-Lizenz verwenden; LLVM/LLD (Apache-2.0) und GNU `ld` (GPL) scheiden aus, die Funktion wird selbst umgesetzt. Benutzer müssen nichts nachinstallieren | NFR-01 |
+| Codegenerator und Linker decken nur ab, was der Kompiler braucht | Erste Fassung ohne Optimierung und mit einfacher Registerzuteilung; der Linker verarbeitet nur eigene Objektmodule und die eigene Laufzeitbibliothek | NFR-01 |
+| Externe Werkzeuge nur zum Bauen | C++-Compiler, `ld` und CMake dürfen beim Bauen des Kompilers unabhängig von ihrer Lizenz verwendet werden; mitgeliefert werden sie nicht | NFR-01 |
+| Kein bestimmter C++-Compiler vorausgesetzt | Kompiler und Laufzeit verwenden nur Standard-C++20 (keine Compiler-Erweiterungen, keine compilerspezifischen Builtins ohne Ersatz); die erzeugten Programme hängen nicht vom C++-Compiler ab, mit dem der Kompiler gebaut wurde | NFR-01 |
+| Laufzeitbibliothek mit C-ABI (`deu_…`), Referenzzählung, ohne libc | Einfache Aufrufe aus generiertem Code; deterministische Freigabe; unabhängig von glibc/musl und vom C++-Compiler | F-059, NFR-01 |
+| Header (`.hpp`) mit Include-Guards statt C++20-Modulen | Deklarationen (`.hpp`) und Definitionen (`.cpp`) sind schon am Dateinamen unterscheidbar; funktioniert mit jedem C++20-Compiler und jedem CMake-Generator | – |
 | Eigenes Mini-Testframework | Keine externen Abhängigkeiten | – |
 | Alle Meldungstexte zentral im Meldungskatalog | Spezifizierte Texte an einer Stelle, eindeutige Codes | F-010, F-072, F-073 |
 
@@ -62,8 +70,8 @@ Querschnittlich: **Quelle** (`quelle/` – Dateiinhalt, Positionen, UTF-8) und *
 ```
 CMakeLists.txt                 Wurzelkonfiguration (Optionen, C++20, Unterverzeichnisse)
 cmake/Compilerwarnungen.cmake  Warnungssatz und Sanitizer als INTERFACE-Ziele
-include/deutsch/<komponente>/  öffentliche Schnittstellen
-src/<komponente>/              Implementierung und interne Header
+include/deutsch/<komponente>/  öffentliche Header (*.hpp): nur Deklarationen
+src/<komponente>/              Implementierung (*.cpp, Definitionen) und interne Header (*.hpp)
 src/CMakeLists.txt             Komponentenbibliotheken und ihre Abhängigkeiten
 apps/deutsch/                  Einstiegspunkt des Programms `deutsch`
 runtime/                       Laufzeitbibliothek für erzeugte Programme
@@ -76,6 +84,41 @@ Spezifikationen.md             Sprachspezifikation (wird nicht verändert)
 ```
 
 ## 4. Build
+
+Benötigt werden:
+
+- ein beliebiger C++-Compiler mit C++20-Unterstützung (z. B. GCC oder Clang; es gibt keine
+  Abhängigkeit von einem bestimmten Compiler, NFR-01),
+- CMake ≥ 3.20.
+
+Weitere Bibliotheken werden nicht benötigt. Die Werkzeuge zum Bauen (C++-Compiler, Linker `ld`,
+CMake) dürfen beliebig lizenziert sein, da sie nicht Teil des fertigen Kompilers sind (NFR-01).
+Für veröffentlichte Binärdateien wird der Kompiler vollständig statisch gelinkt, mit musl (MIT)
+als C-Standardbibliothek (NFR-01).
+
+Die Laufzeitbibliothek wird mit demselben Compiler gebaut wie der Kompiler. Sie verwendet weder
+libc noch libstdc++ (NFR-01) und wird deshalb ohne Standardbibliothek übersetzt; die dafür nötigen
+Schalter setzt CMake je nach erkanntem Compiler.
+
+Zum Ausführen des fertigen Kompilers wird nichts weiter benötigt – weder ein Linker noch ein
+C++-Compiler.
+
+### Header-Dateien
+
+Jede Header-Datei enthält nur Deklarationen und ist durch einen Include-Guard geschützt, dessen
+Name der Dateiname in Großbuchstaben mit der Endung `_HPP` ist:
+
+```
+#ifndef UTF8_HPP
+#define UTF8_HPP
+…
+#endif // UTF8_HPP
+```
+
+Die Definitionen stehen in der gleichnamigen `.cpp`-Datei, die ihren Header als Erstes einbindet.
+Öffentliche Header werden mit dem Pfad ab `include/` eingebunden
+(`#include "deutsch/quelle/Utf8.hpp"`), interne Header nur innerhalb ihrer Komponente mit dem
+Dateinamen (`#include "Typpruefung.hpp"`).
 
 ```
 cmake -S . -B build/debug   -DCMAKE_BUILD_TYPE=Debug

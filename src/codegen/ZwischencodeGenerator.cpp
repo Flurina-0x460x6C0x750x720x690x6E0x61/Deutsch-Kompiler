@@ -1,37 +1,43 @@
 /**
- * @file LlvmIrGenerator.cpp
- * @brief Komponente: codegen – Implementierung der Abbildung AST → LLVM-IR.
+ * @file ZwischencodeGenerator.cpp
+ * @brief Komponente: codegen – Implementierung der Abbildung AST → Zwischencode.
  *
  * Verantwortung:
  *   Durchläuft das SemantischesModell und erzeugt für jeden Knoten das
- *   passende IR über den IrSchreiber. Hier ist festgelegt, WIE jedes
- *   Sprachkonstrukt umgesetzt wird. Schnittstelle: siehe
- *   include/deutsch/codegen/LlvmIrGenerator.hpp.
+ *   passenden Zwischencode über den ZwischencodeErbauer. Hier ist
+ *   festgelegt, WIE jedes Sprachkonstrukt umgesetzt wird. Schnittstelle:
+ *   siehe include/deutsch/codegen/ZwischencodeGenerator.hpp.
  */
+
+#include "deutsch/codegen/ZwischencodeGenerator.hpp"
+#include "Zwischencode.hpp"
+#include "Namensmangling.hpp"
+#include "LaufzeitSchnittstelle.hpp"
 
 // ---------------------------------------------------------------------------
 // Algorithmen / Ablauf (Gesamtprogramm)
 // ---------------------------------------------------------------------------
 //
-// 1. Modulkopf: Zieltripel und Datenlayout setzen (F-001); alle benötigten
-//    Laufzeitfunktionen über LaufzeitSchnittstelle als „declare“ ausgeben.
-//    Es werden nur tatsächlich verwendete Funktionen deklariert (wird beim
-//    Durchlauf gesammelt und am Ende vorangestellt).
+// 1. Modulkopf: Zielplattform eintragen (F-001); alle benötigten
+//    Laufzeitfunktionen über LaufzeitSchnittstelle als externe Funktionen
+//    im Zwischencode-Modul eintragen.
+//    Es werden nur tatsächlich verwendete Funktionen eingetragen (wird beim
+//    Durchlauf gesammelt).
 // 2. Typdefinitionen: Für jeden Strukturtyp (StrukturDefinition) einen
-//    benannten LLVM-Struct-Typ erzeugen. Feldreihenfolge = Reihenfolge in
+//    Aufbau mit Feldversätzen festlegen. Feldreihenfolge = Reihenfolge in
 //    der Definition. Feldtypen stammen aus der Semantik (F-040: Feldtypen
 //    aus erster Instanziierung abgeleitet).
 // 3. Globale Variablen: Top-Level-Variablen jedes Moduls werden als
-//    globale Variablen angelegt (nicht als lokale von main), weil Funktionen
+//    globale Variablen angelegt (nicht als lokale des Programmeinstiegs), weil Funktionen
 //    sie ggf. lesen dürfen (F-047) und Module sie ggf. exportieren (F-005).
 //    Initialwert Null; die eigentliche Zuweisung geschieht im
 //    Modulinitialisierer in Quelltextreihenfolge.
 // 4. Funktionen: Für jede Funktionsinstanz (F-050: bei generischen
 //    Parametern eine Instanz pro Kombination von Argumenttypen) eine
-//    LLVM-Funktion. Name aus Namensmangling.
+//    Funktion im Zwischencode. Name aus Namensmangling.
 // 5. Modulinitialisierer: Pro Modul eine interne Funktion, die den
 //    Top-Level-Code VOR dem Einstiegspunkt-Marker ausführt.
-// 6. Programmeinstieg „main“:
+// 6. Programmeinstieg (vom Startcode _start der Laufzeit aufgerufen):
 //      - ruft deu_programmstart (Laufzeitinitialisierung, Zufallstabellen,
 //        Konsole auf UTF-8 unter Windows),
 //      - ruft die Modulinitialisierer in topologischer Reihenfolge
@@ -47,9 +53,9 @@
 // Abbildung der Typen
 // ---------------------------------------------------------------------------
 //
-//   int      → i64 (F-019, vorläufig 64 Bit)
-//   double   → double
-//   zeichen  → i32 (Unicode-Codepoint; Arrays „wo Buchstaben ...“)
+//   int      → Ganzzahl, 64 Bit (F-019, vorläufig 64 Bit)
+//   double   → Gleitkommazahl, 64 Bit (IEEE-754)
+//   zeichen  → Ganzzahl, 32 Bit (Unicode-Codepoint; Arrays „wo Buchstaben ...“)
 //   str      → Zeiger auf referenzgezähltes Laufzeitobjekt (deu_text)
 //   list<T>  → Zeiger auf Laufzeitliste; Elementart als Kennung übergeben
 //   array    → Zeiger auf Laufzeitfeld (2D, feste Größe)
@@ -63,11 +69,12 @@
 // ---------------------------------------------------------------------------
 //
 //   Zuweisung: Wert berechnen, ggf. Konvertierungsknoten umsetzen
-//     (int→double: sitofp; double→int: fptosi; Zahl→str: deu_text_aus_zahl;
+//     (int→double und double→int: Umwandlungsbefehle des Zwischencodes;
+//     Zahl→str: deu_text_aus_zahl;
 //     str→Zahl: deu_text_bytesumme, REQ-SYN-02/F-042), alten Wert bei
 //     referenzgezählten Typen freigeben (release), neuen Wert speichern.
-//   Berechnung (Summe/Produkt/Differenz/Quotient): add/mul/sub bzw.
-//     fadd/... ; Quotient nach F-043 (vorläufig immer double, Prüfung auf
+//   Berechnung (Summe/Produkt/Differenz/Quotient): Rechenbefehle für
+//     Ganzzahl bzw. Gleitkommazahl; Quotient nach F-043 (vorläufig immer double, Prüfung auf
 //     Division durch 0 per Laufzeitaufruf deu_fehler_division_null mit
 //     Datei/Zeile). Zusatz „und sagt das Ergebnis“ → Ausgabeaufruf.
 //   EinAusgabe: „sagt/gibt aus“ → deu_ausgabe_* passend zum Typ;
@@ -77,7 +84,7 @@
 //     Textstücken und Ausdrücken; der Generator gibt sie stückweise aus
 //     und schließt mit Zeilenumbruch ab. Bei „rechnet es aus“ wird vorher
 //     die Zuweisung an B erzeugt (REQ-SEM-01).
-//   WennAnweisung: Bedingung auswerten (icmp/fcmp; Strings über
+//   WennAnweisung: Bedingung auswerten (Vergleichsbefehle; Strings über
 //     deu_text_vergleiche, F-032), bedingter Sprung auf Dann-Block und
 //     Fortsetzungsblock; „sonst“-Zweige nur, falls F-030 sie zulässt.
 //   Schleife (REQ-SEM-02):
@@ -91,7 +98,7 @@
 //   Nachgestellte Bedingung („, wenn dies ...“): wie WennAnweisung mit
 //     genau einer Anweisung.
 //   FunktionsDefinition/Rueckgabe/FunktionsAufruf: Parameter als lokale
-//     alloca-Slots; „das Ergebnis“ ist ein von der Semantik angelegter
+//     Slots; „das Ergebnis“ ist ein von der Semantik angelegter
 //     lokaler Slot (F-052). Aufruf mit „merkt sich ...“ speichert den
 //     Rückgabewert im Subjekt; ohne wird er verworfen (ggf. release).
 //   StrukturInstanziierung: Speicher über deu_objekt_neu, Felder setzen,
@@ -128,21 +135,21 @@
 //
 //   Jeder Laufzeitaufruf, der fehlschlagen kann, erhält als zusätzliche
 //   Argumente einen Zeiger auf eine globale Konstante mit dem Dateinamen
-//   und die Zeilennummer (i32). So kann die Laufzeit
+//   und die Zeilennummer (32 Bit). So kann die Laufzeit
 //   „[LAUFZEITFEHLER] Datei:Zeile: ...“ ausgeben, ohne Debuginformation
-//   auszuwerten. DWARF/CodeView ist eine spätere Erweiterung.
+//   auszuwerten. Debuginformationen (DWARF) sind eine spätere Erweiterung.
 //
 // ---------------------------------------------------------------------------
 // Randfälle und Fehlerbedingungen
 // ---------------------------------------------------------------------------
 //
-//   - Leeres Programm: main ruft nur Start/Ende auf.
+//   - Leeres Programm: der Programmeinstieg ruft nur Start/Ende auf.
 //   - Hauptprogramm ohne Einstiegspunkt-Marker: gesamter Code gilt als
 //     Top-Level-Code (F-006).
-//   - Bezeichner mit Umlauten: niemals direkt als IR-Namen ausgeben, immer
-//     über Namensmangling (IR erlaubt sie nur in Anführungszeichen).
-//   - String-Literale mit Umlauten: als UTF-8-Byte-Arrays (IrSchreiber).
-//   - Ganzzahlüberlauf: vorläufig Wrap-around ohne nsw-Flag (F-019).
+//   - Bezeichner mit Umlauten: niemals direkt als Symbolnamen ausgeben,
+//     immer über Namensmangling.
+//   - String-Literale mit Umlauten: als UTF-8-Bytefolgen (Zwischencode).
+//   - Ganzzahlüberlauf: vorläufig Wrap-around (F-019).
 //   - Unbekannter AST-Knoten / fehlender Typ: interner Fehler über den
 //     DiagnoseSammler, Erzeugung wird abgebrochen.
 //
@@ -151,4 +158,4 @@
 // ---------------------------------------------------------------------------
 //
 //   F-001, F-006, F-019, F-030, F-032, F-043, F-050, F-052, F-053, F-056,
-//   F-058, F-059, F-060, F-064, F-068, F-069, F-070, F-071.
+//   F-058, F-059, F-060, F-064, F-068, F-069, F-070.

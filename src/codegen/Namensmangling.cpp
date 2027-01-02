@@ -3,6 +3,8 @@
  * @brief Komponente: codegen (intern) – Implementierung des Namensmanglings.
  */
 
+#include "Namensmangling.hpp"
+
 // ---------------------------------------------------------------------------
 // Algorithmen / Ablauf
 // ---------------------------------------------------------------------------
@@ -15,7 +17,7 @@
 //     Unterstrich (z. B. ä → „_e4_“). Ein echter Unterstrich im Bezeichner
 //     (F-013: laut EBNF erlaubt) wird verdoppelt („__“), damit die
 //     Umschreibung umkehrbar und kollisionsfrei bleibt.
-//   - Für Lesbarkeit in Fehlermeldungen des Linkers kann ein
+//   - Für Lesbarkeit in Fehlermeldungen des eigenen Linkers kann ein
 //     Rückübersetzer (Demangler) für Diagnosen bereitgestellt werden.
 //
 // Längenpräfixe:
@@ -37,7 +39,8 @@
 //     beginnen. Einzige Ausnahme ist „main“, das der Generator direkt
 //     erzeugt.
 //   - Windows/COFF: Symbolnamen sind auf keine praxisrelevante Länge
-//     begrenzt; keine Sonderbehandlung nötig (F-071 prüfen).
+//     begrenzt; keine Sonderbehandlung nötig (Windows erst in einer
+//     späteren Version, NFR-01).
 //   - Gleichnamige Funktionen in verschiedenen Modulen: durch Modulpräfix
 //     unterscheidbar; ob der Aufruf eindeutig ist, entscheidet die
 //     Semantik (F-005).
@@ -46,4 +49,4 @@
 // Abhängigkeiten von offenen Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-005, F-013, F-050, F-071.
+//   F-005, F-013, F-050.

@@ -14,8 +14,8 @@
 //   2. Eine Warnung → „hatFehler“ falsch, Anzahl Warnungen 1.
 //   3. Ein Fehler → „hatFehler“ wahr.
 //   4. Format einer Warnung mit Position:
-//      „[WARN] Zeile 3: String wird implizit in eine Zahl konvertiert
-//      (UTF-8-Byte-Summe).“ – exakt laut REQ-SYN-02.
+//      „[WARNUNG]: Programm.deu:3:5: String wird implizit in eine Zahl
+//      konvertiert (UTF-8-Byte-Summe).“ – exakt laut REQ-SYN-02, NFR-03.
 //   5. Format eines Fehlers mit Datei, Zeile, Spalte
 //      „[FEHLER] a.deu:3:5: …“ [V:F-010].
 //   6. Meldungen ohne Position (Dateiprüfung) → ohne Positionsteil.

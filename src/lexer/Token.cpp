@@ -9,6 +9,8 @@
  * Fehlermeldungen und eine stabile Textdarstellung für Tests.
  */
 
+#include "deutsch/lexer/Token.hpp"
+
 // =============================================================================
 // Algorithmen / Ablauf
 // =============================================================================

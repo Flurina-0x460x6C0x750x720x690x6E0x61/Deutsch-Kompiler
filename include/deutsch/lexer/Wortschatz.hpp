@@ -1,4 +1,5 @@
-#pragma once
+#ifndef WORTSCHATZ_HPP
+#define WORTSCHATZ_HPP
 /**
  * Datei:       include/deutsch/lexer/Wortschatz.hpp
  * Komponente:  lexer (Namensraum deutsch::lexer)
@@ -100,3 +101,5 @@
 // - F-028: Flexionsformen.
 // - F-030, F-034: zusätzliche Wörter (falls, dann, sonst, gleich, besitzt).
 // - F-045: Einheitenliste.
+
+#endif // WORTSCHATZ_HPP

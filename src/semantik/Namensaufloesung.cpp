@@ -18,8 +18,13 @@
  *     Typdefinition → Fehler mit Verweis auf erste Definition.
  *   - FunktionsDefinition → Funktionssymbol in der Überladungsmenge des
  *     Namens; Arität aus der ParameterDeklaration; Parameternamen
- *     (explizit oder Zahl1..ZahlN, REQ-SYN-07). Gleiche Arität doppelt →
- *     Fehler (F-050).
+ *     explizit oder automatisch für die unbenannten, der Reihe nach:
+ *     „A“…„Z“, „Ä“, „Ö“, „Ü“, „ẞ“, dann „Aa“, „Ab“ … „Aß“, „Ba“ …, bei
+ *     jeder Länge mit Umlauten und „ß“ nach „z“ („Aaa“ … „Aaz“, „Aaä“ …),
+ *     unbegrenzt; „Ss“ und alle Namen, die mit „Ss“ beginnen, sowie Namen,
+ *     die einem reservierten Wort, Schlüsselwort oder Pronomen gleichen
+ *     („Es“, „Im“ …), werden übersprungen (REQ-SYN-07, FF-078, FF-095,
+ *     FF-108, FF-119). Gleiche Arität doppelt → Fehler (F-050).
  *   - ModulImport → Import-Verweis des importierten Modul-Scopes (das
  *     Modul ist dank topologischer Reihenfolge bereits bearbeitet).
  *
@@ -28,6 +33,10 @@
  * ----------------------------------------------------------------------------
  *  Besucher in Quelltextreihenfolge (wichtig, damit „Verwendung vor
  *  Deklaration“ erkannt wird, F-047):
+ *   - Deklaration ohne Wert („Anna ist ein Text.“, „… eine Zahl.“,
+ *     „… eine Gleitkommazahl.“) deklariert mit Standardwert ("", 0, 0,0);
+ *     Lesen vor der ersten Zuweisung → Warnung „Die Variable <Name> hat
+ *     hier noch keinen Wert.“ (FF-140).
  *   - Bei deklarierenden Anweisungen: zuerst die Wert-Ausdrücke auflösen
  *     (rechte Seite), DANN das Ziel deklarieren. Dadurch ist
  *     „Paul heißt Paul.“ (Bsp. 3) bei unbekanntem Paul ein Fehler bzw. nach
@@ -48,6 +57,29 @@
  *     initialisiert“).
  *   - Frage/Antwort: Frager/Gefragter müssen existieren.
  *   - DateiLesen/DateiSchreiben: Dateiname ist kein Symbol (F-024).
+ *     Gleicht ein fest angegebener Dateiname „<Modul>.<Funktion>“ oder
+ *     „<Modul>.<Struktur>“ eines eingebundenen Moduls → Fehler „Der
+ *     Dateiname <D> ist gleich wie die Funktion/Struktur <N> des Moduls
+ *     <M>.“ (REQ-MOD-05, FF-092); gilt auch für Pfade in Anführungszeichen
+ *     (FF-106). Absolute Pfade kollidieren nie, relative nur, wenn nur der
+ *     Dateiname dasteht; die Meldung nennt den Pfad wie im Quelltext
+ *     (FF-117); mit ausdrücklichem „./“ keine Kollision (FF-128).
+ *   - „X und Y sind …“: Sind alle Elemente vor „sind“ bekannte Variablen,
+ *     Zuweisung mit Plural-Subjekt, sonst Listenbildung (FF-099).
+ *   - Top-Level-Variablen einer Bibliothek (REQ-SYN-08, FF-088, FF-100):
+ *     Für jede Bibliotheksfunktion ermitteln, ob sie – direkt oder über
+ *     andere Funktionen (auch anderer Bibliotheken) – eine Top-Level-
+ *     Variable ihrer Bibliothek verwendet (Aufrufgraph, transitive
+ *     Hülle). Verwendung im Hauptprogramm → Fehler, nur Einbindung bzw.
+ *     Aufruf aus einer im Hauptprogramm unbenutzten Funktion einer
+ *     anderen Bibliothek → Warnung (Texte: REQ-SYN-08). Gilt für jede
+ *     Verwendung, auch nur schreibend (FF-122).
+ *   - Parameter, die vor dem Lesen ihres übergebenen Werts geschrieben
+ *     werden (auch ohne späteres Lesen) → Warnung „Die Variable
+ *     <Parametername>, die der Funktion <Funktionsname> übergeben wird,
+ *     wird geschrieben, bevor der übergebene Wert verwendet wird.“ an der
+ *     Schreibstelle; in jeder Funktion, auch im Hauptprogramm (REQ-SYN-08,
+ *     FF-111, FF-122).
  *
  * ----------------------------------------------------------------------------
  *  Randfälle und Fehlerbedingungen
@@ -66,3 +98,5 @@
  *  F-005, F-029 (Bsp. 3), F-036, F-047, F-048, F-049, F-050, F-051, F-052,
  *  F-056.
  */
+
+#include "Namensaufloesung.hpp"

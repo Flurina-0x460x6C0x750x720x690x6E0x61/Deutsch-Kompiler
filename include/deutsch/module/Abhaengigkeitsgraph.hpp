@@ -1,4 +1,5 @@
-#pragma once
+#ifndef ABHAENGIGKEITSGRAPH_HPP
+#define ABHAENGIGKEITSGRAPH_HPP
 /**
  * Datei:       include/deutsch/module/Abhaengigkeitsgraph.hpp
  * Komponente:  module (Namensraum deutsch::module)
@@ -54,7 +55,7 @@
 //
 // - module/Modulaufloesung liefert Knoten und Kanten.
 // - semantik/SemantischeAnalyse analysiert in topologischer Reihenfolge.
-// - codegen/LlvmIrGenerator erzeugt die Aufrufe der Modul-Initialisierer.
+// - codegen/ZwischencodeGenerator erzeugt die Aufrufe der Modul-Initialisierer.
 
 // =============================================================================
 // Abhängigkeiten von offenen Fragen
@@ -65,3 +66,5 @@
 // - F-006: Ob Top-Level-Code von Bibliotheken überhaupt ausgeführt wird
 //   (sonst wird die Reihenfolge nur für Analyse/Linken gebraucht).
 // - F-007: Bedeutung von „Linkreihenfolge“ bei Gesamtprogramm-Übersetzung.
+
+#endif // ABHAENGIGKEITSGRAPH_HPP

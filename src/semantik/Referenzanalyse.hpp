@@ -1,4 +1,5 @@
-#pragma once
+#ifndef REFERENZANALYSE_HPP
+#define REFERENZANALYSE_HPP
 /**
  * ============================================================================
  *  Datei:        src/semantik/Referenzanalyse.hpp   (INTERN)
@@ -64,3 +65,5 @@
  *  F-047 (was ist ein lokaler Scope), F-057 (Listen), F-058 (gesamte
  *  Semantik), F-059 (RAII vs. GC).
  */
+
+#endif // REFERENZANALYSE_HPP

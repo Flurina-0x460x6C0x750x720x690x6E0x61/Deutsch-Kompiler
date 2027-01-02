@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TESTRAHMEN_HPP
+#define TESTRAHMEN_HPP
 
 /**
  * @file TestRahmen.hpp
@@ -24,7 +25,7 @@
 //     per FetchContent (Netzwerkzugriff beim Konfigurieren) oder als
 //     Systempaket eingebunden werden.
 //   - Der Bedarf ist klein: Gleichheit von Werten, Token-Folgen, Diagnose-
-//     Listen und IR-Textausschnitten prüfen. Das deckt ein Framework mit
+//     Listen und Zwischencode-Textausschnitten prüfen. Das deckt ein Framework mit
 //     wenigen hundert Zeilen ab.
 //   - Die eigentliche Qualitätssicherung erfolgt über die dateibasierten
 //     Integrationstests (tests/integration/), die kein Framework brauchen.
@@ -43,7 +44,7 @@
 //       PRUEFE_GLEICH(erwartet, ist)    – gibt beide Werte aus
 //       VERLANGE(Bedingung)             – bricht den Testfall ab (wenn
 //                                          weitere Prüfungen sinnlos sind)
-//       PRUEFE_ENTHAELT(Text, Teil)     – für IR- und Meldungstexte
+//       PRUEFE_ENTHAELT(Text, Teil)     – für Zwischencode- und Meldungstexte
 //     Jede Meldung enthält Datei und Zeile des Tests.
 //   - Ausgabe von Werten: über eine überladbare Hilfsfunktion
 //     „alsText“, die Komponenten für eigene Typen (Token, Diagnose,
@@ -69,3 +70,5 @@
 //   - Tests, deren Erwartung von offenen Fragen abhängt, werden mit einer
 //     Kennzeichnung (z. B. „VORLAEUFIG(F-018)“) im Namen oder als Attribut
 //     registriert, damit sie nach Klärung leicht gefunden werden.
+
+#endif // TESTRAHMEN_HPP

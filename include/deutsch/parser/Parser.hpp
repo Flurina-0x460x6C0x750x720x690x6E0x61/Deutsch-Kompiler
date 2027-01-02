@@ -1,4 +1,5 @@
-#pragma once
+#ifndef PARSER_HPP
+#define PARSER_HPP
 /**
  * ============================================================================
  *  Datei:        include/deutsch/parser/Parser.hpp
@@ -88,3 +89,5 @@
  *  F-055, F-056, F-060, F-061, F-068, F-069, F-074 – Details siehe
  *  src/parser/Parser.cpp.
  */
+
+#endif // PARSER_HPP

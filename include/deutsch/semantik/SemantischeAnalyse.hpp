@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SEMANTISCHEANALYSE_HPP
+#define SEMANTISCHEANALYSE_HPP
 /**
  * ============================================================================
  *  Datei:        include/deutsch/semantik/SemantischeAnalyse.hpp
@@ -64,3 +65,5 @@
  * ----------------------------------------------------------------------------
  *  F-005, F-006, F-007, F-050, F-069 – siehe SemantischeAnalyse.cpp.
  */
+
+#endif // SEMANTISCHEANALYSE_HPP

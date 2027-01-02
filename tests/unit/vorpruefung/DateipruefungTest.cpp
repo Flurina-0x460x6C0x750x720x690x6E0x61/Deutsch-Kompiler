@@ -17,7 +17,8 @@
 // Endung (REQ-FILE-01/02)
 //   1. „Programm.deu“, gültiges UTF-8 → keine Meldung.
 //   2. „Programm.txt“, gültiges UTF-8 → Warnung
-//      „[WARN] Die Datei besitzt nicht die Endung '.deu'.“, Fortsetzung.
+//      „[WARNUNG]: Programm.txt: Die Datei besitzt nicht die Endung
+//      '.deu'.“, Fortsetzung.
 //   3. „Programm.DEU“ → wie Fall 2 (Endung case-sensitiv) [V:F-008].
 //   4. Datei ohne Endung → wie Fall 2 [V:F-008].
 //

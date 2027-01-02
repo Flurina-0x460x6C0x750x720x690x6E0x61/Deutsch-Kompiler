@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TYPPRUEFUNG_HPP
+#define TYPPRUEFUNG_HPP
 /**
  * ============================================================================
  *  Datei:        src/semantik/Typpruefung.hpp   (INTERN)
@@ -37,8 +38,8 @@
  *  - Zuweisung an Struktur → Struktur-Fallback (REQ-SYN-02, F-054).
  *  - ListenZuweisung/ListenLiteral → list<gemeinsamer Typ> (REQ-SYN-01).
  *  - StrukturInstanz → Feldtypen festlegen/prüfen (F-040, F-053).
- *  - Berechnung → Operanden numerisch (Strings per Bytesumme, F-044),
- *    Ergebnistyp gemäß Rechenart (F-043).
+ *  - Berechnung → Ergebnistyp gemäß Rechenart (F-043); Rechnen mit
+ *    Texten nach REQ-SYN-14 (FF-137), bei „ist“ Strings per Bytesumme.
  *  - Vergleich → numerisch vs. numerisch; Strings gemäß F-032.
  *  - Schleife → Laufvariable int (F-060).
  *  - ZufallsZahl → int oder double je nach Literalen (F-063).
@@ -55,3 +56,5 @@
  *  F-037, F-040, F-041, F-042, F-043, F-044, F-045, F-046, F-050, F-052,
  *  F-053, F-054, F-055, F-056, F-057, F-060, F-063, F-066, F-068.
  */
+
+#endif // TYPPRUEFUNG_HPP

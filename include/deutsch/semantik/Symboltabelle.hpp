@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SYMBOLTABELLE_HPP
+#define SYMBOLTABELLE_HPP
 /**
  * ============================================================================
  *  Datei:        include/deutsch/semantik/Symboltabelle.hpp
@@ -54,7 +55,7 @@
  *  - semantik/Namensaufloesung: einziger Schreiber (Deklarationen).
  *  - semantik/Typpruefung: aktualisiert Typen (UNBEKANNT → inferiert).
  *  - semantik/Referenzanalyse: liest Alias-Beziehungen.
- *  - codegen: vergibt pro Symbol Speicherort (globale Variable, alloca)
+ *  - codegen: vergibt pro Symbol Speicherort (globale Variable, lokaler Slot)
  *    und gemangelten Namen (codegen/Namensmangling).
  *
  * ----------------------------------------------------------------------------
@@ -77,3 +78,5 @@
  *  Funktions-/Variablennamensraum; F-050 Überladungskriterien;
  *  F-056 Array-Bezug.
  */
+
+#endif // SYMBOLTABELLE_HPP

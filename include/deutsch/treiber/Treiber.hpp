@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TREIBER_HPP
+#define TREIBER_HPP
 /**
  * Datei:       include/deutsch/treiber/Treiber.hpp
  * Komponente:  treiber (Namensraum deutsch::treiber)
@@ -19,8 +20,9 @@
  *     → Lexen + Parsen je Datei (AST pro Modul)
  *     → Modulauflösung + Abhängigkeitsgraph (REQ-FILE-03)
  *     → Semantische Analyse (in topologischer Reihenfolge)
- *     → Codegenerierung (LLVM-IR)
- *     → Werkzeugkette (clang/Linker → native Binärdatei, NFR-01)
+ *     → Codegenerierung (eigener Zwischencode)
+ *     → Werkzeugkette (eigener Codegenerator für x86-64, eigener Linker
+ *       für ELF → native Binärdatei, NFR-01)
  */
 
 // =============================================================================
@@ -30,7 +32,9 @@
 // Aufzählung ExitCode (Vorschlag, F-010)
 //   - Erfolg = 0, Kompilierfehler = 1, Aufruffehler = 2,
 //     interner Fehler = 3 (Ausnahme/Programmierfehler im Kompiler),
-//     Werkzeugfehler = 4 (clang/Linker fehlt oder schlägt fehl).
+//     Werkzeugfehler = 4 (Laufzeitbibliothek fehlt, Linken oder Schreiben
+//     der Ausgabedatei schlägt fehl).
+//     (Diese Aufteilung ist durch die Exit-Codes aus NFR-04 überholt.)
 //
 // Klasse Treiber
 //   - Konstruktor: Aufrufkonfiguration, Ausgabeströme (stdout/stderr als
@@ -40,8 +44,8 @@
 //   - Für Tests und Entwickleroptionen (F-001 (c)) zusätzlich einzelne
 //     Phasenmethoden, die bis zu einer bestimmten Phase laufen und das
 //     Zwischenergebnis zurückgeben (z. B. nurBisParser → AST-Ausgabe,
-//     nurBisCodegen → LLVM-IR-Text). Integrationstests verwenden diese,
-//     um ohne installiertes clang testen zu können.
+//     nurBisCodegen → Zwischencode-Text). Integrationstests verwenden
+//     diese, um ohne Linken testen zu können.
 //
 // Freie Funktion fuehreAus(Argumentliste, Ausgabeströme) → ExitCode
 //   - Bequeme Gesamtschnittstelle für main.cpp: Kommandozeile auswerten,
@@ -61,4 +65,5 @@
 // - F-001: Ausgabedatei, Ziel.
 // - F-006/F-007: Gesamtprogramm-Übersetzung, Initialisierungsreihenfolge.
 // - F-010: Exit-Codes, Abbruch- vs. Sammelverhalten.
-// - F-071: Werkzeugkette.
+
+#endif // TREIBER_HPP

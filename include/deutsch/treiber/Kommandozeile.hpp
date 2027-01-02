@@ -1,4 +1,5 @@
-#pragma once
+#ifndef KOMMANDOZEILE_HPP
+#define KOMMANDOZEILE_HPP
 /**
  * Datei:       include/deutsch/treiber/Kommandozeile.hpp
  * Komponente:  treiber (Namensraum deutsch::treiber)
@@ -35,7 +36,7 @@
 //     deterministische topologische Sortierung relevant).
 //   - Vorbereitet, aber noch NICHT spezifiziert (F-001):
 //       ausgabedatei (-o), ziel (linux/windows), entwickleroptionen
-//       (--ast, --llvm-ir, --nur-pruefen, --behalte-zwischendateien),
+//       (--ast, --zwischencode, --nur-pruefen),
 //       Diagnoseeinstellungen (F-072: Warnungen abschalten, als Fehler).
 //     Diese Felder bekommen Standardwerte; Optionen dafür werden erst nach
 //     Klärung freigeschaltet, weil CLI-Flags laut REQ-VER-01 Teil der
@@ -65,3 +66,5 @@
 // - F-002: Schreibweise --Version/--version, Verhalten bei Kombinationen,
 //   unbekannten Optionen, leerem Aufruf; Hilfetext.
 // - F-072: Optionen zur Warnungssteuerung.
+
+#endif // KOMMANDOZEILE_HPP

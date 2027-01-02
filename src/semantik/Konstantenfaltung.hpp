@@ -1,4 +1,5 @@
-#pragma once
+#ifndef KONSTANTENFALTUNG_HPP
+#define KONSTANTENFALTUNG_HPP
 /**
  * ============================================================================
  *  Datei:        src/semantik/Konstantenfaltung.hpp   (INTERN)
@@ -16,8 +17,8 @@
  *   - die Erkennung der Division durch die Konstante 0 (F-043),
  *   - die Bereitstellung der Werte von Frager/Gefragtem für die
  *     DialogAnalyse (REQ-SEM-01).
- *  Allgemeine Optimierung ist NICHT Ziel dieses Passes (das übernimmt
- *  LLVM); gefaltet wird nur, wo die Spezifikation es verlangt oder die
+ *  Allgemeine Optimierung ist NICHT Ziel dieses Passes (eigene
+ *  Optimierungen stehen, falls nötig, in codegen); gefaltet wird nur, wo die Spezifikation es verlangt oder die
  *  Diagnose es braucht.
  *
  *  Rolle in der Pipeline: nach Typpruefung, vor DialogAnalyse.
@@ -38,7 +39,9 @@
  * ----------------------------------------------------------------------------
  *  - Typpruefung: liefert Typen und Konvertierungsknoten (Faltung muss
  *    Konvertierungen exakt wie die Laufzeit auswerten).
- *  - DialogAnalyse: Hauptkunde von konstanterWertVon.
+ *  - DialogAnalyse: einziger Kunde von konstanterWertVon, und nur für die
+ *    automatische Ersetzung, die bestehen bleibt und eine Warnung erzeugt,
+ *    wenn keine Zahl passt (FF-112, FF-124, FF-130).
  *  - codegen: verwendet gefaltete Konstanten statt Laufzeitaufrufen
  *    (insb. Zufall mit einem einzigen Wert).
  *
@@ -49,3 +52,5 @@
  *  F-062 (welche Werte die DialogAnalyse braucht), F-063 (Faltungsregel
  *  für double).
  */
+
+#endif // KONSTANTENFALTUNG_HPP

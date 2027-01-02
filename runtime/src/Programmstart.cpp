@@ -4,7 +4,7 @@
  *
  * Verantwortung:
  *   deu_programmstart und deu_programmende, die vom generierten „main“
- *   als erstes bzw. letztes aufgerufen werden (siehe LlvmIrGenerator.cpp).
+ *   als erstes bzw. letztes aufgerufen werden (siehe ZwischencodeGenerator.cpp).
  *
  * Rolle in der Pipeline:
  *   Klammert die Ausführung jedes Deutsch-Programms:
@@ -14,6 +14,8 @@
  *   die Laufzeit (F-006).
  */
 
+#include "deutsch_laufzeit/Laufzeit.hpp"
+
 // ---------------------------------------------------------------------------
 // Algorithmen / Ablauf – deu_programmstart
 // ---------------------------------------------------------------------------
@@ -21,10 +23,10 @@
 //   1. Windows: Konsolen-Codepages für Ein- und Ausgabe auf UTF-8 setzen,
 //      alte Werte merken; stdout/stdin in den Binärmodus (F-064).
 //   2. Ausgabepuffer einrichten (Ausgabe.cpp).
-//   3. Zufallsgenerator initialisieren: Seed aus DEUTSCH_ZUFALL_SEED oder
-//      Systemzeit; Master-Tabelle in int- und double-Tabelle überführen
-//      (REQ-SEM-03, F-063). Bei langsamer Tabellenerzeugung könnte das
-//      auch verzögert beim ersten Zufallsaufruf geschehen.
+//   3. Zufall: nichts zu initialisieren. Die Werte-Arrays erzeugt der
+//      Kompiler; den ersten Index leitet Zufall.cpp beim ersten Aufruf aus
+//      der Systemzeit ab (REQ-SEM-03). DEUTSCH_ZUFALL_SEED gibt es nicht
+//      (FF-103).
 //   4. Optionale Diagnose-Schalter aus Umgebungsvariablen lesen (z. B.
 //      Speicherstatistik, siehe Speicher.cpp).
 //
@@ -52,4 +54,4 @@
 // Abhängigkeiten von offenen Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-006, F-063, F-064, F-069, F-070.
+//   F-006, F-064, F-069, F-070.

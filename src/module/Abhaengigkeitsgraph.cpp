@@ -8,6 +8,8 @@
  * (Schnittstelle siehe include/deutsch/module/Abhaengigkeitsgraph.hpp).
  */
 
+#include "deutsch/module/Abhaengigkeitsgraph.hpp"
+
 // =============================================================================
 // Algorithmen / Ablauf
 // =============================================================================

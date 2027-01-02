@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TOKEN_HPP
+#define TOKEN_HPP
 /**
  * Datei:       include/deutsch/lexer/Token.hpp
  * Komponente:  lexer (Namensraum deutsch::lexer)
@@ -103,3 +104,5 @@
 // - F-023: Doppelpunkt/Komma als eigene Token.
 // - F-024: DATEINAME.
 // - F-027: SCHRAEGSTRICH.
+
+#endif // TOKEN_HPP

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef ASTAUSGABE_HPP
+#define ASTAUSGABE_HPP
 /**
  * ============================================================================
  *  Datei:        include/deutsch/ast/AstAusgabe.hpp
@@ -62,3 +63,5 @@
  * ----------------------------------------------------------------------------
  *  F-001: Ob `--ast` eine offizielle CLI-Option wird.
  */
+
+#endif // ASTAUSGABE_HPP

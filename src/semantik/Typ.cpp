@@ -48,8 +48,14 @@
  *  ergebnistypRechnung
  *   - SUMME/DIFFERENZ/PRODUKT: gemeinsamer numerischer Typ.
  *   - QUOTIENT: double (F-043 Vorschlag a) – alternativ int/int → int.
- *   - Operanden vom Typ str: werden vorher per Bytesumme konvertiert
- *     (F-044 Vorschlag), d. h. ergebnistyp int.
+ *   - Operanden vom Typ str (FF-137, REQ-SYN-14): Summe → str
+ *     (Verkettung, Zahl → Text mit Warnung); Differenz/Quotient zweier
+ *     Texte → Bytesummen ohne Warnung verrechnen, Ergebnis str; Produkt →
+ *     str (erster Text wiederholt). Bei „ist“ dagegen vorher Bytesumme
+ *     mit Warnung, Ergebnis numerisch; ebenso, wenn das Subjekt schon
+ *     eine Zahl ist (FF-139). Text mit Zahl bei −/÷: Bytesumme ohne
+ *     Warnung, Ergebnis str; Produkt mit Zahl zuerst wiederholt ebenfalls
+ *     den Text (FF-139).
  *
  *  Deutsche Typnamen
  *   - „Ganzzahl“, „Kommazahl“, „Zeichenkette“, „Zeichen“, „Liste von
@@ -69,3 +75,5 @@
  * ----------------------------------------------------------------------------
  *  F-041 (gesamte Matrix), F-042, F-043, F-044, F-057.
  */
+
+#include "deutsch/semantik/Typ.hpp"

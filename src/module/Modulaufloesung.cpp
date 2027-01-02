@@ -8,6 +8,8 @@
  * include/deutsch/module/Modulaufloesung.hpp). Hier nur ergänzende Details.
  */
 
+#include "deutsch/module/Modulaufloesung.hpp"
+
 // =============================================================================
 // Implementierungsdetails
 // =============================================================================

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef QUELLPOSITION_HPP
+#define QUELLPOSITION_HPP
 /**
  * Datei:       include/deutsch/quelle/Quellposition.hpp
  * Komponente:  quelle (Namensraum deutsch::quelle)
@@ -86,3 +87,5 @@
 //   Tabulatorbreite. Die Struktur bleibt gleich, nur die Berechnung in
 //   Quelldatei.cpp ändert sich.
 // - F-070: Ob Laufzeitfehler auch Spalten nennen sollen.
+
+#endif // QUELLPOSITION_HPP

@@ -77,7 +77,13 @@
  *   - DATEINAME → file_operation (Schreiben)
  *   - Liste aus Literalen/Bezeichnern gefolgt von „sind“ → assignment
  *     (list_literal „sind“ identifier); Erkennung: erstes Element, dann
- *     KOMMA oder „und“ statt eines Verbs.
+ *     KOMMA oder „und“ statt eines Verbs. Sind alle Elemente bekannte
+ *     Variablen, ist es dagegen eine Zuweisung mit Plural-Subjekt
+ *     („Anna und Paula sind 5.“, FF-099); die Entscheidung braucht die
+ *     Symboltabelle und fällt daher erst in der Semantik.
+ *   - Plural-Subjekt („die zwei“, „beide“, „X und Y“) + Verb im Plural →
+ *     bei allen Anweisungen zulässig (FF-099); Anweisung wird einmal
+ *     ausgeführt, ein Ergebnis erhalten alle Subjekte.
  *   - optionaler Artikel + Bezeichner → Dispatch über das Verb (Abschnitt 4)
  *   - Pronomen als Subjekt (z. B. „er“) → nur im if-Einzelaktionskontext
  *     (F-031), sonst Fehler.
@@ -132,19 +138,37 @@
  *        Zahlen“ list_literal → ListeUebergeben. Sonderfall F-023: Der
  *        Terminator innerhalb der Phrase wird hier ausnahmsweise
  *        konsumiert; die Anweisung umfasst zwei Sätze.
+ *     3. Bezeichner(Funktion) Argument → Aufruf mit einem Argument,
+ *        Subjekt ist nur der Übergebende, Ergebnis verworfen
+ *        („Emma übergibt Flurina "Emma".“, FF-102). Platzhalter im
+ *        Argument werden ausgewertet; ist das Ziel eine Variable, ist es
+ *        eine Zuweisung (FF-113) – das entscheidet die Semantik.
  *     F-051: Argumentlisten mit ≠ 2 Elementen nur im erweiterten Modus
  *     („die Zahl A“, „die Zahlen A, B und C“).
  *   „berechnet“ / „multipliziert“ / „addiert“ / „subtrahiert“ /
  *   „dividiert“ / „zählt“:
- *     Im Kontext FUNKTIONSKOERPER → function_arith (erlaubt parameter_ref
- *     und Zahlen-Argumente), sonst calculation_stmt (nur Bezeichner laut
- *     EBNF; erweitert: argument, F-044). Abschluss „zusammen“, optional
- *     KOMMA „und sagt das Ergebnis“. „zählt“ nur im Funktionskörper.
+ *     calculation_stmt, auch im Funktionskörper. „zusammen“ nach
+ *     „addiert“/„subtrahiert“/„multipliziert“ ist überall ein Syntaxfehler
+ *     (FF-081, FF-097); „dividiert A und B“ ebenfalls (nur „dividiert A
+ *     durch B“). function_arith gibt es nur noch für „zählt … und …
+ *     zusammen“ (auch mit mehr als zwei Werten) und „zählt diese zwei
+ *     Zahlen zusammen“ (parameter_ref, Bsp. 21/22) im Funktionskörper
+ *     (FF-116, FF-127); dort ist parameter_ref auch nach „addiert“ und
+ *     „multipliziert“ zulässig, nicht nach „subtrahiert“/„dividiert“
+ *     (FF-127). „diese <zwei … zwölf> Zahlen“ und „diese Zahlen“ (FF-132).
+ *     Platzhalter ohne Anführungszeichen („<Emma + 2>“) sind Ausdrücke
+ *     (EBNF placeholder, FF-131); „hat den Wert von“ = „hat den Wert“.
+ *     Optional KOMMA „und sagt das Ergebnis“.
  *   „sagt“:
  *     1. „sagt eine zufällige Zahl zwischen“ Zahl „und“ Zahl →
  *        ZufallsAnweisung (Flag ausgeben, F-063)
  *     2. „sagt“ [Pronomen] [Wertnomen] [inline_condition] → Ausgabe
- *        (F-039: „X sagt.“ zulässig; erweitert: „sagt“ String)
+ *        (F-039: „X sagt.“ zulässig)
+ *     3. „sagt“ DOPPELPUNKT String [inline_condition] → Textausgabe; ohne
+ *        Doppelpunkt vor dem Anführungszeichen Syntaxfehler (FF-102).
+ *     Subjekt darf ein Plural-Subjekt sein („Anna und Paula sagen …“,
+ *     „sagen die zwei: …“); Wertausgabe dann in einer Zeile „55 und 26“
+ *     (FF-099).
  *     Danach optional Schleifen-Nachsatz (Abschnitt 6).
  *   „gibt“:
  *     1. „gibt“ [Pronomen] Wertnomen „aus“ → Ausgabe (GIBT_AUS)
@@ -167,7 +191,8 @@
  *     function_def (Abschnitt 7).
  *   „nimmt“:
  *     1. „nimmt“ Zahl „Zahlen“ [...] → ParameterDeklaration (nur
- *        FUNKTIONSKOERPER; Zahlwörter „zwei“ etc. F-019)
+ *        FUNKTIONSKOERPER; Zahlwörter „zwei“ etc. F-019); Name auch mit
+ *        KOMMA „welcher“/„welche“/„welches“ String „heißt“ (FF-102)
  *     2. „nimmt aus“ Pronomen „die Zahl“ Literal „heraus“ →
  *        ListeHerausnehmen
  *   „zeigt“ Bezeichner „diese Liste“ → ListeZeigen.
@@ -279,6 +304,13 @@
  *    Beispielen sind KEINE gültige Syntax (F-027); Ausnahme
  *    module_import „eingebunden/aufgerufen“ bis zur Klärung.
  *  - Mehrere Anweisungen pro Zeile (Bsp. 38) sind normal.
+ *  - Zeilenumbruch innerhalb eines Satzes außerhalb von Anführungszeichen
+ *    → Fehler „Ein Satz wird mit einem Zeilenumbruch unterbrochen. …“
+ *    mit der Position des Satzanfangs (NFR-03, FF-120); erlaubt
+ *    ist er nur direkt vor einem öffnenden Anführungszeichen (Bsp. 21–25:
+ *    „merkt sich folgende Schritte:“ + Zeilenumbruch + „'“) und bei
+ *    „Anmerkung:“ (REQ-LEX-02a, FF-094). Der Lexer muss dafür an jedem
+ *    Token vermerken, ob davor ein Zeilenumbruch stand.
  *  - Bsp. 35–39 (Bedingungen) im strengen Modus → Fehler „Dieses
  *    Konstrukt wird in dieser Version nicht unterstützt“. Frage-IDs
  *    (F-030) gehören nicht in Benutzermeldungen.
@@ -297,3 +329,6 @@
  *  Umbenennung; F-056 Array-Ziel; F-060 Schleifengrenze; F-061
  *  inline_condition; F-068 Bewegung; F-069 Einstiegspunkt-Phrase.
  */
+
+#include "deutsch/parser/Parser.hpp"
+#include "Phrasenabgleich.hpp"

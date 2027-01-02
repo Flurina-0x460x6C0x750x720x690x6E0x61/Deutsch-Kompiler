@@ -10,6 +10,8 @@
  * regulären Ausdrücke zur Laufzeit.
  */
 
+#include "deutsch/lexer/Lexer.hpp"
+
 // =============================================================================
 // Algorithmen / Ablauf – Hauptschleife naechstesToken()
 // =============================================================================

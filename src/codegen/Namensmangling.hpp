@@ -1,4 +1,5 @@
-#pragma once
+#ifndef NAMENSMANGLING_HPP
+#define NAMENSMANGLING_HPP
 
 /**
  * @file Namensmangling.hpp
@@ -10,8 +11,8 @@
  *   Symbolnamen ab.
  *
  * Rolle in der Pipeline:
- *   Hilfsdienst des LlvmIrGenerator; wird auch von Tests verwendet, um
- *   erwartete Symbolnamen im IR zu prüfen.
+ *   Hilfsdienst des ZwischencodeGenerator; wird auch von Tests verwendet,
+ *   um erwartete Symbolnamen im Zwischencode zu prüfen.
  */
 
 // ---------------------------------------------------------------------------
@@ -50,3 +51,5 @@
 //
 //   F-005 (Namensräume zwischen Modulen), F-013 (erlaubte Zeichen),
 //   F-050 (Überladung/Instanzen).
+
+#endif // NAMENSMANGLING_HPP

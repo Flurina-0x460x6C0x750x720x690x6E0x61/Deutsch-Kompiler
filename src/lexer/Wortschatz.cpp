@@ -8,6 +8,8 @@
  * siehe include/deutsch/lexer/Wortschatz.hpp).
  */
 
+#include "deutsch/lexer/Wortschatz.hpp"
+
 // =============================================================================
 // Algorithmen / Ablauf
 // =============================================================================

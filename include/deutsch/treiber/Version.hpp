@@ -1,4 +1,5 @@
-#pragma once
+#ifndef VERSION_HPP
+#define VERSION_HPP
 /**
  * Datei:       include/deutsch/treiber/Version.hpp
  * Komponente:  treiber (Namensraum deutsch::treiber)
@@ -13,8 +14,8 @@
  * Rolle in der Pipeline
  * ---------------------
  * Keine Pipeline-Phase; wird von treiber/Kommandozeile bzw. treiber/Treiber
- * für die Versionsausgabe gelesen. Kann zusätzlich als Kommentar in das
- * erzeugte LLVM-IR geschrieben werden (Nachvollziehbarkeit).
+ * für die Versionsausgabe gelesen. Kann zusätzlich als Kommentar in die
+ * Textform des Zwischencodes geschrieben werden (Nachvollziehbarkeit).
  */
 
 // =============================================================================
@@ -45,3 +46,5 @@
 //
 // - F-012: Startversion, Verhältnis Kompiler-/Sprachversion.
 // - F-002: Format der Versionsausgabe.
+
+#endif // VERSION_HPP

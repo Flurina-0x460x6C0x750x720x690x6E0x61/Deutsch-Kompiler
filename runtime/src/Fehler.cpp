@@ -12,6 +12,8 @@
  *   anderen Laufzeitmodulen aufgerufen.
  */
 
+#include "deutsch_laufzeit/Laufzeit.hpp"
+
 // ---------------------------------------------------------------------------
 // Geplante Typen und Schnittstellen
 // ---------------------------------------------------------------------------
@@ -32,10 +34,17 @@
 //
 //   1. Ausgabepuffer von stdout leeren (damit bisherige Ausgaben vor der
 //      Fehlermeldung erscheinen).
-//   2. Meldung auf stderr im vorläufigen Format (F-070):
-//        [LAUFZEITFEHLER] <Datei>:<Zeile>: <Text>
-//      Fehlt der Fehlerort (interne Aufrufe), ohne Datei/Zeile.
-//   3. Programm mit Exit-Code 1 beenden (vorläufig).
+//   2. Meldung auf stderr, ohne Datei- und Zeilenangabe aus dem
+//      .deu-Quelltext (REQ-SEM-06, FF-071), z. B.
+//        [LAUFZEITFEHLER]: Du hast versucht durch 0 zu teilen
+//      Alle Laufzeitfehler beginnen mit [LAUFZEITFEHLER]: (FF-109); Texte
+//      der Dateifehler: REQ-SYN-06. Ein Fehlerort wird daher nicht
+//      für die Meldung gebraucht (höchstens intern zur Fehlersuche).
+//   3. Programm beenden: Exit-Code 8 (Laufzeitfehler), bei Dateifehlern
+//      Exit-Code 3 (REQ-SEM-06, NFR-04, FF-087).
+//   Division durch 0 ist nur dann ein Laufzeitfehler, wenn der Divisor
+//   erst zur Laufzeit 0 wird (z. B. aus einer Eingabe); eine Division
+//   durch die Konstante 0 meldet bereits der Kompiler (FF-098).
 //   Keine C++-Ausnahmen über die C-Schnittstelle hinweg; die Laufzeit wird
 //   ohne Ausnahmen gebaut bzw. fängt sie intern ab.
 //
@@ -44,7 +53,7 @@
 // ---------------------------------------------------------------------------
 //
 //   - Fehler während der Fehlerausgabe (stderr geschlossen): trotzdem mit
-//     Exit-Code 1 beenden, keine Rekursion.
+//     dem vorgesehenen Exit-Code (8 bzw. 3) beenden, keine Rekursion.
 //   - Speichermangel: Meldung ohne weitere Allokation ausgeben (statischer
 //     Text).
 //
@@ -52,4 +61,4 @@
 // Abhängigkeiten von offenen Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-043, F-057, F-066, F-067, F-070 (Format, Exit-Code), F-073 (Sprache).
+//   Keine.

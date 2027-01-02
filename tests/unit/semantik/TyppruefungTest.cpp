@@ -24,8 +24,8 @@
 //
 // Konvertierungen (REQ-SYN-02)
 //   7. Beispiel 34: str an int-Variable → Warnung
-//      „[WARN] Zeile 2: String wird implizit in eine Zahl konvertiert
-//      (UTF-8-Byte-Summe).“ und Konvertierungsknoten im Modell.
+//      „[WARNUNG]: <Datei>:2:<Spalte>: String wird implizit in eine Zahl
+//      konvertiert (UTF-8-Byte-Summe).“ und Konvertierungsknoten im Modell.
 //   8. Zahl an str-Variable → Konvertierung ohne Warnung.
 //   9. int an double-Variable → implizit [V:F-041]; double an int →
 //      Warnung [V:F-041].

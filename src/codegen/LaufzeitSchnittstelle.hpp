@@ -1,4 +1,5 @@
-#pragma once
+#ifndef LAUFZEITSCHNITTSTELLE_HPP
+#define LAUFZEITSCHNITTSTELLE_HPP
 
 /**
  * @file LaufzeitSchnittstelle.hpp
@@ -6,9 +7,9 @@
  *
  * Verantwortung:
  *   Einzige Stelle im Kompiler, die weiß, welche Funktionen die
- *   Laufzeitbibliothek (runtime/) anbietet und mit welcher IR-Signatur sie
- *   aufgerufen werden. Der LlvmIrGenerator fragt hier nach der
- *   „declare“-Zeile und dem Aufrufschema einer Funktion.
+ *   Laufzeitbibliothek (runtime/) anbietet und mit welcher Signatur sie
+ *   aufgerufen werden. Der ZwischencodeGenerator fragt hier nach der
+ *   Signatur (Funktionstyp) und dem Aufrufschema einer Funktion.
  *
  * Rolle in der Pipeline:
  *   Brücke zwischen Codeerzeugung (Kompilezeit) und Laufzeitbibliothek
@@ -25,9 +26,9 @@
 //
 // Struktur „LaufzeitSignatur“:
 //   - C-Symbolname (z. B. deu_ausgabe_int)
-//   - IR-Rückgabetyp und Liste der IR-Parametertypen
+//   - Rückgabetyp und Liste der Parametertypen (Typen des Zwischencodes)
 //   - Kennzeichen „erhaelt Fehlerort“: true, wenn als letzte zwei
-//     Argumente Dateiname (Zeiger) und Zeilennummer (i32) übergeben werden
+//     Argumente Dateiname (Zeiger) und Zeilennummer (32 Bit) übergeben werden
 //     (F-070)
 //   - Kennzeichen „liefert Eigentum“: true, wenn das Ergebnis ein neues
 //     referenzgezähltes Objekt mit Zähler 1 ist (der Aufrufer muss es
@@ -69,15 +70,15 @@
 //                  deu_zufall_double(min_eff, max_eff) → double
 //   Fehler:        deu_fehler_division_null(Fehlerort);
 //                  deu_laufzeitfehler(Meldungscode, Fehlerort)
-//                  (beide kehren nicht zurück; IR-Attribut noreturn)
+//                  (beide kehren nicht zurück; Kennzeichen „kehrt nicht zurück“)
 //
 // ---------------------------------------------------------------------------
 // Zusammenspiel mit anderen Komponenten
 // ---------------------------------------------------------------------------
 //
-//   - LlvmIrGenerator: fordert Signaturen an und vermerkt verwendete
-//     Funktionen, damit nur diese deklariert werden.
-//   - Tests (LlvmIrGeneratorTest): prüfen, dass jede Signatur hier einen
+//   - ZwischencodeGenerator: fordert Signaturen an und vermerkt verwendete
+//     Funktionen, damit nur diese eingetragen werden.
+//   - Tests (CodegenTest): prüfen, dass jede Signatur hier einen
 //     Gegenpart in Laufzeit.hpp hat (geplanter Konsistenztest, ggf. per
 //     Linken eines Test-Programms gegen die Laufzeit).
 //
@@ -87,3 +88,5 @@
 //
 //   F-057 (Listenoperationen), F-056 (Arrays), F-064 (Ausgabe),
 //   F-066 (Eingabe), F-067 (Dateien), F-063 (Zufall), F-070 (Fehlerort).
+
+#endif // LAUFZEITSCHNITTSTELLE_HPP

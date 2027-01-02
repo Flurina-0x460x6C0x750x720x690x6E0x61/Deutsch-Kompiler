@@ -1,4 +1,5 @@
-#pragma once
+#ifndef AST_HPP
+#define AST_HPP
 /**
  * ============================================================================
  *  Datei:        include/deutsch/ast/Ast.hpp
@@ -268,3 +269,5 @@
  *   F-058: Kopier-/Referenz-Kennzeichnung an Zuweisungen und
  *          Listenoperationen (Annotation „istReferenz“).
  */
+
+#endif // AST_HPP

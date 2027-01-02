@@ -1,4 +1,5 @@
-#pragma once
+#ifndef DIAGNOSE_HPP
+#define DIAGNOSE_HPP
 /**
  * Datei:       include/deutsch/diagnose/Diagnose.hpp
  * Komponente:  diagnose (Namensraum deutsch::diagnose)
@@ -25,7 +26,7 @@
 // Aufzählung Schwere
 //   - Fehler   – Kompilierung schlägt fehl (Exit-Code ≠ 0), Pipeline bricht
 //                nach der aktuellen Phase ab.
-//   - Warnung  – Ausgabe mit Präfix „[WARN]“ (spezifiziert), Kompilierung
+//   - Warnung  – Ausgabe mit Präfix „[WARNUNG]:“ (NFR-03), Kompilierung
 //                wird fortgesetzt.
 //   - Hinweis  – Zusatzinformation zu einer vorangehenden Fehler-/
 //                Warnungsmeldung (z. B. „Erste Definition steht hier“,
@@ -82,3 +83,5 @@
 // - F-010: Präfixe für Fehler/Hinweise, Format mit Datei/Zeile/Spalte.
 // - F-072: Abschaltbarkeit von Warnungen (Codes vorgesehen).
 // - F-073: Sprache der Meldungen.
+
+#endif // DIAGNOSE_HPP

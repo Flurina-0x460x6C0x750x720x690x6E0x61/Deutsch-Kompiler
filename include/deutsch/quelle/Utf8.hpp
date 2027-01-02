@@ -1,4 +1,5 @@
-#pragma once
+#ifndef UTF8_HPP
+#define UTF8_HPP
 /**
  * Datei:       include/deutsch/quelle/Utf8.hpp
  * Komponente:  quelle (Namensraum deutsch::quelle::utf8)
@@ -81,3 +82,5 @@
 //   Buchstaben, Normalisierung NFC/NFD).
 // - F-065: ß → „SS“ oder „ẞ“; Umfang der Tabellen.
 // - F-011: Zählen von Codepoints vs. Graphemen.
+
+#endif // UTF8_HPP

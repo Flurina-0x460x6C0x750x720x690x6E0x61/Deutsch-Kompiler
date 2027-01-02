@@ -13,6 +13,8 @@
  *   Laufzeitgegenstück der DateiOperation-Knoten.
  */
 
+#include "deutsch_laufzeit/Laufzeit.hpp"
+
 // ---------------------------------------------------------------------------
 // Geplante Typen und Schnittstellen
 // ---------------------------------------------------------------------------
@@ -45,11 +47,26 @@
 // Randfälle und Fehlerbedingungen (F-067)
 // ---------------------------------------------------------------------------
 //
-//   - Datei existiert nicht (Lesen), keine Berechtigung, Verzeichnis statt
-//     Datei, Platte voll: vorläufig Laufzeitfehler mit Fehlerort und
-//     Programmabbruch.
-//   - Gelesene Datei ist kein gültiges UTF-8: vorläufig Laufzeitfehler
-//     (Alternative: Bytes unverändert übernehmen).
+//   - Datei existiert beim Schreiben nicht: wird samt fehlender
+//     Verzeichnisse angelegt, danach prüfen, ob sie existiert; sonst
+//     „[LAUFZEITFEHLER]: Die Datei <Dateiname> konnte nicht angelegt
+//     werden.“ (FF-109, FF-121).
+//   - Datei existiert beim Lesen nicht: nicht anlegen, sondern
+//     „[LAUFZEITFEHLER]: Die Datei <Dateiname> ist nicht vorhanden.“,
+//     Exit-Code 3 (FF-121).
+//   - Relative Pfade: vom Ordner aus auflösen, in dem das Programm liegt,
+//     nicht vom Arbeitsverzeichnis (FF-128). Den Ordner einmal beim
+//     Programmstart ermitteln (unter Linux z. B. über /proc/self/exe).
+//   - Keine Schreib-/Leserechte, Verzeichnis statt Datei, Platte voll:
+//     Laufzeitfehler (Fehler.cpp) ohne Zeilenangabe, Exit-Code 3
+//     (REQ-SYN-06, FF-071, FF-087); Texte: REQ-SYN-06 (FF-109).
+//   - Gelesene Datei ist kein gültiges UTF-8: Laufzeitfehler, Datei
+//     vorher sauber schließen (REQ-SYN-06), Exit-Code 3.
+//   - Dateinamen stehen immer fest im Quelltext; Dateinamen aus Variablen
+//     oder Eingaben gibt es in der Erstversion nicht (FF-092).
+//   - Der zu schreibende Text kommt bereits interpoliert an: Platzhalter
+//     „<Name>“/„[Name]“ werden auch beim Schreiben in Dateien ersetzt
+//     (REQ-SEM-01, FF-101); das erledigt der generierte Code.
 //   - Leere Datei → leerer Text.
 //   - Sehr große Dateien: Größe vorab ermitteln, sonst schrittweise lesen.
 //

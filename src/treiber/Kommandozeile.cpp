@@ -10,6 +10,8 @@
  * die Schreibweise („--Version“) von üblichen Konventionen abweicht.
  */
 
+#include "deutsch/treiber/Kommandozeile.hpp"
+
 // =============================================================================
 // Algorithmen / Ablauf
 // =============================================================================

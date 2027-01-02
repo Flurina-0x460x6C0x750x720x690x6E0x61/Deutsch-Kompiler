@@ -1,4 +1,5 @@
-#pragma once
+#ifndef LAUFZEIT_HPP
+#define LAUFZEIT_HPP
 
 /**
  * @file Laufzeit.hpp
@@ -9,7 +10,7 @@
  *   Deutsch-Programms aufgerufen werden. Die Bibliothek wird in C++20
  *   implementiert, exportiert aber ausschließlich eine C-Schnittstelle
  *   (Deklarationen in einem extern-"C"-Bereich), damit der generierte
- *   LLVM-IR-Code sie ohne C++-Namensmangling aufrufen kann.
+ *   Maschinencode sie ohne C++-Namensmangling aufrufen kann.
  *
  * Rolle in der Pipeline:
  *   Nicht Teil des Kompilers selbst, sondern Teil jedes erzeugten
@@ -70,4 +71,7 @@
 // ---------------------------------------------------------------------------
 //
 //   F-019, F-056, F-057, F-058, F-059, F-063, F-064, F-066, F-067, F-070,
-//   F-071 (Implementierungssprache der Laufzeit, statisches Linken).
+//   Festgelegt (NFR-01): Laufzeit in C++20 ohne libc und ohne C++-
+//   Standardbibliothek, mit jedem C++20-Compiler baubar, statisch gelinkt.
+
+#endif // LAUFZEIT_HPP

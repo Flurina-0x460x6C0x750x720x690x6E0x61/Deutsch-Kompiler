@@ -12,6 +12,8 @@
  *   Wird vom generierten Code und von Ausgabe/Eingabe/Datei/Liste genutzt.
  */
 
+#include "deutsch_laufzeit/Laufzeit.hpp"
+
 // ---------------------------------------------------------------------------
 // Geplante Typen und Schnittstellen
 // ---------------------------------------------------------------------------

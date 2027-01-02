@@ -1,4 +1,5 @@
-#pragma once
+#ifndef QUELLDATEI_HPP
+#define QUELLDATEI_HPP
 /**
  * Datei:       include/deutsch/quelle/Quelldatei.hpp
  * Komponente:  quelle (Namensraum deutsch::quelle)
@@ -84,3 +85,5 @@
 //   Datei mit fremder Endung (REQ-FILE-02)?
 // - F-008: BOM erlaubt? Leere Datei erlaubt?
 // - F-011: Spaltenzählung, Tabulatoren, CRLF.
+
+#endif // QUELLDATEI_HPP

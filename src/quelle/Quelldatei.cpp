@@ -9,6 +9,8 @@
  * Aufbau des Zeilenindex, Umrechnung von Byte-Offsets in Zeile/Spalte.
  */
 
+#include "deutsch/quelle/Quelldatei.hpp"
+
 // =============================================================================
 // Algorithmen / Ablauf
 // =============================================================================

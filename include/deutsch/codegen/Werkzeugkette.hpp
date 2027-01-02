@@ -1,15 +1,24 @@
-#pragma once
+#ifndef WERKZEUGKETTE_HPP
+#define WERKZEUGKETTE_HPP
 
 /**
  * @file Werkzeugkette.hpp
- * @brief Komponente: codegen – Aufruf von LLVM-Backend und Linker.
+ * @brief Komponente: codegen – Erzeugung der ausführbaren Datei mit dem
+ *        eigenen Codegenerator und dem eigenen Linker.
  *
  * Verantwortung:
- *   Wandelt den vom LlvmIrGenerator erzeugten IR-Text in eine native,
- *   ausführbare Datei um. Vorläufige Entscheidung (F-071, Variante a):
- *   Das IR wird in eine temporäre .ll-Datei geschrieben und mit „clang“
- *   übersetzt; clang übernimmt dabei Optimierung, Objekterzeugung und den
- *   Linkeraufruf inklusive Laufzeitbibliothek.
+ *   Wandelt das vom ZwischencodeGenerator im Speicher aufgebaute
+ *   Zwischencode-Modul in eine native, ausführbare Datei um (NFR-01):
+ *     1. Prüfung des Zwischencodes,
+ *     2. Erzeugung des Maschinencodes für x86-64 als Objektmodul im
+ *        Speicher (codegen/X86Codegenerator),
+ *     3. Linken mit der Laufzeitbibliothek zu einer ELF-Datei
+ *        (codegen/ElfLinker).
+ *   Alle drei Schritte laufen im Kompiler selbst. Der fertige Kompiler
+ *   ruft kein externes Werkzeug auf – weder `ld` noch einen Assembler
+ *   noch einen C/C++-Compiler – und bindet keine fremde Bibliothek dafür
+ *   ein (NFR-01, „Lizenz“). Ein Zwischenschritt über eine andere
+ *   Programmiersprache findet nicht statt.
  *
  * Rolle in der Pipeline:
  *   Letzter Schritt nach der Codeerzeugung, aufgerufen vom treiber/Treiber.
@@ -20,37 +29,39 @@
 // ---------------------------------------------------------------------------
 //
 // Struktur WerkzeugkettenOptionen
-//   - Pfad/Name der Ausgabedatei (F-001: vorläufig Name des Hauptprogramms
-//     ohne Endung im aktuellen Verzeichnis; unter Windows mit „.exe“).
-//   - Zielplattform (Host, Linux x86-64, Windows x86-64; F-001).
-//   - Optimierungsstufe (Standard -O2 für Benutzerprogramme).
-//   - Pfad zur Laufzeitbibliothek (statische Bibliothek
-//     „libdeutsch_laufzeit.a“ bzw. „deutsch_laufzeit.lib“); Standard:
+//   - Pfad/Name der Ausgabedatei (REQ-CLI-05: Name des Hauptprogramms ohne
+//     Endung im aktuellen Verzeichnis; --Name, --Ziel).
+//   - Zielplattform: vorerst nur Linux x86-64 (NFR-01).
+//   - Pfad zur Laufzeitbibliothek („libdeutsch_laufzeit.a“); Standard:
 //     relativ zum Installationsort des Kompilers, überschreibbar per
 //     Umgebungsvariable (z. B. DEUTSCH_LAUFZEIT) für Tests im Build-Baum.
-//   - Optional expliziter Pfad zu clang (Umgebungsvariable DEUTSCH_CLANG).
-//   - Schalter „Zwischendateien behalten“ (für Fehlersuche).
 //
 // Klasse Werkzeugkette
-//   - Operation „findeClang“: sucht das Werkzeug (siehe .cpp), meldet
-//     einen verständlichen Fehler, wenn es fehlt.
-//   - Operation „erzeugeBinaerdatei“: nimmt IR-Text und Optionen, liefert
-//     Erfolg/Misserfolg; Fehler werden über den DiagnoseSammler gemeldet.
+//   - Operation „erzeugeBinaerdatei“: nimmt das Zwischencode-Modul und die
+//     Optionen, liefert Erfolg/Misserfolg; Fehler werden über den
+//     DiagnoseSammler gemeldet.
 //
 // ---------------------------------------------------------------------------
 // Zusammenspiel mit anderen Komponenten
 // ---------------------------------------------------------------------------
 //
-//   - treiber/Treiber ruft die Werkzeugkette nach dem LlvmIrGenerator auf.
+//   - treiber/Treiber ruft die Werkzeugkette nach dem
+//     ZwischencodeGenerator auf.
+//   - codegen/X86Codegenerator und codegen/ElfLinker (intern): erledigen
+//     die eigentliche Arbeit.
 //   - diagnose/DiagnoseSammler und diagnose/Meldungskatalog: Meldungen wie
-//     „clang wurde nicht gefunden“, „Linken fehlgeschlagen“.
-//   - runtime/: Die Laufzeitbibliothek wird vom Build-System erzeugt; ihr
-//     Pfad muss der Werkzeugkette bekannt sein (CMake kann ihn als
-//     Kompilierzeitkonstante bereitstellen).
+//     „Die Laufzeitbibliothek wurde nicht gefunden“, „Die Ausgabedatei
+//     kann nicht geschrieben werden“.
+//   - runtime/: Die Laufzeitbibliothek wird beim Bauen des Kompilers mit
+//     demselben (beliebigen) C++20-Compiler erzeugt und mit dem Kompiler
+//     installiert; ihr Pfad muss der Werkzeugkette bekannt sein (CMake kann
+//     ihn als Kompilierzeitkonstante bereitstellen).
 //
 // ---------------------------------------------------------------------------
 // Abhängigkeiten von offenen Fragen
 // ---------------------------------------------------------------------------
 //
-//   F-001 (Ausgabename, Ziel), F-007 (Bibliotheksartefakte), F-071
-//   (clang vs. LLVM-API, Linker, Windows-SDK).
+//   F-001 (Ausgabename), F-007 (Bibliotheksartefakte). Codegenerator und
+//   Linker sind durch NFR-01 festgelegt.
+
+#endif // WERKZEUGKETTE_HPP
