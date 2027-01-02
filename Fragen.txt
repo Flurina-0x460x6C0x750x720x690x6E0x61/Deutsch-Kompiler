@@ -11460,3 +11460,106 @@ Antwort:
 ================================================================================
  Ende der Follow-up-Fragen (Iteration 25) – 6 offen
 ================================================================================
+
+
+################################################################################
+#  FOLLOW-UP-FRAGEN (Iteration 26 – Abklärungen zu den Sonderfällen, Teil 10)
+################################################################################
+
+Diese Fragen ergeben sich aus dem Einarbeiten der Antworten auf FF-283 bis
+FF-288 (Iteration 25) in Spezifikationen.md, Synonyme.md und
+include/deutsch/diagnose/Fehlermeldungen.hpp; sie gehören damit weiter zu den
+Abklärungen der Sonderfälle aus Sonderfälle.txt. Eingearbeitet ist jeweils die
+bei der Frage genannte Lesart. Die betroffenen Stellen sind in
+Spezifikationen.md und Synonyme.md nicht markiert, weil diese Dateien keine
+Verweise auf Fragen.txt enthalten; der Bezug jeder Frage nennt die Antwort und
+die Regel. Ohne Rückfrage eingearbeitet sind FF-285, FF-286 (`<Wertnomen>` in
+der Grundform) und die Fehlertexte aus FF-287 (2); für FF-284 und FF-288 war
+keine Änderung nötig. Das Makro `FEHLER_BIBLIOTHEK_ZWEI_PFADE` heißt wegen
+`<Anzahl>` jetzt `FEHLER_BIBLIOTHEK_MEHRERE_PFADE`; der alte Name wurde im
+Quelltext nirgends verwendet.
+
+Gliederung:
+  FF-289              Bibliotheken
+  FF-290              Programmende, Funktionsende
+
+Aufbau jeder Frage: Bezug, Problem, Frage(n), Optionen (falls hilfreich).
+
+--------------------------------------------------------------------------------
+FF-289  Mehrfach übergebene Bibliothek: Zählung und Hauptprogramm
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-283 (2); REQ-MOD-07, Fehlermeldungen.hpp
+Problem:    Der Text an der Einbindung lautet jetzt „… da die Bibliothek mit
+            <Anzahl> unterschiedlichen Pfaden dem Kompiler übergeben wurde.“;
+            `<Anzahl>` ist die Zahl der übergebenen Dateien mit diesem
+            Bibliotheknamen (Zahlwort bis „zwölf“, darüber Ziffern) und stimmt
+            mit der Anzahl im Fehler ohne Einbindung überein. Eingearbeitet ist,
+            dass jede Übergabe mitzählt, auch wenn dieselbe Datei mit demselben
+            Pfad mehrfach übergeben wird (`deutsch H.deu A.deu A.deu x/A.deu` →
+            „drei unterschiedlichen Pfaden“, obwohl es nur zwei verschiedene
+            Pfade sind).
+            Der Text für das mehrfach übergebene Hauptprogramm („… da es dem
+            Kompiler doppelt übergeben wurde.“) ist unverändert, auch wenn es
+            mehr als zweimal übergeben wird.
+Frage(n):   1. Zählt für `<Anzahl>` jede Übergabe oder nur jeder verschiedene
+            Pfad?
+            2. Bleibt beim Hauptprogramm das Wort „doppelt“, wenn es mehr als
+            zweimal übergeben wird?
+Optionen:   Zu 1: (a) Jede Übergabe (eingearbeitet).
+            (b) Nur verschiedene Pfade (dann bitte angeben, was bei nur einem
+            Pfad steht).
+            Zu 2: (a) Ja, der Text bleibt (eingearbeitet).
+            (b) Nein (bitte Wortlaut, z. B. „<Anzahl>-mal übergeben“).
+Antwort:
+1) Option (a)
+2) Option (b), die Fehlermeldung sollte `[FEHLER]: <Datei>: Das Hauptprogramm konnte nicht aufgelöst werden, da es dem Kompiler <Anzahl> mal übergeben wurde.` heißen.
+
+--------------------------------------------------------------------------------
+FF-290  Ignorierter Text hinter dem Ende: Grenzen
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-287 (3), (4); REQ-SEM-07, REQ-LEX-02a, EBNF `statement`,
+            `block`
+Problem:    Eingearbeitet ist: Der Text hinter `Das Programm endet hier.` wird
+            auf oberster Ebene bis zum Ende der Datei ignoriert (auch in
+            Bibliotheken, dort wird er nicht weitergegeben), in einem Block bis
+            zum schließenden Anführungszeichen des Blocks; hinter `Die Funktion
+            endet hier.` bis zum schließenden `'` des Funktionskörpers bzw. bis
+            zum Ende des Blocks.
+            (1) Damit das schließende Zeichen gefunden wird, obwohl der Text
+            dazwischen nicht geprüft wird, ist festgelegt: Im ignorierten Text
+            werden nur die Anführungszeichen paarweise gezählt. Steht im
+            ignorierten Text ein einzelnes Anführungszeichen zu viel oder zu
+            wenig, verschiebt sich das Ende; dafür ist nichts festgelegt.
+            (2) Nach der EBNF dürfen Anweisungen in einem Satz mit `und`
+            verbunden werden. Für `Das Programm endet hier und Anna sagt 5.`
+            bzw. `Anna sagt 5 und das Programm endet hier.` ist nichts
+            festgelegt.
+            (3) In ignoriertem Text erscheint auch der Fehler für eine
+            vertauschte Anweisung nicht (z. B. `Das Programm endet hier.` in
+            einer Funktion hinter `Die Funktion endet hier.`).
+Frage(n):   1. Wie wird das Ende des ignorierten Texts in einem Block oder
+            Funktionskörper bestimmt, und was gilt bei unpaarigen
+            Anführungszeichen im ignorierten Text?
+            2. Darf die Anweisung mit `und` mit anderen Anweisungen in einem
+            Satz stehen?
+            3. Stimmt es, dass in ignoriertem Text gar keine Meldung erscheint,
+            auch nicht für vertauschte Anweisungen?
+Optionen:   Zu 1: (a) Anführungszeichen werden paarweise gezählt; fehlt das
+            schließende Zeichen, gilt der übliche Fehler für einen nicht
+            geschlossenen Block (eingearbeitet ist nur das Zählen).
+            (b) Der ignorierte Text wird lexikalisch geprüft (Zeichen,
+            Anführungszeichen), aber nicht grammatisch.
+            Zu 2: (a) Nein, die Anweisung steht allein in ihrem Satz (bitte
+            Wortlaut des Fehlers).
+            (b) Ja; was im Satz hinter ihr steht, wird ignoriert.
+            Zu 3: (a) Ja (eingearbeitet). (b) Nein.
+Antwort:
+1) Option (a)
+2) Bei `Das Programm endet hier und Anna sagt 5.` wird `und Anna sagt 5.` ignoriert, da es nach `Das Programm endet hier` steht, und bei `Anna sagt 5 und das Programm endet hier.` wird `Anna sagt 5 […]` ausgeführt, da es vor `das Programm endet hier.` steht.
+3) Option (a)
+
+================================================================================
+ Ende der Follow-up-Fragen (Iteration 26) – 2 offen
+================================================================================

@@ -98,8 +98,10 @@
 #define FEHLER_HAUPTPROGRAMM_DOPPELT_UEBERGEBEN "[FEHLER]: <Datei>: Das Hauptprogramm konnte nicht aufgelöst werden, da es dem Kompiler doppelt übergeben wurde."
 
 // Gilt, wenn die doppelt übergebene Bibliothek irgendwo eingebunden wird;
-// die Stelle ist die der Einbindung (REQ-MOD-07).
-#define FEHLER_BIBLIOTHEK_ZWEI_PFADE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Bibliothek '<Bibliothekname>' konnte nicht aufgelöst werden, da die Bibliothek mit zwei unterschiedlichen Pfaden dem Kompiler übergeben wurde."
+// die Stelle ist die der Einbindung. <Anzahl> ist die Zahl der übergebenen
+// Dateien mit diesem Bibliotheknamen als Zahlwort bis zwölf, darüber in
+// Ziffern, z. B. „zwei“ (REQ-MOD-07).
+#define FEHLER_BIBLIOTHEK_MEHRERE_PFADE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Bibliothek '<Bibliothekname>' konnte nicht aufgelöst werden, da die Bibliothek mit <Anzahl> unterschiedlichen Pfaden dem Kompiler übergeben wurde."
 
 #define FEHLER_AUFRUF_UEBER_ZYKLUS "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die <Funktion/Struktur/Variable> '<Name der Funktion/Struktur/Variable>' kann nicht über einen Zyklus aufgerufen werden."
 
@@ -135,8 +137,8 @@
 #define FEHLER_GLEITKOMMAZAHL_AUSSERHALB_WERTEBEREICH "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Gleitkommazahlen geht von '-1,61 × 10^{78913}' bis '+1,61 × 10^{78913}'."
 #define WARNUNG_ZAHL_BEI_HEISST_IN_TEXT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Wert>' wird bei „heißt“ in einen Text umgewandelt."
 // Ein Wertnomen passt nicht zum Typ der Variable (REQ-SYN-10). <Wert> ist der
-// Wert vor der Umwandlung, <Wertnomen> das Wertnomen so, wie es in der
-// Anweisung steht. Beim Suchen in Listen, Arrays und Strukturen gelten
+// Wert vor der Umwandlung, <Wertnomen> das Wertnomen in seiner Grundform
+// (z. B. „Name“, auch wenn in der Anweisung „Namen“ steht). Beim Suchen in Listen, Arrays und Strukturen gelten
 // stattdessen die Warnungen aus REQ-SYN-13.
 #define WARNUNG_ZAHL_FUER_WERTNOMEN_IN_TEXT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Wert>' wird für das Wertnomen '<Wertnomen>' in einen Text umgewandelt."
 #define WARNUNG_TEXT_FUER_WERTNOMEN_IN_ZAHL "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Der Text '<Wert>' wird für das Wertnomen '<Wertnomen>' in eine Zahl umgewandelt."
@@ -164,7 +166,9 @@
 // Gilt auch für Elemente von Listen und Arrays aus Ganzzahlen und für
 // Ganzzahlfelder von Strukturen; für <Variablenname> steht dann eine
 // Beschreibung des Elements, z. B. „Position 2 der Liste Flurina“,
-// „Position 2 des Arrays Regal“ oder „Feld Alter von Paul“ (REQ-SYN-02).
+// „Position 2 des Arrays Regal“ oder „Feld Alter von Paul“; steht die
+// Position beim Kompilieren nicht fest, nur „Liste Flurina“ bzw. „Array Regal“
+// (REQ-SYN-02).
 #define WARNUNG_GLEITKOMMAZAHL_IN_GANZZAHLVARIABLE "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, '<Gleitkommazahl>' in die Ganzzahlvariable '<Variablenname>' zu speichern. Es wird der Wert '<Ganzzahlwert nach der Rundung>' in die Variable gespeichert."
 
 // Ohne Datei, Zeile und Spalte und ohne Variablennamen: Diese Warnung stammt
@@ -259,6 +263,12 @@
 // des Hauptprogramms. Gilt auch für ein leeres Hauptprogramm (REQ-FILE-08,
 // NFR-03).
 #define FEHLER_KEIN_FESTER_ENDPUNKT "[FEHLER]: <Dateiname des Hauptprogramms>: Das Programm besitzt keinen festen Endpunkt."
+
+// Die beiden Anweisungen sind nicht austauschbar. Die Texte gelten auch für
+// die Synonyme und nennen immer die Grundform der Anweisung. Nur Fehler des
+// Kompilers, einen Laufzeitfehler dafür gibt es nicht (REQ-SEM-07).
+#define FEHLER_PROGRAMMENDE_IN_FUNKTION "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Anweisung 'Das Programm endet hier.' darf nur außerhalb einer Funktion verwendet werden. Innerhalb einer Funktion lautet die Anweisung 'Die Funktion endet hier.'."
+#define FEHLER_FUNKTIONSENDE_AUSSERHALB_FUNKTION "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Anweisung 'Die Funktion endet hier.' darf nur innerhalb einer Funktion verwendet werden. Außerhalb einer Funktion lautet die Anweisung 'Das Programm endet hier.'."
 
 // =============================================================================
 // Master-Tabellen der Zufallszahlen (REQ-SEM-03)
