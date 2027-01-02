@@ -1,0 +1,10 @@
+Anna ist 1e5. Anna sagt ihren Wert.
+Emma ist 1,5e3. Emma sagt ihren Wert.
+Max ist 1,0e0. Max sagt seinen Wert.
+Lena ist 1,00e1. Lena sagt ihren Wert.
+Bus ist 1,0e1. Bus sagt seinen Wert.
+Rad ist 1e-5. Rad sagt seinen Wert.
+Haus ist 10e-1. Haus sagt seinen Wert.
+Auto ist 1e+5. Auto sagt seinen Wert.
+Zug ist 1,5E0. Zug sagt seinen Wert.
+Das Programm endet hier.

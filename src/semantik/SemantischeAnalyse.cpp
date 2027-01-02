@@ -182,7 +182,7 @@ Analyse::Vorgaben Analyse::setzeVorgaben(bool alle) {
     for (const auto& s : strukturen_) {
         for (std::size_t i = 0; i < s->wahl.size(); ++i) {
             if (setze(s->wahl[i])) {
-                s->typ->felder[i].art = Wertart::TEXT;
+                s->typ->felder[i].art = s->wahl[i].vorgabeZahl ? Wertart::KOMMAZAHL : Wertart::TEXT;
             }
         }
     }
@@ -240,6 +240,13 @@ void Analyse::verarbeiteModul(std::size_t modul) {
 void Analyse::melde(std::string_view vorlage, Quellposition stelle, const diagnose::Argumente& argumente) {
     if (endgueltig_ && stumm_ == 0) {
         sammler_.melde(vorlage, stelle, argumente);
+    }
+}
+
+/** @brief Wie melde, aber auch mehrfach bei gleichem Text, wenn mehrere Werte derselben Anweisung betroffen sind. @param vorlage Makro. @param stelle Stelle. @param argumente Platzhalter. */
+void Analyse::meldeJeWert(std::string_view vorlage, Quellposition stelle, const diagnose::Argumente& argumente) {
+    if (endgueltig_ && stumm_ == 0) {
+        sammler_.meldeAuchGleiche(vorlage, stelle, argumente);
     }
 }
 

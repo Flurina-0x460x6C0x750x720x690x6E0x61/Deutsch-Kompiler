@@ -151,13 +151,14 @@ private:
         case Musterteil::Art::WORT: {
             const auto gleich = [&](const std::string& w) { return istWort(s_, pos, w); };
             const int vorher = treffer_.numerus;
-            if (std::any_of(m.woerter.begin(), m.woerter.end(), gleich)) {
+            // Alle geprüften Verben eines Satzes stehen im selben Numerus ("addiert … und merkt sich …").
+            if (!(m.numerus && vorher == 2) && std::any_of(m.woerter.begin(), m.woerter.end(), gleich)) {
                 treffer_.numerus = m.numerus ? 1 : vorher;
                 if (ab(teil + 1, pos + 1, fertig)) {
                     return true;
                 }
             }
-            if (std::any_of(m.plural.begin(), m.plural.end(), gleich)) {
+            if (vorher != 1 && std::any_of(m.plural.begin(), m.plural.end(), gleich)) {
                 treffer_.numerus = 2;
                 if (ab(teil + 1, pos + 1, fertig)) {
                     return true;
@@ -217,10 +218,11 @@ void endenSubjekt(const Satz& s, std::size_t i, std::size_t g, Enden& aus) {
         aus.push_back(i + 2);
     }
     const auto name = [&](std::size_t p) -> std::size_t {
-        if (p < g && istName(s, p)) {
-            return p + 1;
+        // Der Artikel zuerst: Im nachsichtigen Durchlauf gilt er auch selbst als (verbotener) Name.
+        if (p + 1 < g && istArtikel(s, p) && istName(s, p + 1)) {
+            return p + 2;
         }
-        return p + 1 < g && istArtikel(s, p) && istName(s, p + 1) ? p + 2 : 0;
+        return p < g && istName(s, p) ? p + 1 : 0;
     };
     std::size_t ende = name(i);
     if (ende != 0) {
@@ -453,11 +455,11 @@ Muster umgestellt(const Muster& muster) {
     return neu;
 }
 
-bool passt(const Satz& s, Bereich bereich, const Muster& muster, Treffer& treffer, std::size_t* weitester) {
+bool passt(const Satz& s, Bereich bereich, const Muster& muster, Treffer& treffer, std::size_t* weitester, bool mitPronomen) {
     if (bereich.laenge() == 0) {
         return false;
     }
-    return Abgleich(s, bereich.ende, muster, treffer, weitester, true).ab(0, bereich.anfang, [&](std::size_t ende) {
+    return Abgleich(s, bereich.ende, muster, treffer, weitester, mitPronomen).ab(0, bereich.anfang, [&](std::size_t ende) {
         if (ende != bereich.ende) {
             return false;
         }

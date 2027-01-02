@@ -1,0 +1,6 @@
+Ein Regal besteht aus 3 Feldern, wo Ganzzahlen hineingeschrieben werden können.
+Regal wird um 5 erhöht.
+Regal verliert den Wert 2.
+Regal zählt 1 dazu.
+Regal zieht 1 ab.
+Das Programm endet hier.

@@ -1,0 +1,10 @@
+Lisa merkt sich: 'Lisa übernimmt drei Zahlen, wobei die erste "Tempo" heißt und eine Referenz ist, und die zweite heißt "Auto".
+Tempo wird um 1 erhöht.
+Auto wird um 1 erhöht.
+A wird um 1 erhöht.'.
+Max ist 1.
+Otto ist 2.
+Emil ist 3.
+Lisa werden Max, Otto und Emil gegeben.
+Max sagt: "<Max> <Otto> <Emil>".
+Das Programm endet hier.

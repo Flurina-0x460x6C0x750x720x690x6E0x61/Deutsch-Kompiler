@@ -70,7 +70,8 @@ bool definition(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& au
     if (b.lehnePluralAb(t['s'], FUNKTIONSNAME, aus)) {
         return true;
     }
-    if (istPersonalpronomen(b.satz(), t['s'].anfang)) {
+    // Am Satzanfang ist ein Pronomen ein verbotener Name (REQ-LEX-01), den name() genau meldet.
+    if (t['s'].anfang != b.satz().satzanfang && istPersonalpronomen(b.satz(), t['s'].anfang)) {
         return false;
     }
     verlangeObersteEbene(b);
@@ -337,16 +338,19 @@ constexpr Regel REGELN[] = {
     {"{S:s} !gibt|liefert|reicht|meldet {W:w} zurück", rueckgabe, 0, false},
 
     {"{N:f} ~wird|werden [ die Zahl|Zahlen|Texte ] {R:r} gegeben|übergeben|gereicht|überreicht|geliefert|zugespielt|mitgegeben", aufruf},
-    {"{S:s} !übergibt {N:f} [ die Zahl|Zahlen|Texte ] {R:r} und merkt|merken sich {ART:a} {K:k} , welches|welche|welchen|welcher {B:z} zurückgibt", aufruf},
+    {"{S:s} !übergibt {N:f} [ die Zahl|Zahlen|Texte ] {R:r} und !merkt sich {ART:a} {K:k} , welches|welche|welchen|welcher {B:z} zurückgibt", aufruf},
     {"{S:s} !übergibt {N:f} {W:w}", aufruf, 1},
     {"{N:f} ~wird ausgeführt|gestartet|angestoßen|durchgeführt", aufruf},
     {"{N:f} ~läuft ab", aufruf},
     {"{N:f} ~startet", aufruf},
-    {"{N:f} ~wird von|für {S:s} ausgeführt und merkt|merken sich das Ergebnis", aufruf},
-    {"{N:f} ~wird von|für {S:s} ausgeführt und erinnert|erinnern sich an das Ergebnis", aufruf},
-    {"{S:s} !führt {N:f} aus und speichert|speichern das Ergebnis ab", aufruf},
-    {"{S:s} !lässt {N:f} laufen und merkt|merken sich das Ergebnis", aufruf},
-    {"{S:s} !startet {N:f} und merkt|merken sich das Ergebnis", aufruf},
+    // Bei einem Plural-Subjekt gelten beide Formen, weil grammatisch die Funktion das Subjekt ist.
+    {"{N:f} ~wird von|für {S:s} ausgeführt und !merkt sich das Ergebnis", aufruf},
+    {"{N:f} ~wird von|für {S:s} ausgeführt und merkt sich das Ergebnis", aufruf},
+    {"{N:f} ~wird von|für {S:s} ausgeführt und !erinnert sich an das Ergebnis", aufruf},
+    {"{N:f} ~wird von|für {S:s} ausgeführt und erinnert sich an das Ergebnis", aufruf},
+    {"{S:s} !führt {N:f} aus und !speichert das Ergebnis ab", aufruf},
+    {"{S:s} !lässt {N:f} laufen und !merkt sich das Ergebnis", aufruf},
+    {"{S:s} !startet {N:f} und !merkt sich das Ergebnis", aufruf},
     {"{N:f} ~liefert an {S:s}", aufruf},
 };
 

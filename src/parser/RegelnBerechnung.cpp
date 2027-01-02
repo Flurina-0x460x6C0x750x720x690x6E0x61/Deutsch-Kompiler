@@ -142,7 +142,7 @@ constexpr int PRODUKT = static_cast<int>(Rechenart::PRODUKT);
 constexpr int QUOTIENT = static_cast<int>(Rechenart::QUOTIENT);
 
 // Zusätze, die hinter jeder Berechnung stehen dürfen.
-#define ZUSATZ " [ und merkt|merken sich das Ergebnis ] [ , und sagt|sagen das Ergebnis ] [ , und dividiert|dividieren|teilt|teilen {W:d} durch {DR:r} ]"
+#define ZUSATZ " [ und !merkt sich das Ergebnis ] [ , und !sagt das Ergebnis ] [ , und !dividiert|teilt {W:d} durch {DR:r} ]"
 
 constexpr Regel REGELN[] = {
     {"{S:s} !sagt eine zufällige Zahl zwischen {L:a} und {L:b}", zufall},

@@ -1,0 +1,17 @@
+Ein Regal besteht aus 2 Feldern.
+Eine Tafel besteht aus 2 Feldern.
+Ein Heft besteht aus 2 Feldern.
+Ein Buch besteht aus 2 Feldern.
+Das erste Feld vom Regal ist "1,25".
+Das erste Feld von der Tafel ist "Anna".
+Das erste Feld vom Heft heißt "Anna".
+Das erste Feld vom Buch ist "22".
+Das Regal gibt das Feld 1 aus.
+Das Regal gibt das Feld 2 aus.
+Die Tafel gibt das Feld 1 aus.
+Die Tafel gibt das Feld 2 aus.
+Das Heft gibt das Feld 1 aus.
+Das Heft gibt das Feld 2 aus.
+Das Buch gibt das Feld 1 aus.
+Das Buch gibt das Feld 2 aus.
+Das Programm endet hier.

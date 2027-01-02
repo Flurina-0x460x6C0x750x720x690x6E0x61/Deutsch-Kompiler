@@ -1,0 +1,7 @@
+A ist ein Text. A multipliziert " 5 " und 3. A sagt: "\[<A>\]".
+B ist ein Text. B multipliziert 3 und " 5 ". B sagt: "\[<B>\]".
+C ist ein Text. C multipliziert "5" und " 3 ". C sagt: "\[<C>\]".
+D ist ein Text. D multipliziert " 5 " und " 3 ". D sagt: "\[<D>\]".
+E ist ein Text. E multipliziert " 5 " und "3". E sagt: "\[<E>\]".
+F ist ein Text. F multipliziert "5" und "	3". F sagt: "\[<F>\]".
+Das Programm endet hier.

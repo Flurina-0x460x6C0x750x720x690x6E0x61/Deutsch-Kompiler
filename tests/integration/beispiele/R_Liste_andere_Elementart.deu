@@ -1,0 +1,9 @@
+Lisa übergibt Otto eine Liste, auf dieser stehen die Zahlen 1,5 und 2,5.
+Emma übergibt Flurina eine Liste, auf dieser stehen die Zahlen 1 und 2.
+Anna ist eine Gleitkommazahl.
+Anna fragt nach einer Zahl: "Zahl?".
+Solange Anna größer als 3 ist, "Lisa fügt der Liste Anna hinzu.".
+Lisa übergibt Flurina ihre Liste.
+Flurina sagt ihren Wert.
+Lisa sagt ihren Wert.
+Das Programm endet hier.

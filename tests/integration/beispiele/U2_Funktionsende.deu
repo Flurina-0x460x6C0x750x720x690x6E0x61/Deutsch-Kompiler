@@ -1,0 +1,22 @@
+Rad merkt sich: 'Rad nimmt eine Zahl.
+Wenn A größer als 5 ist, "Die Funktion endet hier. Quatsch ohne Sinn".
+A sagt: "klein".
+Rad gibt 7 zurück.
+Die Funktion hört hier auf.
+Unsinn , hier !!.
+Das Programm endet hier.'.
+Bus merkt sich: 'Bus nimmt einen Text.
+Wenn A "x" ist, "Die Funktion stoppt hier.".
+Bus gibt "voll" zurück.'.
+Zug merkt sich: 'Zug nimmt eine Zahl.
+Wenn A größer als 1 ist, "Die Funktion wird hier beendet.".
+Zug gibt 1,5 zurück und die Funktion ist hier zu Ende.'.
+Emma übergibt Rad die Zahlen 9 und merkt sich das Ergebnis, welches Rad zurückgibt.
+Emma sagt ihren Wert.
+Emma übergibt Rad die Zahlen 1 und merkt sich das Ergebnis, welches Rad zurückgibt.
+Emma sagt ihren Wert.
+Otto übergibt Bus die Zahlen "x" und merkt sich das Ergebnis, welches Bus zurückgibt.
+Otto sagt: "(<Otto>)".
+Frida übergibt Zug die Zahlen 2 und merkt sich das Ergebnis, welches Zug zurückgibt.
+Frida sagt ihren Wert.
+Das Programm endet hier.

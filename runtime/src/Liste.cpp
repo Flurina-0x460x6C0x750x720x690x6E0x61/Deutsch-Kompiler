@@ -84,6 +84,18 @@ void deu_liste_anhaengen(void* liste, const void* wert) {
     l->daten[l->laenge++] = kopie;
 }
 
+void deu_liste_anhaengen_liste(void* liste, const void* quelle, std::int64_t warnen) {
+    auto* l = objektIn<Liste>(liste);
+    const auto* q = objektIn<const Liste>(quelle);
+    const std::int64_t anzahl = q->laenge;   // Bei derselben Liste wächst die Länge in der Schleife.
+    sichereKapazitaet(*l, l->laenge + anzahl);
+    for (std::int64_t i = 0; i < anzahl; ++i) {
+        deu_wandle_um(l->daten + l->laenge, static_cast<std::int64_t>(l->art), q->daten + i,
+                      static_cast<std::int64_t>(q->art), warnen);
+        ++l->laenge;
+    }
+}
+
 std::int64_t deu_liste_laenge(const void* liste) { return objektIn<const Liste>(liste)->laenge; }
 
 void deu_liste_lies(void* ziel, const void* liste, const void* position) {

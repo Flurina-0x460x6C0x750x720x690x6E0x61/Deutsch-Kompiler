@@ -1,0 +1,10 @@
+Fak merkt sich: 'Fak übernimmt eine Zahl, welche "Anna" heißt.
+Rest hat den Wert von Anna.
+Rest verliert den Wert 1.
+Wenn Rest kleiner als 1 ist, "Fak gibt 1,0 zurück.".
+Max übergibt Fak die Zahlen Rest und merkt sich das Ergebnis, welches Fak zurückgibt.
+Fak multipliziert Anna und Max.
+Fak gibt das Produkt zurück.'.
+Emma übergibt Fak die Zahlen 5 und merkt sich das Ergebnis, welches Fak zurückgibt.
+Emma sagt ihren Wert.
+Das Programm endet hier.

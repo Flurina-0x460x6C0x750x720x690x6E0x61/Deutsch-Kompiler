@@ -1,0 +1,8 @@
+Zug merkt sich: 'Zug übernimmt zwei Zahlen, wobei der erste "Hallo" heißt, und die zweite "Bus".
+Hallo sagt: "<Hallo> <Bus>".'.
+Zug werden 1 für Zug.Bus und 2 für Zug.Hallo übergeben.
+Zug werden 1 und 2 übergeben.
+Zug werden 1 und 2 für Zug.Hallo übergeben.
+Zug werden 1 für Zug.Bus und 2 übergeben.
+Zug werden "eins" für Zug.Bus und "zwei" für Zug.Hallo übergeben.
+Das Programm endet hier.

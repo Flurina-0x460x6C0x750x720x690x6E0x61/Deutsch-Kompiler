@@ -123,7 +123,10 @@ private:
         case MAnweisungArt::EINGEBEN:
             zeile("Eingeben " + std::string(a.zahlenabfrage ? "Zahl " : "") + ausdruck(a.ziel));
             break;
-        case MAnweisungArt::LISTE_ANHAENGEN: zeile("Anhaengen " + ausdruck(a.ziel) + ", " + ausdruck(a.wert)); break;
+        case MAnweisungArt::LISTE_ANHAENGEN: 
+            zeile("Anhaengen " + ausdruck(a.ziel) + ", " + ausdruck(a.wert) +
+                  (a.warnen != 0 ? ", Warnen " + std::to_string(a.warnen) : std::string()));
+            break;
         case MAnweisungArt::LISTE_ENTFERNE_WERT:
             zeile("EntferneWert " + ausdruck(a.ziel) + ", " + ausdruck(a.wert) + ", Anzeige " + ausdruck(a.anzeige));
             break;

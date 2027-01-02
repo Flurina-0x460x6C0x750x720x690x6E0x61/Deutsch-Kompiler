@@ -1,0 +1,8 @@
+Anna ist 3. Paul ist 5. Max ist 3.
+Wenn Anna 3 ist oder Anna 2 ist und Paul 9 ist, sagt Anna: "1j", sonst sagt Anna: "1n".
+Wenn (Anna 3 ist oder Anna 2 ist) und Paul 9 ist, sagt Anna: "2j", sonst sagt Anna: "2n".
+Wenn Anna 2 ist oder Paul 5 ist, sagt Anna: "3j", sonst sagt Anna: "3n".
+Wenn Anna 2 ist und Paul 5 ist oder Max 3 ist, sagt Anna: "4j", sonst sagt Anna: "4n".
+Wenn Anna 3 ist, und Paul 5 ist, sagt Anna: "5j", sonst sagt Anna: "5n".
+Wenn Anna 2 ist, oder (Paul 5 ist und (Max 1 ist oder Max 3 ist)), sagt Anna: "6j", sonst sagt Anna: "6n".
+Das Programm endet hier.

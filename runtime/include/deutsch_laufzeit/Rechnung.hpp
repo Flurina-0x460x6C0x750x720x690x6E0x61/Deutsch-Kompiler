@@ -54,7 +54,7 @@ struct Rechenergebnis {
     Textumwandlung links = Textumwandlung::KEINE;    ///< Umwandlung des linken Operanden.
     Textumwandlung rechts = Textumwandlung::KEINE;   ///< Umwandlung des rechten Operanden.
     bool textWiederholt = false;                     ///< "Es wird mit Texten multipliziert."
-    bool wiederholungGerundet = false;               ///< Die Anzahl war eine KOMMAZAHL (auch aus einem Zahl-String), auch eine glatte wie 3,0. Auch bei NEGATIVE_WIEDERHOLUNG gesetzt; nie beim Wiederholen von Leerraum.
+    bool wiederholungGerundet = false;               ///< Die Anzahl war eine KOMMAZAHL (auch aus einem Zahl-String), auch eine glatte wie 3,0. Auch bei NEGATIVE_WIEDERHOLUNG gesetzt, wenn die Anzahl gerundet in den Wertebereich der Ganzzahlen passt; nie beim Wiederholen von Leerraum.
     Kommazahl anzahlVorher{};                        ///< Bei wiederholungGerundet: geschriebene Anzahl.
     Ganzzahl anzahlNachher{};                        ///< Bei wiederholungGerundet: gerundete Anzahl.
     bool textIstRechts = false;                      ///< Bei textWiederholt: der wiederholte Text war der rechte Operand.
@@ -88,7 +88,8 @@ enum class Zielart : std::int64_t {
  * PRODUKT: Ein Zahl-String zählt als Zahl ("22" mal 3 ergibt 66). Jeder andere Text, auch "" und reiner
  * Leerraum, wird so oft wiederholt, wie der andere Operand angibt. Sind beide solche Texte, gibt die Zahl des
  * linken die Anzahl an, und der rechte wird wiederholt ("Anna" mal "Paul": 382-mal "Paul"). Eine KOMMAZAHL
- * wird als Anzahl zur geraden Zahl gerundet; negativ ist die Anzahl erst nach dem Runden (-0,3 mal ergibt "").
+ * wird als Anzahl zur geraden Zahl gerundet; ob sie negativ ist, entscheidet der Wert vor dem Runden (-0,3 mal ist
+ * NEGATIVE_WIEDERHOLUNG, -0,0 mal ergibt "").
  *
  * Leerraum beim Ziel TEXT (v und h: Zeichen vor und hinter der Zahl, je Seite für sich; die Zeichen selbst bleiben):
  * - ein Zahl-String und eine Zahl: v und h des Zahl-Strings bleiben, auch wenn die Zahl links steht; beim PRODUKT

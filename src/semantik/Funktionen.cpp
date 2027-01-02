@@ -188,6 +188,8 @@ void Analyse::rueckgabe(const ast::Rueckgabe& a) {
     if (!f.wahl.offen && art != TypArt::FEHLER && art != TypArt::UNBEKANNT) {
         if (f.rueckgabe.art == TypArt::EINZELWERT) {
             wert = wandle(std::move(wert), f.rueckgabe.element, f.knoten->name.text);
+        } else if (wert.typ.art == TypArt::LISTE && f.rueckgabe.art == TypArt::LISTE) {
+            wert = wert.typ == f.rueckgabe ? std::move(wert) : wandleListe(std::move(wert), f.rueckgabe.element, f.knoten->name.text);
         } else if (wert.typ != f.rueckgabe) {
             melde(FEHLER_TYP_NICHT_ERLAUBT, wert.stelle, {{"Typ", typname(wert.typ)}, {"Erwartet", typname(f.rueckgabe)}});
         }
@@ -328,9 +330,10 @@ Wert Analyse::rufeAuf(FunktionInfo& f, const ast::Aufruf& a) {
     MAusdruckPtr modell = knoten(MAusdruckArt::AUFRUF, f.rueckgabe);
     modell->funktion = f.id;
     std::vector<std::optional<VarId>> variablen;
+    std::vector<Rueckschreibung> zurueck;
     bool vollstaendig = true;
     for (std::size_t p = 0; p < f.parameter.size(); ++p) {
-        Wert wert = uebergebe(f, p, std::move(werte[zuordnung[p]]));
+        Wert wert = uebergebe(f, p, std::move(werte[zuordnung[p]]), zurueck);
         variablen.push_back(wert.variable);
         vollstaendig = vollstaendig && wert.modell;
         modell->kinder.push_back(std::move(wert.modell));
@@ -349,6 +352,7 @@ Wert Analyse::rufeAuf(FunktionInfo& f, const ast::Aufruf& a) {
     } else if (endgueltig_) {
         ergebnis = fehlerwert(a.stelle);
     }
+    schreibeZurueck(zurueck, ergebnis);
     return ergebnis;
 }
 
@@ -401,38 +405,99 @@ std::vector<std::size_t> Analyse::ordneZu(const FunktionInfo& f, const ast::Aufr
     return zuordnung;
 }
 
-/** @brief Wandelt ein Argument in den Typ seines Parameters um. @param f Funktion. @param parameter Nummer. @param wert Argument. @return Passender Wert; bei Referenzen die Variable selbst. */
-Wert Analyse::uebergebe(const FunktionInfo& f, std::size_t parameter, Wert wert) {
+/**
+ * @brief Wandelt ein Argument in den Typ seines Parameters um (REQ-SYN-07).
+ *
+ * Eine Variable mit dem Typ des Referenzparameters wird selbst übergeben. Jeder
+ * andere Wert für einen Referenzparameter steht in einer Hilfsvariable; war er
+ * eine Variable, die die Funktion ändern kann, wird er danach zurückgeschrieben.
+ * @param f Funktion. @param parameter Nummer. @param wert Argument. @param zurueck Wird um das Nötige ergänzt.
+ * @return Passender Wert; "variable" nennt bei Referenzen die übergebene Variable.
+ */
+Wert Analyse::uebergebe(const FunktionInfo& f, std::size_t parameter, Wert wert, std::vector<Rueckschreibung>& zurueck) {
     const VarInfo& p = vars_[f.parameter[parameter]];
     if (p.wahl.offen || p.typ.art == TypArt::FEHLER || wert.typ.art == TypArt::FEHLER || wert.typ.art == TypArt::UNBEKANNT) {
         wert.modell = nullptr;
         return wert;
     }
-    if (p.istReferenz) {
-        if (!wert.variable || wert.typ != p.typ) {
-            melde(FEHLER_REFERENZ_BRAUCHT_VARIABLE, wert.stelle, {{"Name", p.name}, {"Typ", typname(p.typ)}});
-            return fehlerwert(wert.stelle);
-        }
+    if (p.istReferenz && wert.variable && wert.typ == p.typ) {
         wert.modell = modellVariable(*wert.variable);
         return wert;
     }
+    const std::optional<VarId> quelle = p.istReferenz ? wert.variable : std::nullopt;
+    const Quellposition stelle = wert.stelle;
     wert.variable.reset();
-    if (p.typ.art != TypArt::EINZELWERT || wert.typ.art != TypArt::EINZELWERT) {
+    const bool beideListen = wert.typ.art == TypArt::LISTE && p.typ.art == TypArt::LISTE;
+    if (!beideListen && (p.typ.art != TypArt::EINZELWERT || wert.typ.art != TypArt::EINZELWERT)) {
         if (wert.typ != p.typ) {
-            melde(FEHLER_TYP_NICHT_ERLAUBT, wert.stelle, {{"Typ", typname(wert.typ)}, {"Erwartet", typname(p.typ)}});
-            return fehlerwert(wert.stelle);
+            melde(FEHLER_TYP_NICHT_ERLAUBT, stelle, {{"Typ", typname(wert.typ)}, {"Erwartet", typname(p.typ)}});
+            return fehlerwert(stelle);
         }
+    } else if (wert.typ != p.typ) {
+        const bool still = wert.typ.element == Wertart::GANZZAHL && p.typ.element == Wertart::KOMMAZAHL;
+        if (wert.typ.element != p.typ.element && !still) {
+            melde(WARNUNG_UEBERGABEWERT_UMGEWANDELT, stelle,
+                  {{"Wert", anzeige(beideListen ? alsText(kopiere(wert)) : kopiere(wert))},
+                   {"Parametername", p.name},
+                   {"Typ des Übergabewerts", typname(wert.typ)},
+                   {"Typ des Parameters", typname(p.typ)}});
+        }
+        wert = beideListen ? wandleListe(std::move(wert), p.typ.element, p.name, true)
+                           : wandle(std::move(wert), p.typ.element, p.name, true);
+    }
+    if ((!p.istReferenz && !beideListen) || wert.typ.art == TypArt::FEHLER || !wert.modell) {
         return wert;
     }
-    const bool still = wert.typ.element == Wertart::GANZZAHL && p.typ.element == Wertart::KOMMAZAHL;
-    if (wert.typ.element != p.typ.element && !still) {
-        melde(WARNUNG_UEBERGABEWERT_UMGEWANDELT, wert.stelle,
-              {{"Wert", anzeige(wert)},
-               {"Parametername", p.name},
-               {"Typ des Übergabewerts", typname(wert.typ)},
-               {"Typ des Parameters", typname(p.typ)}});
+    // Auch umgewandelte Listen brauchen je Parameter eine eigene Variable, weil alle Argumente vor dem Aufruf entstehen.
+    const auto schon = std::find_if(zurueck.begin(), zurueck.end(), [&](const Rueckschreibung& r) {
+        return r.variable == quelle && vars_[r.hilfsvariable].typ == p.typ;
+    });
+    VarId v = 0;
+    if (schon != zurueck.end()) {   // Dieselbe Variable für zwei Referenzparameter: Beide meinen dasselbe.
+        v = schon->hilfsvariable;
+    } else {
+        v = hilfsvariable(kontextknoten(), "#Argument" + std::to_string(f.id) + "." + std::to_string(parameter), p.typ);
+        if (p.typ.art != TypArt::EINZELWERT) {
+            emittiere(MAnweisungArt::ANLEGEN).variable = v;
+        }
+        haengeAn(MAnweisungArt::ZUWEISEN, modellVariable(v), std::move(wert.modell));
+        setzeInhalt(v, nullptr);
+        if (quelle && f.wirkung.geschrieben.contains(f.parameter[parameter])) {
+            zurueck.push_back({*quelle, v, stelle});
+        }
     }
-    return wandle(std::move(wert), p.typ.element, p.name, true);
+    wert.modell = modellVariable(v);
+    wert.variable = p.istReferenz ? std::optional<VarId>(v) : std::nullopt;
+    return wert;
+}
+
+/**
+ * @brief Gibt Variablen nach einem Aufruf den Wert ihres Referenzparameters, umgewandelt in ihren Typ (REQ-SYN-02).
+ * @param zurueck Betroffene Variablen; ist keine dabei, geschieht nichts.
+ * @param ergebnis Aufruf; wird vorher ausgeführt und liest danach eine Hilfsvariable, damit "merkt sich" zuletzt schreibt.
+ */
+void Analyse::schreibeZurueck(const std::vector<Rueckschreibung>& zurueck, Wert& ergebnis) {
+    if (zurueck.empty()) {
+        return;
+    }
+    if (ergebnis.modell && ergebnis.typ.art == TypArt::KEIN) {
+        emittiere(MAnweisungArt::AUSWERTEN).wert = std::move(ergebnis.modell);
+    } else if (ergebnis.modell) {
+        const VarId v = hilfsvariable(kontextknoten(), "#Rückgabe " + typname(ergebnis.typ), ergebnis.typ);
+        if (ergebnis.typ.art != TypArt::EINZELWERT) {
+            emittiere(MAnweisungArt::ANLEGEN).variable = v;
+        }
+        haengeAn(MAnweisungArt::ZUWEISEN, modellVariable(v), std::move(ergebnis.modell));
+        ergebnis.modell = modellVariable(v);
+    }
+    for (const Rueckschreibung& r : zurueck) {
+        Ziel ziel;
+        ziel.art = Ziel::Art::VARIABLE;
+        ziel.variable = r.variable;
+        ziel.stelle = r.stelle;
+        ziel.name = vars_[r.variable].name;
+        weiseZu(ziel, liesVariable(r.hilfsvariable, r.stelle, false));
+    }
 }
 
 /** @brief Überträgt die Wirkungen eines Aufrufs auf den aktuellen Zustand. @param f Funktion. @param argumente Je Parameter die übergebene Variable; nullopt bei Werten. @param stelle Stelle des Aufrufs. */

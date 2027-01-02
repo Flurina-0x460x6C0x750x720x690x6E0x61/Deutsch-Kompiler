@@ -1,0 +1,14 @@
+Anna ist 3. Paul ist 5. Max ist 3.
+Wenn Paul größer als Anna ist, sagt Anna: "1j", sonst sagt Anna: "1n".
+Wenn Paul älter als Anna ist, sagt Anna: "2j", sonst sagt Anna: "2n".
+Wenn Paul schwerer als Anna ist, sagt Anna: "3j", sonst sagt Anna: "3n".
+Wenn Paul höher als Anna ist, sagt Anna: "4j", sonst sagt Anna: "4n".
+Wenn Paul länger als Anna ist, sagt Anna: "5j", sonst sagt Anna: "5n".
+Wenn Paul weiter als Anna ist, sagt Anna: "6j", sonst sagt Anna: "6n".
+Wenn Paul stärker als Anna ist, sagt Anna: "7j", sonst sagt Anna: "7n".
+Wenn Anna größer als Paul ist, sagt Anna: "8j", sonst sagt Anna: "8n".
+Wenn Anna größer als Max ist, sagt Anna: "9j", sonst sagt Anna: "9n".
+Wenn Anna größer gleich Max ist, sagt Anna: "10j", sonst sagt Anna: "10n".
+Wenn Anna größer gleich als Paul ist, sagt Anna: "11j", sonst sagt Anna: "11n".
+Wenn Paul größer 4 ist, sagt Anna: "12j", sonst sagt Anna: "12n".
+Das Programm endet hier.

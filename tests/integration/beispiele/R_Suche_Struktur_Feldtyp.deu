@@ -1,0 +1,10 @@
+Ein Ding besteht aus Ort, Alter und Breite.
+Max ist ein Ding, besitzt den Ort "Wien", sein Alter ist 25 und besitzt die Breite 7,5.
+Dora liest aus Max die Zahl 25.
+Dora sagt ihren Wert.
+Emma liest aus Max die Zahl 7,5.
+Emma sagt ihren Wert.
+Anna fragt nach einer Zahl: "Zahl?".
+Otto liest aus Max die Zahl Anna.
+Otto sagt seinen Wert.
+Das Programm endet hier.

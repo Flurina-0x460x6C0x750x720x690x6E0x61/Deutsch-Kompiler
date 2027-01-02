@@ -105,7 +105,8 @@ bool istPlural(const Satz& s, Bereich b) {
         return true;
     }
     for (std::size_t i = b.anfang; i < b.ende; ++i) {
-        if (istWort(s, i, "und") || (i == b.anfang + 1 && istWort(s, i, "zwei"))) {
+        // Am Anfang wäre "Und" ein (verbotener) Name, kein Bindewort.
+        if ((i > b.anfang && istWort(s, i, "und")) || (i == b.anfang + 1 && istWort(s, i, "zwei"))) {
             return true;
         }
     }

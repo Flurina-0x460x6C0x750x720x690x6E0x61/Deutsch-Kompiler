@@ -1,0 +1,14 @@
+Ein Punkt besteht aus eine Breite und einen Ort.
+Rad merkt sich: 'Rad nimmt eine Zahl.
+Innen ist ein Punkt, besitzt die Breite 7 und besitzt den Ort "Wien".
+Wenn A größer als 5 ist, "Die Funktion endet hier.".
+Rad gibt Innen zurück.'.
+Ziel übergibt Rad die Zahlen 1 und merkt sich das Ergebnis, welches Rad zurückgibt.
+Anna ist der Wert, der im Feld Breite der Struktur Ziel steht.
+Anna sagt ihren Wert.
+Weg übergibt Rad die Zahlen 9 und merkt sich das Ergebnis, welches Rad zurückgibt.
+Berta ist der Wert, der im Feld Breite der Struktur Weg steht.
+Berta sagt ihren Wert.
+Carla ist der Wert, der im Feld Ort der Struktur Weg steht.
+Carla sagt: "(<Carla>)".
+Das Programm endet hier.

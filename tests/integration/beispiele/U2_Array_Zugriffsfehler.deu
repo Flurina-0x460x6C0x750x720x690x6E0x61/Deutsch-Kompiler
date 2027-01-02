@@ -1,0 +1,13 @@
+Ein Regal besteht aus 3 Feldern, wo Ganzzahlen hineingeschrieben werden können.
+Ein Brett besteht aus 2 * 3 Feldern, wo Ganzzahlen hineingeschrieben werden können.
+Das vierte Feld vom Regal ist 1.
+Das Feld 0 vom Regal ist 1.
+Im 13ten Feld vom Regal wird 1 hineingeschrieben.
+Die Position 5 des Arrays Regal ist 1.
+Das Regal gibt das Feld 6 aus.
+Anna ist der Wert, der im siebten Feld vom Regal steht.
+Das Feld 4 von der Zeile 1 vom Brett ist 1.
+Das Feld 1 von der Zeile 3 vom Brett ist 1.
+Das Regal gibt das dritte Feld aus.
+Berta liest aus dem Regal die Zahl 55.
+Das Programm endet hier.

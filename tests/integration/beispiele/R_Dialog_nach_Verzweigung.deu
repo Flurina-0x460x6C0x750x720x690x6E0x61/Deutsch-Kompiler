@@ -1,0 +1,9 @@
+Anna ist 1.
+Paul ist 2.
+Max ist 10.
+Lena ist 4.
+Anna fragt Paul: "Was sind wir zusammen?".
+Wenn Max größer als 20 ist, "Max fragt Paul: 'Wie viel mehr habe ich?'.", sonst "Paul rechnet es aus und merkt sich das Ergebnis, und Paul antwortet: '<Paul>'.".
+Anna ist 4.
+Paul rechnet es aus und merkt sich das Ergebnis, und Paul antwortet: "<Paul>".
+Das Programm endet hier.

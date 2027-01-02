@@ -1,0 +1,4 @@
+U2_Struktur_suchen_Umwandlung.deu:5:*: WARNUNG_ZAHL_BEI_SUCHE_IN_TEXT
+U2_Struktur_suchen_Umwandlung.deu:7:*: WARNUNG_STRING_IN_ZAHL_BYTE_SUMME
+U2_Struktur_suchen_Umwandlung.deu:9:*: WARNUNG_ZAHL_BEI_SUCHE_IN_TEXT
+U2_Struktur_suchen_Umwandlung.deu:9:*: FEHLER_WERT_NICHT_IN_STRUKTUR

@@ -40,6 +40,7 @@ struct Modul {
 struct Modulgraph {
     std::vector<Modul> module;             ///< Hauptprogramm (Index 0) und alle davon direkt oder indirekt eingebundenen Bibliotheken.
     std::vector<std::size_t> reihenfolge;  ///< Verarbeitungsreihenfolge: eingebundene zuerst; innerhalb eines Zyklus Kommandozeilenreihenfolge.
+    bool vollstaendig = true;              ///< false, wenn eine Datei eine Bibliothek einbindet, die fehlt, nicht lesbar oder nicht eindeutig ist.
 };
 
 /**

@@ -1,0 +1,20 @@
+Ein Regal besteht aus 3 Feldern, wo Ganzzahlen hineingeschrieben werden können.
+Eine Tafel besteht aus 2 * 2 Feldern, wo Zeichenketten hineingeschrieben werden können.
+Das dritte Feld vom Regal ist 55.
+Das zweite Feld vom Regal ist 382.
+Das zweite Feld in der zweiten Zeile von der Tafel heißt "22".
+Anna liest aus dem Regal die Zahl 55.
+Anna sagt ihren Wert.
+Berta findet im Regal den Wert 0.
+Berta sagt ihren Wert.
+Carla findet in dem Regal den Namen "Anna".
+Carla sagt ihren Wert.
+Dora liest aus der Tafel die Zahl 22.
+Dora sagt ihren Namen.
+Emma findet in der Tafel den Text "22".
+Emma sagt ihren Namen.
+Frida liest die Zahl 55 aus dem Regal.
+Frida sagt ihren Wert.
+Gerda ermittelt aus dem Regal die Zahl 382.
+Gerda sagt ihren Wert.
+Das Programm endet hier.

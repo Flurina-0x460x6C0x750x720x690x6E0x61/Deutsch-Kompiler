@@ -58,6 +58,19 @@ void DiagnoseSammler::melde(std::string_view vorlage, quelle::Quellposition stel
 }
 
 /**
+ * @brief Meldet etwas an einer Stelle im Quelltext, auch wenn es schon eine Meldung mit gleichem Text gibt.
+ * @param vorlage Makro aus Fehlermeldungen.hpp.
+ * @param stelle Stelle der Meldung.
+ * @param argumente Übrige Platzhalter.
+ */
+void DiagnoseSammler::meldeAuchGleiche(std::string_view vorlage, quelle::Quellposition stelle,
+                                       const Argumente& argumente) {
+    Diagnose diagnose = erzeuge(vorlage, stelle, argumente);
+    texte_.insert(diagnose.text);
+    meldungen_.push_back(std::move(diagnose));
+}
+
+/**
  * @brief Meldet etwas ohne Stelle im Quelltext.
  * @param vorlage Makro aus Fehlermeldungen.hpp.
  * @param argumente Alle Platzhalter, auch <Datei>.

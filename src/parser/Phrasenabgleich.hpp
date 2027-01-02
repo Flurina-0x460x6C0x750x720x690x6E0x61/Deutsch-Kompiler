@@ -7,7 +7,8 @@
  * Aufbau eines Musters (Teile durch Leerzeichen getrennt):
  *  - `wort` oder `a|b|c`   eines dieser Wörter,
  *  - `!sagt|ruft`          finites Verb; die Pluralformen gelten automatisch, sie verlangen ein
- *                          Plural-Subjekt und die Singularformen ein einzelnes Subjekt,
+ *                          Plural-Subjekt und die Singularformen ein einzelnes Subjekt; alle so
+ *                          bezeichneten Verben eines Musters stehen im selben Numerus,
  *  - `~werden|wird`        finites Verb ohne Prüfung des Numerus,
  *  - `, : * ( )`           Satzzeichen,
  *  - `[ … ]`               wahlfreier Teil, auch verschachtelt,
@@ -91,10 +92,11 @@ Muster umgestellt(const Muster& muster);
 /**
  * @brief Gleicht einen Bereich vollständig mit einem Muster ab.
  * @param s Satz. @param bereich Bereich, der genau passen muss. @param muster Muster. @param treffer Erhält die Satzteile.
+ * @param mitPronomen Pronomen, die das Muster nicht nennt, werden übersprungen (REQ-LEX-02).
  * @param weitester Wird auf das hinterste erreichte Token erhöht (für Fehlermeldungen); darf nullptr sein.
  * @return true bei einem Treffer.
  */
-bool passt(const Satz& s, Bereich bereich, const Muster& muster, Treffer& treffer, std::size_t* weitester = nullptr);
+bool passt(const Satz& s, Bereich bereich, const Muster& muster, Treffer& treffer, std::size_t* weitester = nullptr, bool mitPronomen = true);
 
 /**
  * @brief Bestimmt, wo ein Satzteil enden kann.

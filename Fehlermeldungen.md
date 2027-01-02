@@ -935,16 +935,6 @@ Derselbe Parameter wird mit `für` mehrfach oder zusätzlich über die Reihenfol
 
 Code `653`, Exit-Code `7`.
 
-### `FEHLER_REFERENZ_BRAUCHT_VARIABLE`
-
-```text
-[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Parameter '<Name>' ist eine Referenz. Übergeben werden muss eine Variable mit dem Typ <Typ>.
-```
-
-Die Funktion verändert die übergebene Variable selbst. Ein fester Wert oder ein anderer Typ ist deshalb nicht möglich.
-
-Code `654`, Exit-Code `7`.
-
 ### `FEHLER_ANZAHL_WERTE_FALSCH`
 
 ```text

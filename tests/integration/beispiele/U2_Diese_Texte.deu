@@ -1,0 +1,17 @@
+Rad merkt sich: 'Rad nimmt zwei Texte.
+Ort ist 7.
+Rad addiert diese drei Texte.
+Rad gibt die Summe zurück.'.
+Bus merkt sich: 'Bus nimmt zwei Texte.
+Bus zählt diese Texte zusammen.
+Bus gibt das Ergebnis zurück.'.
+Kahn merkt sich: 'Kahn nimmt zwei Texte.
+Kahn summiert diese 2 Texte.
+Kahn gibt das Ergebnis zurück.'.
+Emma übergibt Rad die Zahlen "ab" und "3" und merkt sich das Ergebnis, welches Rad zurückgibt.
+Emma sagt ihren Namen.
+Emma übergibt Bus die Zahlen "4" und "3" und merkt sich das Ergebnis, welches Bus zurückgibt.
+Emma sagt ihren Namen.
+Emma übergibt Kahn die Zahlen "4" und "" und merkt sich das Ergebnis, welches Kahn zurückgibt.
+Emma sagt ihren Namen.
+Das Programm endet hier.

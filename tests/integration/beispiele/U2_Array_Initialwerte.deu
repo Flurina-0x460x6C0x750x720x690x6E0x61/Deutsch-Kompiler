@@ -1,0 +1,13 @@
+Ein Regal besteht aus 2 Feldern, wo Zahlen hineingeschrieben werden können.
+Eine Tafel besteht aus 2 Feldern, wo Ganzzahlen hineingeschrieben werden können.
+Ein Heft besteht aus 2 Feldern, wo Zeichenketten hineingeschrieben werden können.
+Ein Buch besteht aus 1 * 1 Feldern, wo Text hineingeschrieben werden können.
+Das Regal gibt das Feld 2 aus.
+Die Tafel gibt das Feld 2 aus.
+Das Heft gibt das Feld 2 aus.
+Das Buch gibt das Feld 1 von der Zeile 1 aus.
+Das erste Feld vom Regal ist 2.
+Das Regal gibt das erste Feld aus.
+Das erste Feld vom Regal ist 2,5.
+Das Regal gibt das erste Feld aus.
+Das Programm endet hier.

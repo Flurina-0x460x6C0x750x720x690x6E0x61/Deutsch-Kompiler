@@ -90,7 +90,8 @@ enum class MAnweisungArt {
     REFERENZ,              ///< Listenvariable "variable" zeigt danach auf dasselbe Objekt wie die VARIABLE in wert.
     AUSGEBEN,              ///< Gibt wert (EINZELWERT) mit "modus" und Zeilenumbruch aus.
     EINGEBEN,              ///< Liest eine Zeile in ziel; "zahlenabfrage" gilt.
-    LISTE_ANHAENGEN,       ///< Hängt wert an die Liste ziel (VARIABLE) an.
+    LISTE_ANHAENGEN,       ///< Hängt wert an die Liste ziel (VARIABLE) an; ist wert eine Liste, alle ihre Elemente, umgewandelt in die
+                           ///< Elementart von ziel; dabei gilt "warnen" je Element.
     LISTE_ENTFERNE_WERT,   ///< Entfernt wert aus der Liste ziel; "anzeige" (str) ersetzt <Wert>.
     LISTE_ENTFERNE_POSITION, ///< Entfernt das Element an der Position wert (int, ab 1) aus der Liste ziel.
     LISTE_ENTFERNE_LETZTES,  ///< Entfernt das letzte Element der Liste ziel.
@@ -121,6 +122,7 @@ struct MAnweisung {
     bool zahlenabfrage = false;              ///< EINGEBEN.
     bool anhaengen = false;                  ///< DATEI_SCHREIBEN.
     bool kopfgeprueft = false;               ///< SCHLEIFE.
+    std::int64_t warnen = 0;                 ///< LISTE_ANHAENGEN einer Liste: Bitmaske DEU_WARNE_*.
     DeuFehler fehler{};                      ///< LAUFZEITFEHLER.
     MBlock koerper;                          ///< WENN, SCHLEIFE.
     MBlock sonst;                            ///< WENN.

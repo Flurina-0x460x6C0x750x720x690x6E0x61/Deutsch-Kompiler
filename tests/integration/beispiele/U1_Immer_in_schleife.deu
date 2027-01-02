@@ -1,0 +1,6 @@
+Max ist 0,0. Emma ist 10,0. Lena ist 10,0. Anna ist 1. Bus ist 1.
+Solange, bis Anna 3 ist, "Emma befördert Max um 1 km und verliert dabei immer 1 km. Lena befördert Max um 1 km und verliert dabei 1 km.".
+Anna sagt: "<Max> <Emma> <Lena>".
+Solange, bis Bus 2 ist, "Anna ist 1. Solange, bis Anna 3 ist, 'Lena befördert Max um 1 km und verliert dabei 1 km.'.".
+Anna sagt: "<Max> <Lena>".
+Das Programm endet hier.

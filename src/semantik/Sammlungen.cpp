@@ -125,10 +125,14 @@ void Analyse::listeAnlegen(const ast::ListeAnlegen& a) {
             continue;
         }
         VarInfo& v = vars_[z->variable];
+        const bool bestehend = !z->neu && v.typ.art == TypArt::LISTE;
         if (v.typ.art != TypArt::LISTE) {   // Die Elementart bleibt offen, ohne spätere Werte zu sperren.
             v.typ = Typ{};
             v.typ.art = TypArt::LISTE;
             geaendert_ = true;
+        }
+        if (bestehend) {   // Annahme: Dieselbe Deklaration noch einmal ändert den Inhalt nicht.
+            continue;
         }
         emittiere(MAnweisungArt::ANLEGEN).variable = z->variable;
         merkeSchreiben(z->variable, name.stelle);
@@ -173,16 +177,14 @@ Wert Analyse::baueListe(const std::vector<Wert>& elemente, const std::string& na
     }
     const Wertart ziel = liste.typ.element;
     const std::string typwort = typname(einzelwert(ziel));
+    gemischt = gemischt && ziel == *gemeinsam;   // Eine bestehende Liste anderer Art wandelt jeden Wert einzeln um.
     if (gemischt) {
         melde(WARNUNG_LISTE_GEMISCHT, stelle, {{"Listenname", name}, {"Typ", typwort}});
     }
     auto inhalt = std::make_shared<Inhalt>();
     liste.modell = knoten(MAusdruckArt::LISTE, liste.typ);
     for (Wert& w : werte) {
-        if (!gemischt && w.typ.element != ziel) {
-            melde(WARNUNG_LISTENWERT_UMGEWANDELT, w.stelle, {{"Wert", anzeige(w)}, {"Listenname", name}, {"Typ", typwort}});
-        }
-        w = wandle(std::move(w), ziel, name, true);
+        w = gemischt ? wandle(std::move(w), ziel, name, true) : wandleElement(std::move(w), ziel, name);
         if (w.typ.art == TypArt::FEHLER) {
             return fehlerwert(stelle);
         }
@@ -193,6 +195,25 @@ Wert Analyse::baueListe(const std::vector<Wert>& elemente, const std::string& na
         liste.inhalt = std::move(inhalt);
     }
     return liste;
+}
+
+/**
+ * @brief Wandelt einen Wert für eine bestehende Liste um und wählt dabei die Warnung (REQ-SYN-02).
+ *
+ * Zur Ganzzahl gerundet und aus Text wird mit den allgemeinen Warnungen; nur
+ * int → double und Zahl → Text haben eine eigene, weil beide sonst ohne Warnung bleiben.
+ * @param wert Einzelwert. @param art Elementart. @param name Name der Liste. @return Wert der Elementart oder FEHLER.
+ */
+Wert Analyse::wandleElement(Wert wert, Wertart art, const std::string& name) {
+    if (wert.typ.element == art) {
+        return wert;
+    }
+    const bool eigene = art == Wertart::TEXT || (art == Wertart::KOMMAZAHL && wert.typ.element == Wertart::GANZZAHL);
+    if (eigene) {
+        melde(WARNUNG_LISTENWERT_UMGEWANDELT, wert.stelle,
+              {{"Wert", anzeige(wert)}, {"Listenname", name}, {"Typ", typname(einzelwert(art))}});
+    }
+    return wandle(std::move(wert), art, "Liste " + name, eigene);
 }
 
 /** @brief Übersetzt "A, B und C sind Obst." @param a Anweisung. */
@@ -361,26 +382,35 @@ void Analyse::gibAlleWeiter(const std::vector<Ziel>& geber, const Ziel& ziel, co
     }
     const Wertart art = empfaenger.typ.art == TypArt::LISTE && !empfaenger.wahl.offen ? empfaenger.typ.element : *gemeinsam;
     const std::string typwort = typname(einzelwert(art));
+    gemischt = gemischt && art == *gemeinsam;
     if (gemischt) {
         melde(WARNUNG_LISTE_GEMISCHT, stelle, {{"Listenname", name}, {"Typ", typwort}});
     }
     liste.typ = listeVon(art);
     liste.elementOffen = false;
-    const VarId summe = hilfsvariable(kontextknoten(), "#Liste" + typwort, liste.typ);
+    const VarId summe = hilfsvariable(kontextknoten(), "#Summe" + typwort, liste.typ);
     emittiere(MAnweisungArt::ANLEGEN).variable = summe;
     Inhalt inhalt;
     bool bekannt = true;
     for (const Ziel& g : geber) {
         Wert w = liesVariable(g.variable, g.stelle);
-        if (!gemischt && w.typ.element != art) {
-            const Wert anzeigbar = w.typ.art == TypArt::LISTE ? alsText(kopiere(w)) : kopiere(w);
-            melde(WARNUNG_LISTENWERT_UMGEWANDELT, g.stelle, {{"Wert", anzeige(anzeigbar)}, {"Listenname", name}, {"Typ", typwort}});
-        }
         if (w.typ.art == TypArt::LISTE) {
-            haengeListeAn(summe, g.variable, inhalt, bekannt);
+            if (!gemischt && w.typ.element != art) {
+                w = wandleListe(std::move(w), art, name);
+                if (w.typ.art == TypArt::FEHLER) {
+                    macheUnbekannt(ziel);
+                    return;
+                }
+            }
+            bekannt = bekannt && w.inhalt;
+            for (std::size_t i = 0; w.inhalt && i < w.inhalt->size(); ++i) {
+                const OptKonst& k = (*w.inhalt)[i];
+                inhalt.push_back(k ? wandle(ausKonst(*k, g.stelle), art, name, true).konst : std::nullopt);
+            }
+            haengeAn(MAnweisungArt::LISTE_ANHAENGEN, modellVariable(summe), std::move(w.modell));
             continue;
         }
-        w = wandle(std::move(w), art, name, true);
+        w = gemischt ? wandle(std::move(w), art, name, true) : wandleElement(std::move(w), art, name);
         inhalt.push_back(w.konst);
         haengeAn(MAnweisungArt::LISTE_ANHAENGEN, modellVariable(summe), std::move(w.modell));
     }
@@ -392,58 +422,49 @@ void Analyse::gibAlleWeiter(const std::vector<Ziel>& geber, const Ziel& ziel, co
 }
 
 /**
- * @brief Hängt alle Elemente einer Liste, umgewandelt in die Elementart, an eine Hilfsliste an.
+ * @brief Wandelt eine Liste in eine andere Elementart um (REQ-SYN-02, REQ-SYN-13).
  *
- * Steht die Länge nicht fest, läuft eine Schleife über eine Kopie mit einem
- * zusätzlichen letzten Element. Das Modell kennt keine Länge, aber nur wenn
- * dieses Element allein übrig ist, gleicht der Text der Liste seinem Text:
- * Mehrere Elemente enthalten immer " und ".
- * @param liste Hilfsliste. @param quelle Listenvariable. @param inhalt Bekannter Inhalt der Hilfsliste; wird ergänzt.
- * @param bekannt Wird false, wenn die Länge nicht feststeht.
+ * Stehen alle Werte fest, erscheint eine Warnung je Wert. Sonst warnt bei Text → Zahl und
+ * double → int das Programm je Wert, in den übrigen Fällen der Kompiler einmal für die ganze Liste.
+ * @param liste Liste. @param art Elementart. @param name Name der Zielliste für Meldungen. @param still Ohne Warnung.
+ * @return Liste der Elementart; FEHLER, wenn ein Wert außerhalb des Wertebereichs liegt.
  */
-void Analyse::haengeListeAn(VarId liste, VarId quelle, Inhalt& inhalt, bool& bekannt) {
-    constexpr std::size_t EINZELN_BIS = 64;   // Längere Listen übersetzt eine Schleife kürzer.
-    const Typ von = vars_[quelle].typ;
-    const Wertart art = vars_[liste].typ.element;
-    const Typ elementtyp = einzelwert(von.element);
-    const InhaltPtr alt = inhaltVon(quelle);
-    const auto element = [&](VarId behaelter, std::int64_t stelle) {
-        Wert w = unbekannterWert({});
-        w.typ = elementtyp;
-        w.modell = knoten(MAusdruckArt::LISTENELEMENT, elementtyp, modellVariable(behaelter),
-                          std::move(ausKonst(konstAus(stelle), {}).modell));
+Wert Analyse::wandleListe(Wert liste, Wertart art, const std::string& name, bool still) {
+    Wert w = unbekannterWert(liste.stelle);
+    w.typ = listeVon(art);
+    if (liste.inhalt && std::all_of(liste.inhalt->begin(), liste.inhalt->end(), [](const OptKonst& k) { return k.has_value(); })) {
+        auto inhalt = std::make_shared<Inhalt>();
+        w.modell = knoten(MAusdruckArt::LISTE, w.typ);
+        for (const OptKonst& k : *liste.inhalt) {
+            Wert x = ausKonst(*k, liste.stelle);
+            x = still ? wandle(std::move(x), art, name, true) : wandleElement(std::move(x), art, name);
+            if (x.typ.art == TypArt::FEHLER) {
+                return x;
+            }
+            inhalt->push_back(x.konst);
+            w.modell->kinder.push_back(std::move(x.modell));
+        }
+        w.inhalt = std::move(inhalt);
         return w;
-    };
-    if (alt) {
-        for (const OptKonst& k : *alt) {
-            inhalt.push_back(k ? wandle(ausKonst(*k, {}), art, {}, true).konst : std::nullopt);
-        }
     }
-    bekannt = bekannt && alt;
-    if (alt && alt->size() <= EINZELN_BIS) {
-        for (std::size_t i = 0; i < alt->size(); ++i) {
-            haengeAn(MAnweisungArt::LISTE_ANHAENGEN, modellVariable(liste),
-                     std::move(wandle(element(quelle, static_cast<std::int64_t>(i) + 1), art, {}, true).modell));
-        }
-        return;
+    const std::string typwort = typname(einzelwert(art));
+    std::int64_t warnen = 0;
+    if (still) {
+        // Die Warnung ist schon gemeldet.
+    } else if (art == Wertart::TEXT || (art == Wertart::KOMMAZAHL && liste.typ.element == Wertart::GANZZAHL)) {
+        melde(WARNUNG_LISTENWERT_UMGEWANDELT, liste.stelle,
+              {{"Wert", anzeige(alsText(kopiere(liste)))}, {"Listenname", name}, {"Typ", typwort}});
+    } else {
+        warnen = (liste.typ.element == Wertart::TEXT ? DEU_WARNE_LINKS : 0) | (art == Wertart::GANZZAHL ? DEU_WARNE_RUNDUNG : 0);
     }
-    const Konst ende = von.element == Wertart::TEXT ? konstAus(std::string("x")) : standardwert(von.element);
-    const VarId rest = hilfsvariable(kontextknoten(), "#Rest" + typname(elementtyp), von);
-    emittiere(MAnweisungArt::ANLEGEN).variable = rest;
-    haengeAn(MAnweisungArt::ZUWEISEN, modellVariable(rest), modellVariable(quelle));
-    haengeAn(MAnweisungArt::LISTE_ANHAENGEN, modellVariable(rest), std::move(ausKonst(ende, {}).modell));
-    MAnweisung& schleife = emittiere(MAnweisungArt::SCHLEIFE);
-    schleife.kopfgeprueft = true;
-    Typ wahr;
-    wahr.art = TypArt::WAHRHEIT;
-    schleife.wert = knoten(MAusdruckArt::NICHT, wahr,
-                           knoten(MAusdruckArt::TEXTGLEICH, wahr,
-                                  knoten(MAusdruckArt::UMWANDLUNG, einzelwert(Wertart::TEXT), modellVariable(rest)),
-                                  std::move(ausKonst(konstAus(semantik::alsText(ende)), {}).modell)));
-    MBlock* const aussen = std::exchange(ausgabe_, &schleife.koerper);
-    haengeAn(MAnweisungArt::LISTE_ANHAENGEN, modellVariable(liste), std::move(wandle(element(rest, 1), art, {}, true).modell));
-    haengeAn(MAnweisungArt::LISTE_ENTFERNE_POSITION, modellVariable(rest), std::move(ausKonst(konstAus(std::int64_t{1}), {}).modell));
-    ausgabe_ = aussen;
+    if (liste.modell) {
+        const VarId v = hilfsvariable(kontextknoten(), "#Liste" + typwort, w.typ);
+        emittiere(MAnweisungArt::ANLEGEN).variable = v;
+        haengeAn(MAnweisungArt::LISTE_ANHAENGEN, modellVariable(v), std::move(liste.modell));
+        ausgabe_->back()->warnen = warnen;
+        w.modell = modellVariable(v);
+    }
+    return w;
 }
 
 /** @brief Übersetzt "A zeigt B diese Liste.": B meint danach dasselbe Listenobjekt (REQ-SYN-03). @param a Anweisung. */
@@ -561,11 +582,7 @@ void Analyse::fuegeHinzu(const Ziel& liste, Wert wert) {
         macheUnbekannt(liste);
         return;
     }
-    if (wert.typ.element != v.typ.element) {
-        melde(WARNUNG_LISTENWERT_UMGEWANDELT, wert.stelle,
-              {{"Wert", anzeige(wert)}, {"Listenname", v.name}, {"Typ", typname(einzelwert(v.typ.element))}});
-    }
-    wert = wandle(std::move(wert), v.typ.element, v.name, true);
+    wert = wandleElement(std::move(wert), v.typ.element, v.name);
     if (wert.typ.art != TypArt::EINZELWERT) {
         macheUnbekannt(liste);
         return;
@@ -700,7 +717,7 @@ void Analyse::listeHerausnehmen(const ast::ListeHerausnehmen& a) {
         Ziel element = liste;
         element.art = Ziel::Art::LISTENELEMENT;
         element.position = a.position.get();
-        Wert p = position(*a.position);
+        Wert p = position(element);
         if (!pruefePosition(element) || !p.modell) {
             return;
         }
@@ -863,6 +880,10 @@ Wert Analyse::sucheInStruktur(const ast::WertSuchen& a, VarId struktur, Wert ges
     if (!unklar) {
         melde(FEHLER_WERT_NICHT_IN_STRUKTUR, gesucht.stelle, {{"Wert", anzeige(gesucht)}, {"Strukturname", vars_[struktur].name}});
         return fehlerwert(a.stelle);
+    }
+    const bool gemischt = std::any_of(felder.begin(), felder.end(), [&](std::uint32_t i) { return typ.felder[i].art != art; });
+    if (gemischt && streng()) {   // Steht das Feld später doch noch fest, gilt sein eigener Typ (REQ-SYN-11).
+        return unbekannterWert(a.stelle);
     }
     schluessel = inHilfsvariable(std::move(schluessel), "#Suche");
     Wert text = alsText(std::move(gesucht));
@@ -1120,6 +1141,16 @@ Wert Analyse::position(const ast::Ausdruck& ausdruck) {
     return wandle(std::move(w), Wertart::GANZZAHL, name);
 }
 
+/** @brief Liefert die Position eines Elements. @param ziel Element. @return Ganzzahl; liest eine schon gesicherte Position. */
+Wert Analyse::position(const Ziel& ziel) {
+    return ziel.festePosition ? liesVariable(*ziel.festePosition, ziel.position->stelle, false) : position(*ziel.position);
+}
+
+/** @brief Liefert die Zeile eines Arrayelements. @param ziel Element mit Zeile. @return Ganzzahl; liest eine schon gesicherte Zeile. */
+Wert Analyse::zeile(const Ziel& ziel) {
+    return ziel.festeZeile ? liesVariable(*ziel.festeZeile, ziel.zeile->stelle, false) : position(*ziel.zeile);
+}
+
 /** @brief Liefert den Platz eines Elements oder Felds im bekannten Inhalt. @param ziel Ziel. @return Nummer ab 0 oder nullopt, wenn die Position nicht feststeht oder außerhalb liegt. */
 std::optional<std::size_t> Analyse::festePosition(const Ziel& ziel) {
     if (ziel.art == Ziel::Art::FELD) {
@@ -1129,12 +1160,11 @@ std::optional<std::size_t> Analyse::festePosition(const Ziel& ziel) {
         return std::nullopt;
     }
     ++stumm_;   // Die Warnungen zur Position meldet schon pruefePosition.
-    const auto liesIndex = [this](const ast::Ausdruck& a) -> std::optional<std::int64_t> {
-        const Wert w = position(a);
+    const auto liesIndex = [](const Wert& w) -> std::optional<std::int64_t> {
         return w.konst ? alsIndex(*w.konst) : std::nullopt;
     };
-    const std::optional<std::int64_t> p = liesIndex(*ziel.position);
-    const std::optional<std::int64_t> z = ziel.zeile != nullptr ? liesIndex(*ziel.zeile) : std::optional<std::int64_t>(1);
+    const std::optional<std::int64_t> p = liesIndex(position(ziel));
+    const std::optional<std::int64_t> z = ziel.zeile != nullptr ? liesIndex(zeile(ziel)) : std::optional<std::int64_t>(1);
     --stumm_;
     const Typ& typ = vars_[ziel.variable].typ;
     if (!p || !z || *p < 1 || *z < 1) {
@@ -1155,8 +1185,7 @@ bool Analyse::pruefePosition(const Ziel& ziel) {
         return ziel.art != Ziel::Art::FEHLER;
     }
     const bool liste = ziel.art == Ziel::Art::LISTENELEMENT;
-    const auto pruefe = [&](const ast::Ausdruck& ausdruck, std::optional<std::int64_t> laenge) {
-        const Wert w = position(ausdruck);
+    const auto pruefe = [&](const Wert& w, std::optional<std::int64_t> laenge) {
         if (w.typ.art == TypArt::FEHLER) {
             return false;
         }
@@ -1179,8 +1208,8 @@ bool Analyse::pruefePosition(const Ziel& ziel) {
         const InhaltPtr inhalt = inhaltVon(ziel.variable);
         laenge = inhalt ? std::optional<std::int64_t>(static_cast<std::int64_t>(inhalt->size())) : std::nullopt;
     }
-    const bool gut = pruefe(*ziel.position, laenge);
-    return (ziel.zeile == nullptr || pruefe(*ziel.zeile, typ.zeilen)) && gut;
+    const bool gut = pruefe(position(ziel), laenge);
+    return (ziel.zeile == nullptr || pruefe(zeile(ziel), typ.zeilen)) && gut;
 }
 
 } // namespace deutsch::semantik

@@ -1,0 +1,9 @@
+Zug merkt sich: 'Zug übernimmt eine Zahl, welche "Anna" heißt.
+Anna verliert den Wert 1.
+Zug wird die Zahl Anna gegeben.'.
+Bus merkt sich: 'Bus übernimmt eine Zahl, welche "Anna" heißt.
+Wenn Anna größer als 0 ist, "Bus wird die Zahl Anna gegeben.".'.
+Rad merkt sich: 'Rad übernimmt zwei Zahlen.
+A verliert den Wert 1.
+Wenn B größer als 0 ist, "Rad werden 1 und B gegeben.".'.
+Das Programm endet hier.

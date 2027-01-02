@@ -389,7 +389,6 @@
 #define FEHLER_FALSCHE_FUNKTION_GIBT_ZURUECK "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Aufgerufen wird die Funktion '<Name>', zurückgeben soll das Ergebnis jedoch '<Zurückgebende>'."
 #define FEHLER_PARAMETER_UNBEKANNT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Funktion '<Funktionsname>' besitzt keinen Parameter '<Name>'."
 #define FEHLER_PARAMETER_MEHRFACH_UEBERGEBEN "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Dem Parameter '<Name>' der Funktion '<Funktionsname>' wird mehr als ein Wert übergeben."
-#define FEHLER_REFERENZ_BRAUCHT_VARIABLE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Parameter '<Name>' ist eine Referenz. Übergeben werden muss eine Variable mit dem Typ <Typ>."
 #define FEHLER_ANZAHL_WERTE_FALSCH "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Gerechnet werden soll mit <Anzahl erwartet> Werten, vorhanden sind <Anzahl vorhanden>."
 #define FEHLER_FELD_UNBEKANNT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Struktur '<Strukturname>' besitzt kein Feld '<Name>'."
 #define FEHLER_FELD_DOPPELT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Das Feld '<Name>' der Struktur '<Strukturname>' wird mehrfach angegeben."

@@ -1,0 +1,9 @@
+Test merkt sich: 'Test übernimmt zwei Zahlen, wobei die erste "Ref" heißt und eine Referenz ist, und die zweite "Be" heißt. Ref wird um Be erhöht. Ref sagt ihren Wert.'.
+Anna ist 5.
+Test werden Anna und 2 übergeben.
+Anna sagt ihren Wert.
+Cora ist 2,5.
+Test werden Cora und 2 übergeben.
+Cora sagt ihren Wert.
+Test werden 3 und 2 übergeben.
+Das Programm endet hier.

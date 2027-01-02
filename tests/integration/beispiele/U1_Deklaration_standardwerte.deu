@@ -1,0 +1,8 @@
+Anna ist ein Text. Emma ist eine Zahl. Lena ist eine Gleitkommazahl. Max ist eine Zahl.
+Bus sagt: "\[<Anna>\]".
+Bus sagt: "<Emma>".
+Bus sagt: "<Lena>".
+Bus sagt: "<Max>".
+Emma ist 3. Max ist 1,5.
+Bus sagt: "<Emma> <Max>".
+Das Programm endet hier.

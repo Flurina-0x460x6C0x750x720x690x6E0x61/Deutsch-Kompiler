@@ -1,0 +1,10 @@
+Zug merkt sich: 'Zug übernimmt vier Texte, wobei der erste "Paul" und der dritte "Anna" heißen.
+Paul sagt: "<Paul> <A> <Anna> <B>".'.
+Bus merkt sich: 'Bus übernimmt drei Texte, wobei der dritte "Paul" heißt.
+Paul sagt: "<Paul> <A> <B>".'.
+Rad merkt sich: 'Rad nimmt zwei Texte entgegen.
+A sagt: "<A><B>".'.
+Zug werden die Texte "1", "2", "3" und "4" gegeben.
+Bus werden "1", "2" und "3" übergeben.
+Rad werden "x" und "y" gereicht.
+Das Programm endet hier.

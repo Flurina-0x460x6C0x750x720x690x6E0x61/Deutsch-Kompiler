@@ -1,0 +1,19 @@
+Eine Person besteht aus einen Namen, hat ein Alter, einen Wohnort und einen Kontostand.
+Paul ist eine Person, besitzt den Wohnort "Salzburg", sein Alter ist 25 und hat einen Kontostand von 5000€.
+Das Feld Alter der Struktur Paul ist 5.
+Paul sagt sein Alter.
+Das Feld Namen der Struktur Paul heißt "Paulus".
+Paul sagt seinen Namen.
+Das Feld Alter der Struktur Paul hat den Wert 6.
+Paul sagt sein Alter.
+Das Feld Alter der Struktur Paul wird nun der Wert 7 übergeben.
+Paul sagt sein Alter.
+Das Feld Alter der Struktur Paul beträgt 2,5.
+Paul sagt sein Alter.
+Das Feld Alter der Struktur Paul ist "Anna".
+Paul sagt sein Alter.
+Paul hat seinen Namen in "Max" korrigiert.
+Paul hat sein Alter in 9 verwandelt.
+Paul sagt seinen Namen.
+Paul sagt sein Alter.
+Das Programm endet hier.

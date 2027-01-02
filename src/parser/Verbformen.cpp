@@ -42,7 +42,7 @@ constexpr Verb VERBEN[] = {
     // Funktionen
     {"merkt", "merken"}, {"lernt", "lernen"}, {"speichert", "speichern"}, {"behält", "behalten"}, {"kennt", "kennen"},
     {"nimmt", "nehmen"}, {"übernimmt", "übernehmen"}, {"liefert", "liefern"}, {"reicht", "reichen"}, {"läuft", "laufen"},
-    {"startet", "starten"}, {"lässt", "lassen"},
+    {"startet", "starten"}, {"lässt", "lassen"}, {"erinnert", "erinnern"},
     // Listen
     {"übergibt", "übergeben"}, {"kopiert", "kopieren"}, {"schenkt", "schenken"}, {"überreicht", "überreichen"},
     {"vermacht", "vermachen"}, {"überlässt", "überlassen"}, {"vererbt", "vererben"}, {"zeigt", "zeigen"},

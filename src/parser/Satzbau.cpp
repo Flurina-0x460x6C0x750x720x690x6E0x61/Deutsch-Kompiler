@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <iterator>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 #include "deutsch/lexer/Lexer.hpp"
@@ -28,6 +29,7 @@ struct Uebersetzt {
 struct Regelwerk {
     std::vector<Uebersetzt> alle;                                         ///< Regeln.
     std::unordered_map<std::string, std::vector<std::size_t>> nachWort;   ///< Regeln zu jedem Verb (ohne Verb: zum ersten Wort).
+    std::unordered_set<std::string> verben;                               ///< Alle finiten Verben, auch im Plural.
 };
 
 /** @brief Nimmt eine Regel in das Verzeichnis auf. @param werk Regelwerk. @param nummer Index der Regel. */
@@ -36,6 +38,10 @@ void verzeichne(Regelwerk& werk, std::size_t nummer) {
     auto teil = std::find_if(m.begin(), m.end(), [](const Musterteil& t) { return t.finit; });
     if (teil == m.end()) {
         teil = std::find_if(m.begin(), m.end(), [](const Musterteil& t) { return t.art == Musterteil::Art::WORT; });
+    }
+    if (teil->finit) {
+        werk.verben.insert(teil->woerter.begin(), teil->woerter.end());
+        werk.verben.insert(teil->plural.begin(), teil->plural.end());
     }
     for (const auto* woerter : {&teil->woerter, &teil->plural}) {
         for (const std::string& w : *woerter) {
@@ -198,7 +204,10 @@ void Satzbau::parseSatz(Bereich b, Anweisungen& aus) {
         fehlerknoten();
         return;
     }
-    const auto kleinGemeldet = [](const diagnose::Diagnose& d) { return d.vorlage == FEHLER_VARIABLENNAME_KLEIN_GESCHRIEBEN; };
+    // Nur die Meldung zum selben Wort ersetzt die Warnung, nicht die aus einem Block des Satzes.
+    const auto kleinGemeldet = [&](const diagnose::Diagnose& d) {
+        return d.vorlage == FEHLER_VARIABLENNAME_KLEIN_GESCHRIEBEN && d.stelle && *d.stelle == stelle(b.anfang);
+    };
     if (satz_[b.anfang].art == TokenArt::WORT_KLEIN &&
         std::none_of(meldungen_.begin() + static_cast<std::ptrdiff_t>(vorher), meldungen_.end(), kleinGemeldet)) {
         melde(WARNUNG_SATZANFANG_KLEIN, stelle(b.anfang), {{"Wort", satz_[b.anfang].text}});
@@ -298,10 +307,12 @@ void Satzbau::meldeUnpassend(Bereich b) {
 }
 
 bool Satzbau::parseInhalt(Bereich b, Anweisungen& aus) {
-    if (istWenn(satz_, b.anfang)) {
+    // "Wenn ist 5.": Steht das Verb direkt dahinter, ist das Wort der Name vor dem Verb (REQ-LEX-01a) und als Name verboten.
+    const bool alsName = satz_[b.anfang].art == TokenArt::WORT_GROSS && b.laenge() > 1 && regelwerk().verben.contains(satz_[b.anfang + 1].text);
+    if (!alsName && istWenn(satz_, b.anfang)) {
         return parseWenn(b, aus);
     }
-    for (std::size_t i = b.anfang; i < b.ende; ++i) {
+    for (std::size_t i = alsName ? b.anfang + 1 : b.anfang; i < b.ende; ++i) {
         if (istWort(satz_, i, "solange")) {
             return parseSchleife(b, i, aus);
         }
@@ -510,25 +521,37 @@ bool Satzbau::parseEinfach(Bereich b, bool alsAktion, Anweisungen& aus) {
     if (const auto subjekt = enden(satz_, Teilart::SUBJEKT, b.anfang, b.ende); !subjekt.empty()) {
         erreicht(subjekt.front());
     }
-    for (const std::size_t nummer : kandidaten) {
-        const Uebersetzt& u = regelwerk().alle[nummer];
-        for (const Muster* m : {&u.muster, &u.invers}) {
-            if (m->empty() || (m == &u.invers && !alsAktion)) {
-                continue;
+    const auto pruefe = [&](const Uebersetzt& u, const Muster& m, bool mitPronomen) {
+        Treffer t;
+        if (!passt(satz_, b, m, t, &weitester_, mitPronomen)) {
+            return false;
+        }
+        anweisung_ = b;
+        if (u.regel->bau(*this, t, u.regel->wert, aus)) {
+            if (alsAktion && !u.regel->alsAktion) {
+                meldeSyntax(stelle(b.anfang), "Diese Anweisung muss hier in einem Block in Anführungszeichen stehen.");
             }
-            Treffer t;
-            if (!passt(satz_, b, *m, t, &weitester_)) {
-                continue;
-            }
-            anweisung_ = b;
-            if (u.regel->bau(*this, t, u.regel->wert, aus)) {
-                if (alsAktion && !u.regel->alsAktion) {
-                    meldeSyntax(stelle(b.anfang), "Diese Anweisung muss hier in einem Block in Anführungszeichen stehen.");
-                }
+            return true;
+        }
+        aus.resize(anzahl);
+        meldungen_.resize(marke);
+        return false;
+    };
+    // Eine Phrase, die jedes Wort nennt, geht einer vor, die ein Pronomen überspringt: "Emma nennt sich 15." ist die
+    // Zuweisung "nennt sich" und nicht die Ausgabe "nennt" (REQ-LEX-08).
+    bool pronomen = false;
+    for (std::size_t i = b.anfang; i < b.ende; ++i) {
+        pronomen = pronomen || istPronomen(satz_, i);
+    }
+    for (const bool mitPronomen : {false, true}) {
+        if (mitPronomen && !pronomen) {
+            break;
+        }
+        for (const std::size_t nummer : kandidaten) {
+            const Uebersetzt& u = regelwerk().alle[nummer];
+            if (pruefe(u, u.muster, mitPronomen) || (alsAktion && !u.invers.empty() && pruefe(u, u.invers, mitPronomen))) {
                 return true;
             }
-            aus.resize(anzahl);
-            meldungen_.resize(marke);
         }
     }
     return false;

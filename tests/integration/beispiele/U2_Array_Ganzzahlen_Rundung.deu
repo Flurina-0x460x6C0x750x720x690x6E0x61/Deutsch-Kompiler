@@ -1,0 +1,10 @@
+Ein Regal besteht aus 3 Feldern, wo Ganzzahlen hineingeschrieben werden können.
+Ein Brett besteht aus 2 * 2 Feldern, wo Ganzzahlen hineingeschrieben werden können.
+Das zweite Feld vom Regal ist 2,5.
+Das Regal gibt das zweite Feld aus.
+Im ersten Feld in der zweiten Zeile vom Brett wird 3,5 hineingeschrieben.
+Das Brett gibt das erste Feld in der zweiten Zeile aus.
+Emma ist 3.
+Die Position Emma des Arrays Regal ist -2,5.
+Das Regal gibt das Feld 3 aus.
+Das Programm endet hier.

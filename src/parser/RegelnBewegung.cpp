@@ -72,9 +72,9 @@ constexpr Regel REGELN[] = {
     {"wird dieser Schleifendurchgang übersprungen|abgebrochen|ausgelassen|beendet|verworfen|übergangen", steuerung, 0},
     {"wird diese Schleife abgebrochen|übersprungen|beendet|verlassen|gestoppt|aufgegeben|unterbrochen", steuerung, 1},
 
-    {BEFOERDERT " [ und verliert|verlieren|verbraucht|verbrauchen|opfert|opfern dabei [ immer ] {L:v} {E:f} [ {K:k} ] ]", befoerderung},
-    {BEFOERDERT " und büßt|büßen dabei [ immer ] {L:v} {E:f} [ {K:k} ] ein", befoerderung},
-    {BEFOERDERT " und gibt|geben dabei [ immer ] {L:v} {E:f} [ {K:k} ] ab", befoerderung},
+    {BEFOERDERT " [ und !verliert|verbraucht|opfert dabei [ immer ] {L:v} {E:f} [ {K:k} ] ]", befoerderung},
+    {BEFOERDERT " und !büßt dabei [ immer ] {L:v} {E:f} [ {K:k} ] ein", befoerderung},
+    {BEFOERDERT " und !gibt dabei [ immer ] {L:v} {E:f} [ {K:k} ] ab", befoerderung},
     {"{Q:s} !wird um {W:b} [ {E:e} ] erhöht", aenderung, 1},
     {"{Q:s} !verliert|verbraucht|opfert {L:b} {E:e} [ {K:k} ]", aenderung, 0},
     {"{Q:s} !verliert|verbraucht|opfert den Wert {P:b}", aenderung, 0},
@@ -91,7 +91,7 @@ constexpr Regel REGELN[] = {
     {"{D:d} wird mit : {ZN:w} überschrieben|ersetzt|überspielt", schreiben, 0, false},
     {"{D:d} wird mit : {ZN:w} neu beschrieben|befüllt", schreiben, 0, false},
 
-    {"{S:s} !liest|öffnet {D:d} und merkt|merken sich was drinnen steht", lesen, 0, false},
+    {"{S:s} !liest|öffnet {D:d} und !merkt sich was drinnen steht", lesen, 0, false},
     {"{S:s} !liest {D:d} aus", lesen, 0, false},
     {"{S:s} !schaut in {D:d} nach", lesen, 0, false},
     {"{S:s} !holt sich den Inhalt von {D:d}", lesen, 0, false},

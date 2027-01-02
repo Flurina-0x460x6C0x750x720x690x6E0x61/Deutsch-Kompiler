@@ -1,0 +1,4 @@
+Eine Person besteht aus einen Namen, hat ein Alter, einen Wohnort und einen Kontostand.
+Paul ist eine Person, besitzt den Wohnort "a", sein Alter ist 25, hat einen Kontostand von 1,0 und besitzt die Farbe "rot".
+Max ist eine Person, besitzt den Wohnort "a", besitzt den Wohnort "b", sein Alter ist 25 und hat einen Kontostand von 1,0.
+Das Programm endet hier.

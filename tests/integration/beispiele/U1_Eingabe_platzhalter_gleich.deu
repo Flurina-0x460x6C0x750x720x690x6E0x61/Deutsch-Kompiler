@@ -1,0 +1,5 @@
+Anna fragt nach einem Namen: "Wie heißt du?".
+Wenn Anna gleich "\<Paul\>" ist, sagt Anna ihren Namen.
+Wenn Anna länger als "12345" ist, sagt Anna: "lang".
+Wenn Anna kürzer als "1234567" ist, sagt Anna: "kurz".
+Das Programm endet hier.

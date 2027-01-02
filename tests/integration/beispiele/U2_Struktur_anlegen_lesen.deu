@@ -1,0 +1,14 @@
+Eine Person besteht aus einen Namen, hat ein Alter, einen Wohnort und einen Kontostand.
+Paul ist eine Person, besitzt den Wohnort "Salzburg", sein Alter ist 25 und hat einen Kontostand von 5000€.
+Paul sagt seinen Namen.
+Paul sagt sein Alter.
+Anna ist der Wert, der im Feld Wohnort der Struktur Paul steht.
+Anna sagt ihren Namen.
+Berta ist der Wert, der im Feld Kontostand der Struktur Paul steht.
+Berta sagt ihren Wert.
+Paul hat seinen Namen in "Chistian" geändert.
+Paul sagt seinen Namen.
+Wenn Pauls Alter größer als 24 ist, sagt Anna: "älter".
+Wenn das Alter von Paul kleiner als 26 ist, sagt Anna: "jünger".
+Wenn Pauls Wohnort "Salzburg" ist, sagt Anna: "daheim".
+Das Programm endet hier.

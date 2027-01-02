@@ -269,9 +269,13 @@ std::size_t begrenzt(const Ganzzahl& n) {
  */
 void wiederhole(Rechenergebnis& e, const Wert& text, const Wert& anzahl, Speichergeber speicher) {
     e.textWiederholt = true;
+    // Das Vorzeichen zählt vor dem Runden: Auch -0,3 mal ist weniger als null mal (REQ-SYN-14); -0,0 ist 0.
+    const bool negativ = anzahl.art == Wertart::KOMMAZAHL ? vergleiche(anzahl.komma, Kommazahl{}) < 0
+                                                          : vergleiche(anzahl.ganz, Ganzzahl{}) < 0;
     Ganzzahl n{};
     e.fehler = alsAnzahl(n, anzahl);
     if (e.fehler != Rechenfehler::KEINER) {
+        e.fehler = negativ ? Rechenfehler::NEGATIVE_WIEDERHOLUNG : e.fehler;
         return;
     }
     if (anzahl.art == Wertart::KOMMAZAHL) {
@@ -279,8 +283,7 @@ void wiederhole(Rechenergebnis& e, const Wert& text, const Wert& anzahl, Speiche
         e.anzahlVorher = anzahl.komma;
         e.anzahlNachher = n;
     }
-    // Annahme: Maßgeblich ist die gerundete Anzahl; -0,3 mal ergibt deshalb "" und keinen Fehler.
-    if (vergleiche(n, Ganzzahl{}) < 0) {
+    if (negativ) {
         e.fehler = Rechenfehler::NEGATIVE_WIEDERHOLUNG;
         return;
     }

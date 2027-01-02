@@ -1,0 +1,10 @@
+Eine Person besteht aus Ort und Alter.
+Aendere merkt sich: 'Aendere übernimmt zwei Variablen, wobei die erste "Wer" heißt und eine Person ist, und die zweite "Zuwachs" heißt und eine Zahl ist. Das Alter von Wer wird um Zuwachs erhöht. Aendere gibt Wer zurück.'.
+Max ist eine Person, besitzt den Ort "Wien" und sein Alter ist 20.
+Otto übergibt Aendere die Zahlen Max und 5 und merkt sich das Ergebnis, welches Aendere zurückgibt.
+Max sagt sein Alter.
+Otto sagt sein Alter.
+Otto sagt seinen Ort.
+Das Alter von Otto wird um 1 erhöht.
+Max sagt sein Alter.
+Das Programm endet hier.

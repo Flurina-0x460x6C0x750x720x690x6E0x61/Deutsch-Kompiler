@@ -1,0 +1,7 @@
+Zug merkt sich: 'Zug übernimmt 30 Texte.
+A sagt: "<A> <B> <C> <D> <E> <F> <G> <H> <I> <J> <K> <L> <M> <N> <O> <P> <Q> <R> <S> <T> <U> <V> <W> <X> <Y> <Z> <Ä> <Ö> <Ü> <ẞ>".
+Zug addiert diese 30 Texte.
+Zug gibt die Summe zurück.'.
+Emma übergibt Zug die Zahlen "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29" und "30" und merkt sich das Ergebnis, welches Zug zurückgibt.
+Emma sagt ihren Namen.
+Das Programm endet hier.

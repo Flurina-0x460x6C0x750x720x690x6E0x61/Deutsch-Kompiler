@@ -460,7 +460,7 @@ Wert Analyse::liesVariable(VarId variable, Quellposition stelle, bool warnen) {
         w.modell = modellVariable(variable);
         return w;
     }
-    if (warnen && z.belegt == Sicher::NIE) {
+    if (warnen && z.belegt == Sicher::NIE && (!z.ersterDurchgang || z.tiefe == k_.verzweigung)) {
         melde(WARNUNG_VARIABLE_HAT_NOCH_KEINEN_WERT, stelle, {{"Name", v.name}});
     }
     if (z.wert && konstanten_) {
@@ -707,7 +707,7 @@ Wert Analyse::rechne(deu::Rechenart op, Wert links, Wert rechts, std::optional<W
         if (r.textWiederholt && r.fehler == deu::Rechenfehler::KEINER) {
             melde(WARNUNG_MIT_TEXTEN_MULTIPLIZIERT, stelle);
         }
-        if (r.gerundet) {
+        if (r.gerundet && r.fehler == deu::Rechenfehler::KEINER) {
             warneWiederholung(r.textIstRechts ? rechts : links, r, stelle);
         }
         if (meldeRechenfehler(r.fehler, stelle)) {
@@ -795,7 +795,9 @@ Wert Analyse::pruefeBedingung(const ast::Bedingung& bedingung) {
     }
     const bool und = bedingung.art == ast::BedingungsArt::UND;
     Wert a = pruefeBedingung(*bedingung.a);
+    k_.verzweigung += a.wahr ? 0U : 1U;   // Der rechte Operand wird nur bei Bedarf ausgewertet.
     Wert b = pruefeBedingung(*bedingung.b);
+    k_.verzweigung -= a.wahr ? 0U : 1U;
     // Ein feststehender Operand entscheidet (falsch bei "und", wahr bei "oder") oder entfällt.
     if (a.wahr) {
         return *a.wahr == und ? std::move(b) : std::move(a);

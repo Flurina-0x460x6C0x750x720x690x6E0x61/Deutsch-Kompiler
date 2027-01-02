@@ -1,0 +1,16 @@
+Ein Spielbrett besteht aus 2 * 3 Feldern, wo Buchstaben hineingeschrieben werden können.
+Im ersten Feld in der ersten Zeile vom Spielbrett wird 'a' hineingeschrieben.
+Im dritten Feld in der zweiten Zeile vom Spielbrett wird 'b' hineingeschrieben.
+Das Feld 2 von der zweiten Zeile vom Spielbrett heißt "c".
+Das Feld 2 von der Zeile 1 vom Spielbrett heißt "Hund".
+Die Position 1 in der Zeile 2 des Arrays Spielbrett heißt "d".
+Das dritte Feld von der ersten Zeile vom Spielbrett hat den Wert "e".
+Das Spielbrett gibt das erste Feld in der ersten Zeile aus.
+Das Spielbrett gibt das Feld 2 von der ersten Zeile aus.
+Das Spielbrett gibt das Feld 3 von der Zeile 1 aus.
+Das Spielbrett gibt das erste Feld von der zweiten Zeile aus.
+Anna ist der Wert, der im zweiten Feld in der zweiten Zeile vom Spielbrett steht.
+Anna sagt ihren Namen.
+Berta ist der Wert, der an der Position 3 in der Zeile 2 des Arrays Spielbrett steht.
+Berta sagt ihren Namen.
+Das Programm endet hier.

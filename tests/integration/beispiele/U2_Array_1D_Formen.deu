@@ -1,0 +1,18 @@
+Ein Regal besteht aus 13 Feldern, wo Ganzzahlen hineingeschrieben werden können.
+Anna ist 7.
+Im ersten Feld vom Regal wird 2 hineingeschrieben.
+Das Feld 3 vom Regal ist 5.
+Das vierte Feld vom Regal ist Anna.
+Im 13ten Feld von dem Regal wird Anna hineingeschrieben.
+Die Position 5 des Arrays Regal hat den Wert 6.
+Das sechste Feld von der Regal wird nun der Wert 8 übergeben.
+Das Regal gibt das erste Feld aus.
+Das Regal gibt das Feld 2 aus.
+Das Regal gibt das dritte Feld aus.
+Emma ist der Wert, der im vierten Feld vom Regal steht.
+Emma sagt ihren Wert.
+Emma ist der Wert, der an der Position 5 des Arrays Regal steht.
+Emma sagt ihren Wert.
+Das Regal gibt das Feld 6 aus.
+Das Regal gibt das 13te Feld aus.
+Das Programm endet hier.

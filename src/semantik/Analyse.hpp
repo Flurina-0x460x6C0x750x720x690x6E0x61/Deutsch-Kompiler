@@ -137,6 +137,8 @@ struct VarZustand {
     InhaltPtr inhalt;                  ///< Bekannter Inhalt von Array und Struktur.
     std::uint32_t objekt = 0;          ///< Liste: Nummer des Listenobjekts.
     Sicher belegt = Sicher::NIE;       ///< Hat die Variable schon einen Wert erhalten?
+    bool ersterDurchgang = false;      ///< belegt NIE gilt nur im sicher ausgeführten ersten Durchgang einer Schleife.
+    unsigned tiefe = 0;                ///< Bei ersterDurchgang: Kontext::verzweigung am Schleifenanfang.
     bool ungelesen = false;            ///< Parameter, dessen übergebener Wert noch nicht gelesen wurde.
 };
 
@@ -178,6 +180,8 @@ struct Ziel {
     std::uint32_t feld = 0;               ///< FELD: Nummer.
     const ast::Ausdruck* position = nullptr; ///< Element: Position.
     const ast::Ausdruck* zeile = nullptr;    ///< Element: Zeile oder nullptr.
+    std::optional<VarId> festePosition;      ///< Element: Hilfsvariable mit der schon ausgewerteten Position.
+    std::optional<VarId> festeZeile;         ///< Element: Hilfsvariable mit der schon ausgewerteten Zeile.
     bool neu = false;                     ///< Die Variable wurde gerade angelegt.
 };
 
@@ -205,7 +209,9 @@ struct Schleifenkontext {
 
 /** @brief Gemerkte Frage eines Dialogs (REQ-SEM-01). */
 struct Dialogfrage {
-    const ast::Frage* knoten = nullptr;      ///< Letzte Frage.
+    const ast::Frage* knoten = nullptr;      ///< Frage.
+    std::vector<Ziel> frager;                ///< Fragende, aufgelöst an der Stelle der Frage.
+    std::vector<Ziel> gefragter;             ///< Gefragte, aufgelöst an der Stelle der Frage.
 };
 
 /** @brief Alles, was beim Betreten einer Funktion neu beginnt. */
@@ -215,10 +221,11 @@ struct Kontext {
     std::vector<Schleifenkontext*> schleifen;       ///< Offene Schleifen.
     std::vector<std::vector<std::pair<std::uint32_t, std::vector<VarId>>>> erwaehnt; ///< Je Block: Satz und seine Variablen.
     std::vector<Bezug> subjekt;                     ///< Subjekt für Pronomen.
-    Dialogfrage frage;                              ///< Letzte Frage.
+    std::vector<Dialogfrage> fragen;                ///< Fragen, die bis hier gestellt worden sein können, in Quelltextreihenfolge.
     std::set<VarId> veraendert;                     ///< In der Funktion bisher verändert (Rekursionsprüfung).
     std::set<VarId> inBedingung;                    ///< Kamen bisher in Wenn-Bedingungen vor (Rekursionsprüfung).
     std::vector<VarId> lokale;                      ///< Lokale Variablen in Reihenfolge ihrer Anlage.
+    unsigned verzweigung = 0;                       ///< Anzahl offener Blöcke, deren Ausführung nicht feststeht.
     std::set<VarId> merker;                         ///< Hilfsvariablen, die am Anfang der Funktion 0 sein müssen.
     Zustand zustand;                                ///< Zustand an der aktuellen Stelle.
 };
@@ -241,6 +248,7 @@ private:
     void pruefeParameterGegenBibliotheken(std::size_t modul);
     void verarbeiteModul(std::size_t modul);
     void melde(std::string_view vorlage, Quellposition stelle, const diagnose::Argumente& argumente = {});
+    void meldeJeWert(std::string_view vorlage, Quellposition stelle, const diagnose::Argumente& argumente);
 
     // --- Namen.cpp ---
     struct Aufgeloest { enum class Art { GEFUNDEN, FEHLT, STILL } art = Art::FEHLT; std::size_t modul = 0; std::string name; };
@@ -329,12 +337,14 @@ private:
     std::optional<Wertart> zielart(const Ziel& ziel) const;
     std::string zielname(const Ziel& ziel);
     MAusdruckPtr modellZiel(const Ziel& ziel);
+    bool legeArtFest(const Ziel& ziel, const Wert& wert);
+    Ziel mitFesterPosition(Ziel ziel);
     void weiseZu(const Ziel& ziel, Wert wert, bool anhaengen = false);
     void weiseAllenZu(const std::vector<Ziel>& ziele, Wert wert);
     void speichere(const Ziel& ziel, Wert wert);
     Wert kopiere(const Wert& wert) const;
     void merkeErgebnis(deu::Rechenart op, Wert& wert);
-    void aendere(const Ziel& ziel, bool erhoehen, Wert betrag, Quellposition stelle, bool merken = true);
+    void aendere(const Ziel& geschrieben, bool erhoehen, Wert betrag, Quellposition stelle, bool merken = true);
     Wert nachVerb(Wert wert, ast::Verbgruppe verb, std::optional<Wertart> art);
     Wert verkette(Wert erster, const std::vector<ast::Zuweisung::Folge>& folgen, Quellposition stelle);
     std::vector<Wert> funktionswerte(Quellposition stelle);
@@ -354,6 +364,7 @@ private:
     void eingabe(const ast::Eingabe& a);
     void frage(const ast::Frage& a);
     void antwort(const ast::Antwort& a);
+    const Dialogfrage* frageAn(const ast::Subjekt& gefragter);
     void befoerderung(const ast::Befoerderung& a);
     void aenderung(const ast::Aenderung& a);
     void dateiSchreiben(const ast::DateiSchreiben& a);
@@ -386,7 +397,10 @@ private:
     FunktionInfo* findeFunktion(const ast::Name& name, std::size_t argumente, bool& gemeldet);
     Wert rufeAuf(FunktionInfo& f, const ast::Aufruf& a);
     std::vector<std::size_t> ordneZu(const FunktionInfo& f, const ast::Aufruf& a, const std::vector<Wert>& werte, bool& fehler);
-    Wert uebergebe(const FunktionInfo& f, std::size_t parameter, Wert wert);
+    /** @brief Variable, die nach einem Aufruf den umgewandelten Wert ihres Referenzparameters erhält. */
+    struct Rueckschreibung { VarId variable = 0; VarId hilfsvariable = 0; Quellposition stelle; };
+    Wert uebergebe(const FunktionInfo& f, std::size_t parameter, Wert wert, std::vector<Rueckschreibung>& zurueck);
+    void schreibeZurueck(const std::vector<Rueckschreibung>& zurueck, Wert& ergebnis);
     void merkeAufruf(const FunktionInfo& f);
     void uebernimmWirkung(const FunktionInfo& f, const std::vector<std::optional<VarId>>& argumente, Quellposition stelle);
     void merkeZufall();
@@ -412,7 +426,8 @@ private:
     std::vector<Ziel> gebende(const ast::Name& name, const std::optional<ast::Subjekt>& plural, bool anlegen);
     void gibWeiter(const Ziel& geber, const Ziel& ziel, const std::string& name, Quellposition stelle);
     void gibAlleWeiter(const std::vector<Ziel>& geber, const Ziel& ziel, const std::string& name, Quellposition stelle);
-    void haengeListeAn(VarId liste, VarId quelle, Inhalt& inhalt, bool& bekannt);
+    Wert wandleListe(Wert liste, Wertart art, const std::string& name, bool still = false);
+    Wert wandleElement(Wert wert, Wertart art, const std::string& name);
     std::optional<Ziel> legeStrukturAn(const ast::Name& name, const Typ& typ);
     void wertLesen(const ast::WertLesen& a);
     void auswahl(const ast::Auswahl& a);
@@ -424,6 +439,8 @@ private:
     bool verlangeListe(const Ziel& ziel);
     Wert suchwert(Wert wert, Wertart elementart, bool mehrereFelder, bool& unmoeglich);
     Wert position(const ast::Ausdruck& ausdruck);
+    Wert position(const Ziel& ziel);
+    Wert zeile(const Ziel& ziel);
     std::optional<std::size_t> festePosition(const Ziel& ziel);
     bool pruefePosition(const Ziel& ziel);
     StrukturInfo* findeStruktur(const ast::Name& name);

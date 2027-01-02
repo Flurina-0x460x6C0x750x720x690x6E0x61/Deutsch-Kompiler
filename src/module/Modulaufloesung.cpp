@@ -59,7 +59,9 @@ public:
             sammler_.meldeOhneStelle(FEHLER_KEIN_FESTER_ENDPUNKT,
                                      {{"Dateiname des Hauptprogramms", quelle::dateinameVon(dateien_[0].pfad)}});
         }
-        return baueGraph();
+        Modulgraph graph = baueGraph();
+        graph.vollstaendig = vollstaendig_;
+        return graph;
     }
 
 private:
@@ -92,6 +94,7 @@ private:
             const auto gruppe = gruppen_.find(modul.text);
             if (gruppe == gruppen_.end()) {
                 sammler_.melde(FEHLER_BIBLIOTHEK_NICHT_UEBERGEBEN, modul.stelle, {{"Bibliothekname", modul.text}});
+                vollstaendig_ = false;
                 continue;
             }
             for (const std::size_t ziel : gruppe->second) {
@@ -106,9 +109,13 @@ private:
                                    {{"Bibliothekname", modul.text},
                                     {"Anzahl", lexer::anzahlAlsWort(gruppe->second.size())}});
                 }
+                vollstaendig_ = false;
                 continue;
             }
             const std::size_t ziel = gruppe->second.front();
+            if (!dateien_[ziel].programm) {
+                vollstaendig_ = false;
+            }
             std::vector<Einbindung>& bisher = einbindungen_[index];
             if (std::any_of(bisher.begin(), bisher.end(), [&](const Einbindung& e) { return e.ziel == ziel; })) {
                 sammler_.melde(HINWEIS_BIBLIOTHEK_MEHRFACH_EINGEBUNDEN, modul.stelle, {{"Bibliothekname", modul.text}});
@@ -270,6 +277,7 @@ private:
     diagnose::DiagnoseSammler& sammler_;
     std::vector<std::string> namen_;                                ///< Bibliothekname je Datei.
     std::map<std::string, std::vector<std::size_t>> gruppen_;       ///< Dateien je Bibliothekname.
+    bool vollstaendig_ = true;                                      ///< Jede Einbindung führt zu einer geparsten Datei.
     std::vector<std::vector<Einbindung>> einbindungen_;             ///< Gültige Einbindungen je Datei; ziel ist hier der Dateiindex.
     std::vector<std::vector<std::size_t>> einbindende_;             ///< Je Datei die anderen Dateien, die sie einbinden.
     std::size_t hauptprogrammUebergaben_ = 0;                       ///< Wie oft das Hauptprogramm übergeben wurde.

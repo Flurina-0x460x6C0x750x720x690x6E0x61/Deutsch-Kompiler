@@ -623,7 +623,14 @@ private:
             return;
         }
         case MAnweisungArt::EINGEBEN: eingabe(a); return;
-        case MAnweisungArt::LISTE_ANHAENGEN: listenanweisung("deu_liste_anhaengen", a); return;
+        case MAnweisungArt::LISTE_ANHAENGEN:
+            if (pflicht(a.wert).typ.art == TypArt::LISTE) {
+                const Operand liste = wert(pflicht(a.ziel));
+                rufe("deu_liste_anhaengen_liste", {liste, wert(*a.wert), zahl(a.warnen)});
+                return;
+            }
+            listenanweisung("deu_liste_anhaengen", a);
+            return;
         case MAnweisungArt::LISTE_ENTFERNE_WERT: listenanweisung("deu_liste_entferne_wert", a, true); return;
         case MAnweisungArt::LISTE_ENTFERNE_POSITION: listenanweisung("deu_liste_entferne_position", a); return;
         case MAnweisungArt::LISTE_ENTFERNE_LETZTES: rufe("deu_liste_entferne_letztes", {wert(pflicht(a.ziel))}); return;

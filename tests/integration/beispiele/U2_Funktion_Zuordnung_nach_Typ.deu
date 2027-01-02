@@ -1,0 +1,6 @@
+Zug merkt sich: 'Zug nimmt drei Variablen, wobei die erste "Ort" heißt und ein Text ist, die zweite "Anna" heißt und eine Gleitkommazahl ist, und die dritte "Land" heißt und ein Text ist.
+Ort sagt: "<Ort> <Anna> <Land>".'.
+Zug werden 2,5, "Wien" und "AT" gegeben.
+Zug werden "Wien", "AT" und 2,5 gegeben.
+Zug werden "Wien", 2 und "AT" gegeben.
+Das Programm endet hier.

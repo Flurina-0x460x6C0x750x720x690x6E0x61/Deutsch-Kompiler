@@ -36,6 +36,17 @@ public:
     void melde(std::string_view vorlage, quelle::Quellposition stelle, const Argumente& argumente = {});
 
     /**
+     * @brief Meldet etwas an einer Stelle im Quelltext, auch wenn es schon eine Meldung mit gleichem Text gibt.
+     *
+     * Für Meldungen, die die Spezifikation je Wert verlangt: Zwei gleiche Zahlen bei
+     * "diese … Texte" ergeben zwei gleiche Meldungen (REQ-SYN-14).
+     * @param vorlage Makro aus Fehlermeldungen.hpp.
+     * @param stelle Stelle der Meldung.
+     * @param argumente Übrige Platzhalter.
+     */
+    void meldeAuchGleiche(std::string_view vorlage, quelle::Quellposition stelle, const Argumente& argumente = {});
+
+    /**
      * @brief Meldet etwas ohne Stelle im Quelltext; eine Meldung mit gleichem Text wird nur einmal aufgenommen.
      * @param vorlage Makro aus Fehlermeldungen.hpp.
      * @param argumente Alle Platzhalter, auch <Datei>.

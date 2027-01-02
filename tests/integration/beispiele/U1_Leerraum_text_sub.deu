@@ -1,0 +1,9 @@
+A ist ein Text. A subtrahiert " 5 " und " 3". A sagt: "\[<A>\]".
+B ist ein Text. B subtrahiert " 5 " und "3 ". B sagt: "\[<B>\]".
+C ist ein Text. C subtrahiert " 5  " und "3 ". C sagt: "\[<C>\]".
+D ist ein Text. D subtrahiert " 5 " und "3  ". D sagt: "\[<D>\]".
+E ist ein Text. E subtrahiert " 5 " und "  3". E sagt: "\[<E>\]".
+F ist ein Text. F subtrahiert "	 5" und " 3". F sagt: "\[<F>\]".
+G ist ein Text. G subtrahiert "5 	" und "3 ". G sagt: "\[<G>\]".
+H ist ein Text. H subtrahiert "	 5" und "	3". H sagt: "\[<H>\]".
+Das Programm endet hier.

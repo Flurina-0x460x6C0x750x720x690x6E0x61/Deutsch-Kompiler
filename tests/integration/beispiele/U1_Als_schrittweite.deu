@@ -1,0 +1,10 @@
+Anna ist 1.
+Solange Anna kleiner als 3 ist, "Anna sagt ihren Wert.".
+Anna sagt ihren Wert.
+Solange Anna größer als 1 ist, "Anna sagt ihren Wert.".
+Anna sagt ihren Wert.
+Solange Anna kleiner gleich als 3 ist, "Anna sagt ihren Wert.".
+Anna ist 2.
+"Anna sagt ihren Wert.", solange Anna größer als 5 ist.
+Anna sagt ihren Wert.
+Das Programm endet hier.

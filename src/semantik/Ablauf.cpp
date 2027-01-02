@@ -167,11 +167,14 @@ void Analyse::wenn(const ast::Wenn& a, std::size_t zweig) {
     }
     const std::vector<Bezug> subjekt = k_.subjekt;
     const Zustand vorher = k_.zustand;
+    const std::vector<Dialogfrage> fragen = k_.fragen;
+    k_.verzweigung += bedingung.wahr ? 0U : 1U;
     if (bedingung.wahr == false) {
         beendeStelle();
     }
     MBlock dann = block(z.koerper, &z, true, genannt);
     Zustand nachDann = std::move(k_.zustand);
+    std::vector<Dialogfrage> fragenDann = std::exchange(k_.fragen, fragen);   // Der andere Zweig kennt die Fragen dieses Zweigs nicht.
     k_.zustand = vorher;
     k_.subjekt = subjekt;
     if (bedingung.wahr == true) {
@@ -181,15 +184,20 @@ void Analyse::wenn(const ast::Wenn& a, std::size_t zweig) {
     MBlock* const aussen = std::exchange(ausgabe_, &sonst);
     wenn(a, zweig + 1);
     ausgabe_ = aussen;
+    k_.verzweigung -= bedingung.wahr ? 0U : 1U;
     k_.subjekt = subjekt;
     if (bedingung.wahr) {
         if (*bedingung.wahr) {
             k_.zustand = std::move(nachDann);
+            k_.fragen = std::move(fragenDann);
         }
         uebernimm(*bedingung.wahr ? dann : sonst);
         return;
     }
     k_.zustand = vereinige(nachDann, k_.zustand);
+    // Annahme: Welcher Zweig lief, steht nicht fest; danach zählt die zuletzt geschriebene Frage.
+    fragenDann.insert(fragenDann.end(), std::next(k_.fragen.begin(), static_cast<std::ptrdiff_t>(fragen.size())), k_.fragen.end());
+    k_.fragen = std::move(fragenDann);
     if (bedingung.modell) {
         MAnweisung& w = emittiere(MAnweisungArt::WENN);
         w.wert = std::move(bedingung.modell);
@@ -202,7 +210,9 @@ void Analyse::wenn(const ast::Wenn& a, std::size_t zweig) {
  * @brief Übersetzt eine Schleife (REQ-SEM-02).
  *
  * Was der Körper laut vorigem Durchlauf schreibt, gilt vor ihm als unbekannt;
- * so stimmen alle bekannten Werte in jedem Durchgang.
+ * so stimmen alle bekannten Werte in jedem Durchgang. Ob eine Variable noch
+ * keinen Wert hat, gilt dagegen für den ersten Durchgang: Läuft er sicher, warnt
+ * das Lesen vor der ersten Zuweisung (REQ-SYN-01).
  * @param a Anweisung.
  */
 void Analyse::schleife(const ast::Schleife& a) {
@@ -210,6 +220,7 @@ void Analyse::schleife(const ast::Schleife& a) {
     s.knoten = &a;
     const std::vector<Bezug> subjekt = k_.subjekt;
     const Zustand vorher = k_.zustand;
+    const std::vector<Dialogfrage> fragen = k_.fragen;
     std::optional<bool> erste;
     if (a.kopfgeprueft) {
         MBlock verworfen;
@@ -222,6 +233,20 @@ void Analyse::schleife(const ast::Schleife& a) {
     }
     const Wirkung bekannt = schleifen_[&a];
     wendeWirkungAn(bekannt);
+    std::vector<VarId> nochOhneWert;   // Erst im Körper belegt.
+    for (const VarId v : bekannt.geschrieben) {
+        const auto stelle = vorher.variablen.find(v);
+        if (stelle == vorher.variablen.end() || stelle->second.belegt != Sicher::NIE) {
+            continue;
+        }
+        VarZustand& z = zustandVon(v);
+        z.belegt = Sicher::NIE;
+        if (!z.ersterDurchgang) {
+            z.ersterDurchgang = true;
+            z.tiefe = k_.verzweigung;
+        }
+        nochOhneWert.push_back(v);
+    }
     Wirkung neu;
     senken_.push_back(&neu);
     Wert bedingung;
@@ -230,8 +255,14 @@ void Analyse::schleife(const ast::Schleife& a) {
         k_.subjekt = subjekt;
         if (erste == false) {
             beendeStelle();
+        } else if (!erste) {   // Die Bedingung wird sicher geprüft, der Körper vielleicht nie betreten.
+            for (const VarId v : nochOhneWert) {
+                zustandVon(v).belegt = Sicher::VIELLEICHT;
+            }
         }
     }
+    const unsigned unsicher = a.kopfgeprueft && erste != true ? 1U : 0U;
+    k_.verzweigung += unsicher;
     const bool erreichbar = k_.zustand.erreichbar;
     auto m = std::make_unique<MAnweisung>();
     m->art = MAnweisungArt::SCHLEIFE;
@@ -254,6 +285,7 @@ void Analyse::schleife(const ast::Schleife& a) {
     }
     ausgabe_ = aussen;
     k_.subjekt = subjekt;
+    k_.verzweigung -= unsicher;
 
     std::vector<VarId> variablen;
     if (a.bis) {
@@ -292,6 +324,7 @@ void Analyse::schleife(const ast::Schleife& a) {
     senken_.pop_back();
     geaendert_ = schleifen_[&a].vereinige(neu) || geaendert_;
     if (erste == false) {
+        k_.fragen = fragen;
         return;   // Der Körper läuft nie.
     }
     if (s.ersterDurchlauf) {

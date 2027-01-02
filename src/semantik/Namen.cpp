@@ -18,6 +18,15 @@ Sicher verbinde(Sicher a, Sicher b) {
     return a == b ? a : Sicher::VIELLEICHT;
 }
 
+/** @brief Vermerkt, dass der erste Durchgang einer Schleife diese Stelle nicht sicher erreicht. @param zustand Zustand. */
+void verunsichere(Zustand& zustand) {
+    for (auto& [v, z] : zustand.variablen) {
+        if (z.ersterDurchgang && z.belegt == Sicher::NIE) {
+            z.belegt = Sicher::VIELLEICHT;
+        }
+    }
+}
+
 /** @brief Behält nur gleiche Werte. @param a Wert. @param b Wert. @return Wert oder nullopt. */
 OptKonst gemeinsam(const OptKonst& a, const OptKonst& b) {
     return a && b && gleich(*a, *b) ? a : std::nullopt;
@@ -609,7 +618,9 @@ InhaltPtr Analyse::inhaltIn(const Zustand& zustand, std::uint32_t objekt) const 
 /** @brief Führt zwei Wege zusammen; nur was auf beiden gilt, bleibt bekannt. @param a Zustand. @param b Zustand. @return Gemeinsamer Zustand. */
 Zustand Analyse::vereinige(const Zustand& a, const Zustand& b) const {
     if (a.erreichbar != b.erreichbar) {
-        return a.erreichbar ? a : b;
+        Zustand r = a.erreichbar ? a : b;   // Auf dem anderen Weg wurde die Stelle verlassen.
+        verunsichere(r);
+        return r;
     }
     Zustand r = a;
     r.verweiseUnklar = a.verweiseUnklar || b.verweiseUnklar;
@@ -624,6 +635,8 @@ Zustand Analyse::vereinige(const Zustand& a, const Zustand& b) const {
         z.inhalt = gemeinsam(z.inhalt, y.inhalt);
         z.belegt = verbinde(z.belegt, y.belegt);
         z.ungelesen = z.ungelesen && y.ungelesen;
+        z.ersterDurchgang = z.ersterDurchgang || y.ersterDurchgang;
+        z.tiefe = std::max(z.tiefe, y.tiefe);
         objekteVerschieden = objekteVerschieden || z.objekt != y.objekt;
     }
     for (const auto& [objekt, inhalt] : b.listen) {

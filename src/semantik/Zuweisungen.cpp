@@ -93,8 +93,8 @@ std::string Analyse::zielname(const Ziel& ziel) {
     }
     const bool liste = ziel.art == Ziel::Art::LISTENELEMENT;
     ++stumm_;
-    const Wert p = position(*ziel.position);
-    const Wert z = ziel.zeile != nullptr ? position(*ziel.zeile) : Wert{};
+    const Wert p = position(ziel);
+    const Wert z = ziel.zeile != nullptr ? zeile(ziel) : Wert{};
     --stumm_;
     if (!p.konst || (ziel.zeile != nullptr && !z.konst)) {
         return (liste ? "Liste " : "Array ") + name;
@@ -119,8 +119,8 @@ MAusdruckPtr Analyse::modellZiel(const Ziel& ziel) {
     }
     case Ziel::Art::LISTENELEMENT:
     case Ziel::Art::ARRAYELEMENT: {
-        Wert p = position(*ziel.position);
-        Wert z = ziel.zeile != nullptr ? position(*ziel.zeile) : Wert{};
+        Wert p = position(ziel);
+        Wert z = ziel.zeile != nullptr ? zeile(ziel) : Wert{};
         if (!p.modell || (ziel.zeile != nullptr && !z.modell)) {
             return nullptr;
         }
@@ -153,6 +153,53 @@ Ziel Analyse::mitNomen(Ziel ziel, const std::string& nomen, Quellposition stelle
     return ziel;
 }
 
+/** @brief Legt die offene Art eines Ziels nach einem Wert fest (REQ-SYN-01). @param ziel Variable, Feld oder Element. @param wert Wert. @return true, wenn die Art eines Felds oder Elements danach feststeht. */
+bool Analyse::legeArtFest(const Ziel& ziel, const Wert& wert) {
+    VarInfo& v = vars_[ziel.variable];
+    if (ziel.art == Ziel::Art::VARIABLE) {
+        uebernimmTyp(ziel.variable, wert);
+        return !v.wahl.offen;
+    }
+    if (ziel.art != Ziel::Art::FELD) {
+        return bestimmeArt(v.wahl, v.typ, wert);
+    }
+    StrukturInfo* info = infoZu(v.typ.struktur);
+    if (info->modul != modul_ || !info->wahl[ziel.feld].offen) {   // Nur die definierende Datei legt Feldtypen fest.
+        return false;
+    }
+    Typ typ;
+    if (!bestimmeArt(info->wahl[ziel.feld], typ, wert)) {
+        return false;
+    }
+    info->typ->felder[ziel.feld].art = typ.element;
+    return true;
+}
+
+/**
+ * @brief Sichert die Position eines Elements, das gelesen und geschrieben wird, damit sie nur einmal ausgewertet wird.
+ * @param ziel Ziel. @return Ziel, dessen umzuwandelnde Positionen in Hilfsvariablen stehen; andere Ziele unverändert.
+ */
+Ziel Analyse::mitFesterPosition(Ziel ziel) {
+    if (ziel.art != Ziel::Art::LISTENELEMENT && ziel.art != Ziel::Art::ARRAYELEMENT) {
+        return ziel;
+    }
+    const auto sichere = [this](Wert w, const char* name) -> std::optional<VarId> {
+        if (!w.modell || istEinfach(*w.modell)) {
+            return std::nullopt;
+        }
+        const VarId v = hilfsvariable(kontextknoten(), name, w.typ);
+        haengeAn(MAnweisungArt::ZUWEISEN, modellVariable(v), std::move(w.modell));
+        return v;
+    };
+    if (!ziel.festePosition) {
+        ziel.festePosition = sichere(position(ziel), "#Position");
+    }
+    if (ziel.zeile != nullptr && !ziel.festeZeile) {
+        ziel.festeZeile = sichere(zeile(ziel), "#Zeile");
+    }
+    return ziel;
+}
+
 /**
  * @brief Weist einem Ziel einen Wert zu, legt dabei offene Typen fest und wandelt um (REQ-SYN-01, REQ-SYN-02).
  * @param ziel Ziel. @param wert Wert. @param anhaengen Einzelwerte an Listen anhängen statt ablehnen (Plural-Subjekte, "übergibt").
@@ -168,23 +215,12 @@ void Analyse::weiseZu(const Ziel& ziel, Wert wert, bool anhaengen) {
         }
         return;
     }
-    if (ziel.art == Ziel::Art::VARIABLE) {
-        if (anhaengen && vars_[ziel.variable].typ.art == TypArt::LISTE && wert.typ.art != TypArt::LISTE) {
-            fuegeHinzu(ziel, std::move(wert));
-            return;
-        }
-        uebernimmTyp(ziel.variable, wert);
-    } else if (ziel.art == Ziel::Art::FELD) {
-        StrukturInfo* info = infoZu(vars_[ziel.variable].typ.struktur);
-        if (info->modul == modul_) {   // Nur die definierende Datei legt Feldtypen fest (REQ-SYN-01).
-            Typ typ;
-            if (info->wahl[ziel.feld].offen && bestimmeArt(info->wahl[ziel.feld], typ, wert)) {
-                info->typ->felder[ziel.feld].art = typ.element;
-            }
-        }
-    } else {
-        bestimmeArt(vars_[ziel.variable].wahl, vars_[ziel.variable].typ, wert);
+    if (ziel.art == Ziel::Art::VARIABLE && anhaengen && vars_[ziel.variable].typ.art == TypArt::LISTE &&
+        wert.typ.art != TypArt::LISTE) {
+        fuegeHinzu(ziel, std::move(wert));
+        return;
     }
+    legeArtFest(ziel, wert);
     bool offen = false;
     const Typ typ = zieltyp(ziel, offen);
     if (offen || wert.typ.art == TypArt::UNBEKANNT || wert.typ.art == TypArt::FEHLER) {
@@ -207,13 +243,12 @@ void Analyse::weiseZu(const Ziel& ziel, Wert wert, bool anhaengen) {
         melde(FEHLER_EINZELWERT_FUER_STRUKTUR, ziel.stelle, {{"Struktur", typ.struktur->name}});
         return;
     }
-    if (typ.art == TypArt::LISTE && wert.typ.art == TypArt::LISTE && typ.element != wert.typ.element && wert.inhalt &&
-        std::all_of(wert.inhalt->begin(), wert.inhalt->end(), [](const OptKonst& k) { return k.has_value(); })) {
-        std::vector<Wert> elemente;
-        for (const OptKonst& k : *wert.inhalt) {
-            elemente.push_back(ausKonst(*k, wert.stelle));
+    if (typ.art == TypArt::LISTE && wert.typ.art == TypArt::LISTE && typ.element != wert.typ.element) {
+        wert = wandleListe(std::move(wert), typ.element, ziel.name);
+        if (wert.typ.art == TypArt::FEHLER) {
+            macheUnbekannt(ziel);
+            return;
         }
-        wert = baueListe(elemente, ziel.name, typ.element, wert.stelle);
     }
     if (typ != wert.typ) {
         melde(FEHLER_TYP_NICHT_ERLAUBT, wert.stelle, {{"Typ", typname(wert.typ)}, {"Erwartet", typname(typ)}});
@@ -336,13 +371,14 @@ void Analyse::merkeErgebnis(deu::Rechenart op, Wert& wert) {
 
 /**
  * @brief Erhöht oder vermindert ein Ziel (REQ-SYN-16).
- * @param ziel Ziel. @param erhoehen true: erhöhen. @param betrag Betrag. @param stelle Stelle.
+ * @param geschrieben Ziel. @param erhoehen true: erhöhen. @param betrag Betrag. @param stelle Stelle.
  * @param merken Das Ergebnis zählt als letzte Rechnung; false bei der automatischen Schrittweite.
  */
-void Analyse::aendere(const Ziel& ziel, bool erhoehen, Wert betrag, Quellposition stelle, bool merken) {
-    if (ziel.art == Ziel::Art::FEHLER) {
+void Analyse::aendere(const Ziel& geschrieben, bool erhoehen, Wert betrag, Quellposition stelle, bool merken) {
+    if (geschrieben.art == Ziel::Art::FEHLER) {
         return;
     }
+    const Ziel ziel = mitFesterPosition(geschrieben);
     const deu::Rechenart op = erhoehen ? deu::Rechenart::SUMME : deu::Rechenart::DIFFERENZ;
     if (!istEinzelwert(betrag, "eine Zahl oder ein Text")) {
         macheUnbekannt(ziel);
@@ -375,11 +411,7 @@ void Analyse::aendere(const Ziel& ziel, bool erhoehen, Wert betrag, Quellpositio
         ++stumm_;
         const Wert zahl = alsZahl(kopiere(betrag));
         --stumm_;
-        if (ziel.art == Ziel::Art::VARIABLE) {
-            uebernimmTyp(ziel.variable, zahl);
-        } else if (ziel.art != Ziel::Art::FELD) {
-            bestimmeArt(vars_[ziel.variable].wahl, vars_[ziel.variable].typ, zahl);
-        }
+        legeArtFest(ziel, zahl);
     }
     const std::optional<Wertart> art = zielart(ziel);
     Wert alt = lies(ziel);
@@ -523,6 +555,9 @@ void Analyse::zuweisung(const ast::Zuweisung& a) {
     if (a.nomen.empty()) {
         ziele = loeseSubjektAuf(a.ziel, true);
     }
+    if (!heisst && !a.folgen.empty()) {   // Die Ziele werden mehrmals gelesen und geschrieben.
+        std::transform(ziele.begin(), ziele.end(), ziele.begin(), [this](const Ziel& z) { return mitFesterPosition(z); });
+    }
     weiseAllenZu(ziele, std::move(wert));
     if (heisst) {
         return;
@@ -586,7 +621,10 @@ void Analyse::werteRechnung(const ast::WerteRechnung& a) {
     if (anzahl != std::to_string(werte.size())) {
         melde(FEHLER_ANZAHL_WERTE_FALSCH, a.stelle,
               {{"Anzahl erwartet", anzahl}, {"Anzahl vorhanden", std::to_string(werte.size())}});
-        loeseSubjektAuf(a.ziel, true);
+        // Der Fehler ist gemeldet; "das Ergebnis" danach ist nur unbekannt, nicht nie berechnet.
+        Wert r = fehlerwert(a.stelle);
+        merkeErgebnis(op, r);
+        weiseAllenZu(loeseSubjektAuf(a.ziel, true), std::move(r));
         return;
     }
     std::vector<Wert> davor;
@@ -606,10 +644,10 @@ void Analyse::werteRechnung(const ast::WerteRechnung& a) {
         if (!a.alsTexte) {
             w = alsZahl(std::move(w));
         } else if (istZahl(w.typ) && op == deu::Rechenart::PRODUKT) {
-            melde(FEHLER_MULTIPLIZIERT_DIESE_TEXTE_ZAHL, a.stelle, {{"Wert", anzeige(w)}});
+            meldeJeWert(FEHLER_MULTIPLIZIERT_DIESE_TEXTE_ZAHL, a.stelle, {{"Wert", anzeige(w)}});
             fehler = true;
         } else if (istZahl(w.typ)) {
-            melde(WARNUNG_ZAHL_BEI_DIESE_TEXTE_IN_TEXT, a.stelle, {{"Wert", anzeige(w)}});
+            meldeJeWert(WARNUNG_ZAHL_BEI_DIESE_TEXTE_IN_TEXT, a.stelle, {{"Wert", anzeige(w)}});
             w = alsText(std::move(w));
         }
     }
@@ -666,7 +704,10 @@ void Analyse::zufallszahl(const ast::Zufallszahl& a) {
                               std::move(ausKonst(konstAus(a.bis->text), a.stelle).modell));
         }
     }
-    const std::vector<Ziel> ziele = loeseSubjektAuf(a.ziel, true);
+    std::vector<Ziel> ziele = loeseSubjektAuf(a.ziel, true);
+    if (!ziele.empty()) {   // Der gespeicherte Wert wird gleich wieder gelesen.
+        ziele.front() = mitFesterPosition(ziele.front());
+    }
     const bool gueltig = w.typ.art != TypArt::FEHLER;
     weiseAllenZu(ziele, std::move(w));
     if (gueltig && !ziele.empty() && ziele.front().art != Ziel::Art::NUR_ERGEBNIS) {
@@ -728,7 +769,9 @@ void Analyse::ausgabe(const ast::Ausgabe& a) {
     k_.subjekt = subjekt;
     MBlock dann;
     MBlock* const aussen = std::exchange(ausgabe_, &dann);
+    k_.verzweigung += bedingung.wahr ? 0U : 1U;
     gibAus(werte(), modus);
+    k_.verzweigung -= bedingung.wahr ? 0U : 1U;
     ausgabe_ = aussen;
     dies_ = altesDies;
     if (bedingung.wahr) {
@@ -752,6 +795,11 @@ void Analyse::eingabe(const ast::Eingabe& a) {
     for (std::size_t i = 0; i < ziele.size(); ++i) {
         Ziel& ziel = ziele[i];
         if (ziel.art == Ziel::Art::VARIABLE && vars_[ziel.variable].typ.art == TypArt::STRUKTUR) {
+            const Typ& typ = vars_[ziel.variable].typ;
+            if (!feldnummer(typ, a.nomen)) {   // Die Eingabe ist ein Einzelwert (REQ-SYN-11).
+                melde(FEHLER_EINZELWERT_FUER_STRUKTUR, ziel.stelle, {{"Struktur", typ.struktur->name}});
+                continue;
+            }
             ziel = mitNomen(std::move(ziel), a.nomen, a.stelle);
         }
         if (ziel.art == Ziel::Art::FEHLER || ziel.art == Ziel::Art::NUR_ERGEBNIS) {
@@ -761,12 +809,17 @@ void Analyse::eingabe(const ast::Eingabe& a) {
             weiseZu(ziel, lies(ziele.front()), true);
             continue;
         }
+        if (ziele.size() > 1) {
+            ziel = mitFesterPosition(ziel);
+        }
+        VarInfo& v = vars_[ziel.variable];
+        StrukturInfo* const struktur = ziel.art == Ziel::Art::FELD ? infoZu(v.typ.struktur) : nullptr;
+        Artwahl& wahl = struktur != nullptr ? struktur->wahl[ziel.feld] : v.wahl;
+        if (wahl.offen && !wahl.vorgabeFest && (struktur == nullptr || struktur->modul == modul_)) {
+            wahl.vorgabeZahl = a.zahlenabfrage;   // Die erste Eingabe bestimmt den Typ, falls es keine Zuweisung tut.
+            wahl.vorgabeFest = true;
+        }
         if (ziel.art == Ziel::Art::VARIABLE) {
-            VarInfo& v = vars_[ziel.variable];
-            if (v.wahl.offen && !v.wahl.vorgabeFest) {   // Die erste Eingabe bestimmt den Typ, falls es keine Zuweisung tut.
-                v.wahl.vorgabeZahl = a.zahlenabfrage;
-                v.wahl.vorgabeFest = true;
-            }
             if (!v.wahl.offen && v.typ.art != TypArt::EINZELWERT) {
                 melde(FEHLER_TYP_NICHT_ERLAUBT, ziel.stelle, {{"Typ", typname(v.typ)}, {"Erwartet", "eine Zahl oder ein Text"}});
                 continue;
@@ -788,27 +841,57 @@ void Analyse::eingabe(const ast::Eingabe& a) {
 void Analyse::frage(const ast::Frage& a) {
     setzeSubjekt(a.frager);
     gibAus(werteTextAus(*a.text), DeuModus::NORMAL);
-    k_.frage.knoten = &a;
+    Dialogfrage f;
+    f.knoten = &a;
+    const std::vector<Bezug> subjekt = k_.subjekt;
+    ++stumm_;   // Eine fehlende Variable ist erst ein Fehler, wenn mit ihr gerechnet wird.
+    f.gefragter = loeseSubjektAuf(a.gefragter, false);
+    k_.subjekt = subjekt;
+    f.frager = loeseSubjektAuf(a.frager, false);
+    --stumm_;
+    k_.subjekt = subjekt;
+    k_.fragen.push_back(std::move(f));
+}
+
+/** @brief Sucht die Frage, auf die jemand antwortet (REQ-SEM-01). @param gefragter Antwortende. @return Letzte Frage an eine dieser Variablen, sonst die letzte Frage; nullptr, wenn es keine gibt. */
+const Dialogfrage* Analyse::frageAn(const ast::Subjekt& gefragter) {
+    const std::vector<Bezug> subjekt = k_.subjekt;
+    ++stumm_;
+    const std::vector<Ziel> gesucht = loeseSubjektAuf(gefragter, false);
+    --stumm_;
+    k_.subjekt = subjekt;
+    const auto gleich = [](const Ziel& x, const Ziel& y) {
+        const bool variablen = x.art == Ziel::Art::VARIABLE && y.art == Ziel::Art::VARIABLE;
+        return variablen ? x.variable == y.variable : !x.name.empty() && x.name == y.name;
+    };
+    for (auto f = k_.fragen.rbegin(); f != k_.fragen.rend(); ++f) {
+        if (std::find_first_of(f->gefragter.begin(), f->gefragter.end(), gesucht.begin(), gesucht.end(), gleich) != f->gefragter.end()) {
+            return &*f;
+        }
+    }
+    return k_.fragen.empty() ? nullptr : &k_.fragen.back();
 }
 
 /** @brief Übersetzt "B antwortet: …", auch mit "B rechnet es aus" (REQ-SEM-01). @param a Anweisung. */
 void Analyse::antwort(const ast::Antwort& a) {
     if (a.rechnetAus) {
-        const ast::Frage* f = k_.frage.knoten;
-        const std::optional<ast::Rechenart> op = f != nullptr ? erfragteOperation(*f->text) : std::nullopt;
+        const Dialogfrage* f = frageAn(a.rechner);
+        const std::optional<ast::Rechenart> op = f != nullptr ? erfragteOperation(*f->knoten->text) : std::nullopt;
         if (f == nullptr) {
             const std::string name = a.rechner.namen.empty() ? "Er" : a.rechner.namen.front().text;
             melde(FEHLER_OHNE_FRAGE, a.stelle, {{"Name", name}});
         } else if (!op) {
-            melde(FEHLER_FRAGE_OHNE_RECHNUNG, f->text->stelle);
+            melde(FEHLER_FRAGE_OHNE_RECHNUNG, f->knoten->text->stelle);
         } else {
-            const auto liesEins = [&](const ast::Subjekt& s) {
-                const std::vector<Ziel> z = loeseSubjektAuf(s, false);
+            const auto liesEins = [&](const std::vector<Ziel>& bekannt, const ast::Subjekt& s) {
+                // Was bei der Frage noch fehlte, kann inzwischen definiert sein; sonst folgt hier die Meldung.
+                const bool fehlt = bekannt.empty() || bekannt.front().art == Ziel::Art::FEHLER;
+                const std::vector<Ziel> z = fehlt ? loeseSubjektAuf(s, false) : bekannt;
                 return z.empty() ? fehlerwert(s.stelle) : lies(z.front());
             };
             const std::vector<Bezug> subjekt = k_.subjekt;
-            Wert links = liesEins(f->frager);
-            Wert rechts = liesEins(f->gefragter);
+            Wert links = liesEins(f->frager, f->knoten->frager);
+            Wert rechts = liesEins(f->gefragter, f->knoten->gefragter);
             k_.subjekt = subjekt;
             const std::optional<Wertart> art = a.merktErgebnis ? bekannteArt(a.rechner) : std::nullopt;
             Wert r = rechne(rechenart(*op), std::move(links), std::move(rechts), art, a.stelle);

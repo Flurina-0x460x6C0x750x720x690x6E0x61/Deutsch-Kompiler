@@ -1,0 +1,14 @@
+1, 2, 3, 4 und 5 sind Obst.
+Die Position 1 von der Liste Obst ist 10.
+Die Stelle 2 von der Liste Obst hat den Wert 20.
+Die Position 3 von der Liste Obst wird nun der Wert 30 übergeben.
+Die Stelle 4 von der Liste Obst beträgt 2,5.
+Die Position 5 von der Liste Obst ist "Anna".
+Obst sagt seinen Wert.
+"a", "b" und "c" sind Worte.
+Die Position 1 von der Liste Worte heißt "x".
+Die Position 2 von der Liste Worte hat den Wert "y".
+Emma ist 3.
+Die Position Emma von der Liste Worte trägt die Bezeichnung "z".
+Worte sagt seinen Wert.
+Das Programm endet hier.

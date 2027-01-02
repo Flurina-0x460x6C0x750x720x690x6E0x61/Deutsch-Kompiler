@@ -20,8 +20,8 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
   Fehler haben den Code `1`.
 - Dateisignaturen: Geprüft wird eine feste Liste gängiger Typen. Kurze Kennungen wie `BM` oder `MZ` zählen nur mit
   weiteren Merkmalen, weil ein Programm so beginnen könnte.
-- Die semantische Analyse läuft nur, wenn höchstens der feste Endpunkt fehlt oder Leerzeichen bzw. Tabulatoren falsch
-  sind; sonst entstünden Folgefehler.
+- Die semantische Analyse läuft nur, wenn höchstens der feste Endpunkt fehlt, Leerzeichen bzw. Tabulatoren falsch sind
+  oder eine nicht eingebundene Datei fehlerhaft ist; sonst entstünden Folgefehler.
 - `install.sh` installiert nach `~/.local`, als root nach `/usr/local`, und ergänzt `PATH` in `~/.profile` und
   vorhandenen Shell-Dateien.
 - Ein fehlender Zielordner wird angelegt. Eine übergebene Quelldatei wird nie mit dem erzeugten Programm überschrieben.
@@ -33,6 +33,9 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 - Master-Tabellen dürfen ein UTF-8-BOM und Windows-Zeilenenden enthalten. Zeilen nur aus Leerraum gelten als leer.
 - Ein Bruch der Gleitkomma-Tabelle, der beim Umwandeln in 256 Bit zu 0 oder 1 wird, liegt außerhalb des Bereichs.
 - „Kein Aufruf vor der Definition“ (REQ-SYN-07) gilt innerhalb einer Datei, nicht zwischen Dateien eines Zyklus.
+- Auch eine übergebene, aber nicht eingebundene Bibliothek wird geprüft, und ihre Fehler werden ausgegeben (REQ-FILE-04);
+  verwendet wird sie nicht (REQ-MOD-03).
+- Bei einer Einbindung nennen Meldungen die Spalte des Bibliotheknamens.
 
 ## Lexer und Parser
 
@@ -55,6 +58,8 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
   grammatisch `der Wert` das Subjekt ist.
 - `er`, `sie` und `es` als Subjekt stehen immer für eine einzelne Variable; das Verb steht dann in der Einzahl
   (`schenkt sie`, nicht `schenken sie`).
+- Bei `wird von <Variablen> ausgeführt und merkt sich das Ergebnis` gelten bei einem Plural-Subjekt `merkt` und `merken`
+  (ebenso `erinnert`/`erinnern`), weil grammatisch die Funktion das Subjekt ist.
 - Nach `heißt` ohne Klammern ist jede andere Operation als `+` oder `plus` ein Syntaxfehler.
 - Im Verlustteil von `befördert … und verliert dabei …` gelten auch die Synonyme von `verliert`.
 - Eine Funktion besitzt höchstens 1000 Parameter.
@@ -108,6 +113,9 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 - Listenmeldungen bei `übergibt` nennen den Empfänger.
 - Geben zwei Variablen ihre Listen weiter, ersetzt das Ergebnis den alten Inhalt. Ist keine davon eine Liste, werden ihre
   Werte an eine bestehende Liste angehängt.
+- Rechnet jemand anderes als die gefragte Person (`Lena rechnet es aus`), gilt die letzte Frage; das Ergebnis erhält, wer
+  rechnet.
+- Listen und Arrays sind keine Funktionsparameter, weil die EBNF (`param_type`) dafür keine Form kennt.
 
 ## Rechnen
 

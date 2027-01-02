@@ -1,0 +1,10 @@
+Ein Ort besteht aus einen Platz und eine Gasse.
+Ein Punkt besteht aus eine Breite und eine Tiefe.
+Wien ist ein Ort, besitzt den Platz "22" und besitzt die Gasse "b".
+Ziel ist ein Punkt, besitzt die Breite 5 und besitzt die Tiefe 382.
+Anna liest aus Wien die Zahl 22.
+Anna sagt ihren Namen.
+Berta liest aus Ziel den Namen "Anna".
+Berta sagt ihren Wert.
+Carla liest aus Wien die Zahl 23.
+Das Programm endet hier.

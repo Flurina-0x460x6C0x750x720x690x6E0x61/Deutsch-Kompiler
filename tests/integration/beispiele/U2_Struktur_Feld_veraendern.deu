@@ -1,0 +1,16 @@
+Eine Person besteht aus einen Namen, hat ein Alter, einen Wohnort und einen Kontostand.
+Paul ist eine Person, besitzt den Wohnort "Salzburg", sein Alter ist 25 und hat einen Kontostand von 5000€.
+Max ist eine Person, besitzt den Wohnort "Anna", sein Alter ist 30 und hat einen Kontostand von 1,5.
+Pauls Alter wird um 1 erhöht.
+Das Alter von Max wird um 1 erhöht.
+Pauls Alter verliert den Wert 3.
+Emma ist 0.
+Emma befördert Pauls Alter um 1 Jahr.
+Paul verliert 2 Jahre Alter.
+Das Feld Alter der Struktur Max zählt 5 dazu.
+Paul sagt sein Alter.
+Max sagt sein Alter.
+Der Wohnort von Max wird um 2 erhöht.
+Anna ist der Wert, der im Feld Wohnort der Struktur Max steht.
+Anna sagt ihren Namen.
+Das Programm endet hier.

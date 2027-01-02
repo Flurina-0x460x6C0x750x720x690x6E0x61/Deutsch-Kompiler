@@ -1,0 +1,12 @@
+Ein Auto besteht aus eine Farbe und ein Alter.
+Rad merkt sich: 'Rad nimmt eine Variable, wobei die erste "Wagen" heißt und ein Auto ist.
+Das Feld Alter der Struktur Wagen ist 99.
+Wagen sagt sein Alter.
+Rad gibt Wagen zurück.'.
+Max ist ein Auto, besitzt die Farbe "rot", sein Alter ist 3.
+Rad werden Max gegeben.
+Max sagt sein Alter.
+Otto übergibt Rad die Zahlen Max und merkt sich das Ergebnis, welches Rad zurückgibt.
+Otto sagt sein Alter.
+Max sagt sein Alter.
+Das Programm endet hier.

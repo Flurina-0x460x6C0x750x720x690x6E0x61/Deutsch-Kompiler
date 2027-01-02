@@ -141,6 +141,14 @@ void deu_liste_uebernimm(void* ziel, const void* quelle);
 void deu_liste_leeren(void* liste);
 /** @brief Hängt einen Wert an. @param liste Slot der Liste. @param wert Slot in der Elementart. */
 void deu_liste_anhaengen(void* liste, const void* wert);
+/**
+ * @brief Hängt alle Elemente einer Liste an eine andere an und wandelt sie in deren Elementart um (REQ-SYN-02).
+ *
+ * Liegt ein umgewandeltes Element außerhalb des Wertebereichs, endet das Programm mit dem Laufzeitfehler der Umwandlung.
+ * @param liste Slot der Zielliste. @param quelle Slot der Quelle; bleibt unverändert und darf dieselbe Liste sein.
+ * @param warnen Bitmaske wie bei deu_wandle_um; gilt für jedes Element einzeln.
+ */
+void deu_liste_anhaengen_liste(void* liste, const void* quelle, std::int64_t warnen);
 /** @brief Liefert die Länge. @param liste Slot der Liste. @return Anzahl der Elemente. */
 std::int64_t deu_liste_laenge(const void* liste);
 /** @brief Liest ein Element; außerhalb: Laufzeitfehler Listenindex (Exit-Code 8). @param ziel Zielslot. @param liste Liste. @param position Ganzzahl ab 1. */

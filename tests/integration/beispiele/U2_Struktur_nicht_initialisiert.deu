@@ -1,0 +1,10 @@
+Eine Person besteht aus einen Namen, hat ein Alter, einen Wohnort und einen Kontostand.
+Paul ist eine Person, sein Alter ist 25.
+Max ist eine Person, hat einen Kontostand von 2,5.
+Anna ist der Wert, der im Feld Kontostand der Struktur Paul steht.
+Anna sagt ihren Wert.
+Berta ist der Wert, der im Feld Wohnort der Struktur Paul steht.
+Berta sagt ihren Namen.
+Max sagt sein Alter.
+Max sagt seinen Namen.
+Das Programm endet hier.

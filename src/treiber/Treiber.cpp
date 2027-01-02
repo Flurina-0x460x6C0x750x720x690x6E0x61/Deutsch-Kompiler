@@ -63,16 +63,20 @@ std::vector<module::UebergebeneDatei> ladeDateien(const std::vector<std::string>
 /**
  * @brief Entscheidet, ob die semantische Analyse sinnvolle Meldungen liefert.
  *
- * Annahme: Fehlt eine Datei oder ist ein Satz nicht lesbar, würde die Semantik
- * nur Folgefehler melden (z. B. unbekannte Variablen). Sie läuft deshalb nur,
- * wenn höchstens Fehler vorliegen, die den Inhalt der Sätze nicht verändern.
+ * Annahme: Fehlt eine eingebundene Datei oder ist ein Satz nicht lesbar, würde
+ * die Semantik nur Folgefehler melden (z. B. unbekannte Variablen). Sie läuft
+ * deshalb nur, wenn alle Einbindungen aufgelöst sind und höchstens Fehler
+ * vorliegen, die den Inhalt der Sätze nicht verändern. Fehler in Dateien, die
+ * niemand einbindet, stören nicht (REQ-FILE-04).
+ * @param graph Aufgelöste Module.
  * @param sammler Bisherige Meldungen.
  * @return true, wenn analysiert werden soll.
  */
-bool istAnalysierbar(const diagnose::DiagnoseSammler& sammler) {
-    return std::ranges::all_of(sammler.alle(), [](const diagnose::Diagnose& meldung) {
+bool istAnalysierbar(const module::Modulgraph& graph, const diagnose::DiagnoseSammler& sammler) {
+    return !graph.module.empty() && graph.vollstaendig && std::ranges::all_of(sammler.alle(), [](const diagnose::Diagnose& meldung) {
         return meldung.schwere != diagnose::Schwere::FEHLER || meldung.vorlage == FEHLER_KEIN_FESTER_ENDPUNKT ||
-               meldung.vorlage == FEHLER_ZU_VIELE_LEERZEICHEN || meldung.vorlage == FEHLER_TABULATOR;
+               meldung.vorlage == FEHLER_ZU_VIELE_LEERZEICHEN || meldung.vorlage == FEHLER_TABULATOR ||
+               diagnose::exitCodeVon(meldung.fehlercode) == EXITCODE_DATEIFEHLER;
     });
 }
 
@@ -127,7 +131,7 @@ void kompiliere(const Aufrufkonfiguration& aufruf, const std::string& tabellenor
                 quelle::Quellverwaltung& quellen, diagnose::DiagnoseSammler& sammler) {
     const std::vector<module::UebergebeneDatei> dateien = ladeDateien(aufruf.dateien, quellen, sammler);
     const module::Modulgraph graph = module::loeseAuf(dateien, quellen, sammler);
-    if (graph.module.empty() || !istAnalysierbar(sammler)) {
+    if (!istAnalysierbar(graph, sammler)) {
         return;
     }
     const std::unique_ptr<semantik::Modell> modell = semantik::analysiere(graph, quellen, sammler);
