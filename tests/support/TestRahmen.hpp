@@ -1,75 +1,90 @@
 #ifndef TESTRAHMEN_HPP
 #define TESTRAHMEN_HPP
-
 /**
  * @file TestRahmen.hpp
- * @brief Komponente: Tests – geplantes minimales Testframework.
+ * @brief Kleines, abhängigkeitsfreies Testframework.
  *
- * Verantwortung:
- *   Stellt allen Unit-Tests eine kleine, abhängigkeitsfreie Infrastruktur
- *   bereit: Registrierung von Testfällen, Prüfmakros, verständliche
- *   Ausgabe und einen Exit-Code, den CTest auswerten kann.
- *
- * Rolle im Projekt:
- *   Nur für tests/. Jede Test-Quelldatei unter tests/unit/ wird zusammen
- *   mit einer gemeinsamen Hauptfunktion (geplant: tests/support/
- *   TestHauptprogramm.cpp) zu einem Testprogramm je Komponente gebaut und
- *   in tests/CMakeLists.txt bei CTest registriert.
+ * Aufbau eines Tests:
+ * @code
+ * #include "TestRahmen.hpp"
+ * TEST(Gruppe, Fall) {
+ *     PRUEFE(x > 0);
+ *     PRUEFE_GLEICH(erwartet, ist);
+ * }
+ * @endcode
+ * Jede Testdatei unter tests/unit/ wird ein eigenes Programm. Es führt alle
+ * Fälle aus oder nur die, deren Name mit dem ersten Argument beginnt.
  */
+#include <functional>
+#include <sstream>
+#include <string>
+#include <type_traits>
 
-// ---------------------------------------------------------------------------
-// Warum kein GoogleTest / Catch2?
-// ---------------------------------------------------------------------------
-//
-//   - Vorgabe: keine unnötigen externen Abhängigkeiten. GoogleTest müsste
-//     per FetchContent (Netzwerkzugriff beim Konfigurieren) oder als
-//     Systempaket eingebunden werden.
-//   - Der Bedarf ist klein: Gleichheit von Werten, Token-Folgen, Diagnose-
-//     Listen und Zwischencode-Textausschnitten prüfen. Das deckt ein
-//     Framework mit wenigen hundert Zeilen ab.
-//   - Die eigentliche Qualitätssicherung erfolgt über die dateibasierten
-//     Integrationstests (tests/integration/), die kein Framework brauchen.
-//   - Ein späterer Wechsel bleibt einfach, da die Makronamen an gängige
-//     Frameworks angelehnt werden.
-//
-// ---------------------------------------------------------------------------
-// Geplante Typen und Schnittstellen
-// ---------------------------------------------------------------------------
-//
-//   - Testfall-Registrierung: Makro, das eine Testfunktion mit Namen
-//     (Gruppe + Fall, z. B. „Lexer.DezimalkommaOhneLeerzeichen“) über ein
-//     statisches Registrierungsobjekt in eine globale Liste einträgt.
-//   - Prüfmakros:
-//       PRUEFE(Bedingung)               – bricht den Testfall NICHT ab
-//       PRUEFE_GLEICH(erwartet, ist)    – gibt beide Werte aus
-//       VERLANGE(Bedingung)             – bricht den Testfall ab (wenn
-//                                          weitere Prüfungen sinnlos sind)
-//       PRUEFE_ENTHAELT(Text, Teil)     – für Zwischencode- und Meldungstexte
-//     Jede Meldung enthält Datei und Zeile des Tests.
-//   - Ausgabe von Werten: über eine überladbare Hilfsfunktion
-//     „alsText“, die Komponenten für eigene Typen (Token, Diagnose,
-//     Typ) bereitstellen können.
-//   - Hauptprogramm: führt alle oder per Argument gefilterte Tests aus
-//     (Filter = Namenspräfix), druckt Zusammenfassung „N bestanden,
-//     M fehlgeschlagen“ und liefert Exit-Code 0 nur ohne Fehlschläge.
-//   - Hilfen für Testdaten:
-//       * Quelltext aus String erzeugen (ohne Dateisystem) – erfordert,
-//         dass quelle/Quelldatei auch aus Speicher erzeugbar ist.
-//       * Temporäres Verzeichnis für Dateiprüfungs-Tests.
-//       * Vergleich von Diagnoselisten (Meldung, Zeile, Spalte) statt
-//         vollständiger Texte, damit Textänderungen nicht alle Tests
-//         brechen.
-//
-// ---------------------------------------------------------------------------
-// Randfälle
-// ---------------------------------------------------------------------------
-//
-//   - Ausnahmen in Testfällen werden gefangen und als Fehlschlag gemeldet.
-//   - Statische Initialisierungsreihenfolge: Die globale Testliste wird
-//     über eine Funktion mit lokaler statischer Variable bereitgestellt.
-//   - Testfunktionen, die einen internen Fehlercode zurückgeben, verwenden
-//     den negierten Wert aus diagnose/Fehlercodes.hpp. Diese negativen Codes
-//     stehen in einer eigenen Header-Datei im Ordner tests (geplant) und
-//     gelten nur als Rückgabewerte, nicht als Exit-Codes (NFR-04).
+namespace deutsch::test {
+
+/** @brief Beendet einen Testfall vorzeitig. */
+struct Abbruch {};
+
+/** @brief Nimmt einen Testfall auf. @param name Name. @param funktion Testfunktion. @return true. */
+bool registriere(std::string name, std::function<void()> funktion);
+
+/** @brief Vermerkt einen Fehlschlag im laufenden Testfall und gibt ihn aus. @param datei Quelldatei. @param zeile Zeile. @param text Beschreibung. */
+void fehlschlag(const char* datei, int zeile, const std::string& text);
+
+/** @brief Stellt einen Wert für Fehlschläge dar. @param wert Wert. @return Text; Aufzählungen als Zahl, nicht darstellbare Typen als "<?>". */
+template <class T> std::string zeige(const T& wert) {
+    std::ostringstream aus;
+    if constexpr (std::is_enum_v<T>) {
+        aus << static_cast<long long>(wert);
+    } else if constexpr (requires { aus << wert; }) {
+        aus << std::boolalpha << wert;
+    } else {
+        aus << "<?>";
+    }
+    return aus.str();
+}
+
+/** @brief Vergleicht zwei Werte und meldet Unterschiede. @param erwartet Erwarteter Wert. @param ist Tatsächlicher Wert. @param datei Quelldatei. @param zeile Zeile. */
+template <class A, class B> void pruefeGleich(const A& erwartet, const B& ist, const char* datei, int zeile) {
+    bool gleich = false;
+    if constexpr (std::is_integral_v<A> && std::is_integral_v<B> && !std::is_same_v<A, bool> && !std::is_same_v<B, bool>) {
+        gleich = static_cast<long long>(erwartet) == static_cast<long long>(ist);
+    } else {
+        gleich = erwartet == ist;
+    }
+    if (!gleich) {
+        fehlschlag(datei, zeile, "erwartet: " + zeige(erwartet) + "\n      ist:      " + zeige(ist));
+    }
+}
+
+} // namespace deutsch::test
+
+/** @brief Definiert einen Testfall. */
+#define TEST(gruppe, fall)                                                                                             \
+    static void test_##gruppe##_##fall();                                                                              \
+    [[maybe_unused]] static const bool registriert_##gruppe##_##fall =                                                 \
+        deutsch::test::registriere(#gruppe "." #fall, test_##gruppe##_##fall);                                         \
+    static void test_##gruppe##_##fall()
+/** @brief Prüft eine Bedingung, ohne den Testfall abzubrechen. */
+#define PRUEFE(...)                                                                                                    \
+    do {                                                                                                               \
+        if (!(__VA_ARGS__)) deutsch::test::fehlschlag(__FILE__, __LINE__, #__VA_ARGS__);                                \
+    } while (false)
+/** @brief Prüft auf Gleichheit und gibt beide Werte aus. */
+#define PRUEFE_GLEICH(erwartet, ...) deutsch::test::pruefeGleich((erwartet), (__VA_ARGS__), __FILE__, __LINE__)
+/** @brief Prüft eine Bedingung und bricht den Testfall bei einem Fehlschlag ab. */
+#define VERLANGE(...)                                                                                                  \
+    do {                                                                                                               \
+        if (!(__VA_ARGS__)) {                                                                                          \
+            deutsch::test::fehlschlag(__FILE__, __LINE__, #__VA_ARGS__);                                                \
+            throw deutsch::test::Abbruch{};                                                                            \
+        }                                                                                                              \
+    } while (false)
+/** @brief Prüft, ob ein Text einen Teiltext enthält. */
+#define PRUEFE_ENTHAELT(text, teil)                                                                                    \
+    do {                                                                                                               \
+        if (std::string(text).find(teil) == std::string::npos)                                                         \
+            deutsch::test::fehlschlag(__FILE__, __LINE__, "\"" + std::string(text) + "\" enthält nicht \"" + (teil) + "\""); \
+    } while (false)
 
 #endif // TESTRAHMEN_HPP

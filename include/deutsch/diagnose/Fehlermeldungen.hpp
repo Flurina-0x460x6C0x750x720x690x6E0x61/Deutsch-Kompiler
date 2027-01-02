@@ -307,7 +307,7 @@
 // weil die Person, die das Programm bedient, wissen soll, bei welcher Datei
 // eine Operation fehlschlägt.
 
-#define LAUFZEITFEHLER_GANZZAHL_AUSSERHALB_WERTEBEREICH "[LAUFZEITFEHLER]: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Ganzzahlen geht von '-2^{255}' bis '2^{255} - 1'."
+#define LAUFZEITFEHLER_GANZZAHL_AUSSERHALB_WERTEBEREICH "[LAUFZEITFEHLER]: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Ganzzahlen geht von '-2^{128}' bis '2^{128} - 1'."
 #define LAUFZEITFEHLER_GLEITKOMMAZAHL_AUSSERHALB_WERTEBEREICH "[LAUFZEITFEHLER]: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Gleitkommazahlen geht von '-1,61 × 10^{78913}' bis '+1,61 × 10^{78913}'."
 #define LAUFZEITFEHLER_GANZZAHLRECHNUNG_AUSSERHALB_WERTEBEREICH "[LAUFZEITFEHLER]: Ergebnis der Ganzzahlrechnung liegt außerhalb des Wertebereichs."
 #define LAUFZEITFEHLER_KOMMAZAHLRECHNUNG_AUSSERHALB_WERTEBEREICH "[LAUFZEITFEHLER]: Ergebnis der Kommazahlrechnung liegt außerhalb des Wertebereichs und würde ±Unendlich werden."
@@ -349,5 +349,63 @@
 // <Wert> ist dann die UTF-8-Byte-Summe der Eingabe bzw. 0, und die Variable
 // behält die Eingabe als Text (REQ-SYN-18).
 #define HINWEIS_EINGABE_KEINE_ZAHL "[HINWEIS]: Die Eingabe \"<Eingabe>\" ist keine Zahl und wird in die Zahl <Wert> umgewandelt."
+
+// =============================================================================
+// Ergänzte Meldungen
+// =============================================================================
+// Die Spezifikation verlangt diese Meldungen, legt ihren Wortlaut aber nicht
+// fest. Die Texte sind Annahmen (Annahmen.md, Abschnitt "Ergänzte Meldungen").
+
+// --- Kommandozeile und Ausgabedatei ---
+#define FEHLER_AUSGABE_UEBERSCHREIBT_QUELLDATEI "[FEHLER]: <Datei>: Das Programm kann nicht unter dem Namen einer übergebenen Quelldatei gespeichert werden."
+#define FEHLER_AUSGABE_NICHT_GESCHRIEBEN "[FEHLER]: <Datei>: Das Programm konnte nicht gespeichert werden."
+#define FEHLER_INTERN "[FEHLER]: Interner Fehler des Kompilers: <Grund>"
+
+// --- Syntax ---
+#define FEHLER_SYNTAX "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Satz ist keine gültige Anweisung. <Grund>"
+#define FEHLER_ANFUEHRUNGSZEICHEN_NICHT_GESCHLOSSEN "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Das Anführungszeichen '<Zeichen>' wird nicht geschlossen."
+#define FEHLER_KLAMMER_NICHT_GESCHLOSSEN "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Klammer '<Zeichen>' wird nicht geschlossen."
+#define WARNUNG_SATZANFANG_KLEIN "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Der Satz beginnt mit dem kleingeschriebenen Wort '<Wort>'. Ein Satz beginnt mit einem Großbuchstaben."
+
+// --- Bibliotheken ---
+#define HINWEIS_BIBLIOTHEK_MEHRFACH_EINGEBUNDEN "[HINWEIS]: <Datei>:<Zeile>:<Spalte>: Die Bibliothek '<Bibliothekname>' wird in dieser Datei mehrfach eingebunden. Nur die erste Einbindung ist gültig."
+#define FEHLER_BIBLIOTHEK_NICHT_EINGEBUNDEN "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Bibliothek '<Bibliothekname>' wird in dieser Datei nicht eingebunden."
+
+// --- Typen und Semantik ---
+#define WARNUNG_LISTE_GEMISCHT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Liste '<Listenname>' enthält Werte mit verschiedenen Typen. Alle Werte werden in den Typ <Typ> umgewandelt."
+#define WARNUNG_SCHLEIFENVARIABLE_NIE_VERAENDERT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Variable '<Name>' der Schleifenbedingung wird in der Schleife nie verändert."
+#define WARNUNG_ENDLOSSCHLEIFE "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Schleife endet nie."
+#define FEHLER_UNBEKANNTE_FUNKTION "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Funktion '<Name>' existiert nicht."
+#define FEHLER_UNBEKANNTE_STRUKTUR "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Struktur '<Name>' existiert nicht."
+#define FEHLER_FUNKTION_VOR_DEFINITION "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Funktion '<Name>' wird aufgerufen, bevor sie definiert wird."
+#define FEHLER_FUNKTION_DOPPELT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Funktion '<Name>' mit <Anzahl> Parametern ist schon definiert."
+#define FEHLER_STRUKTUR_DOPPELT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Struktur '<Name>' ist schon definiert."
+#define FEHLER_NAME_MEHRFACH_VERWENDET "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Name '<Name>' wird schon als <Variable/Funktion/Struktur> verwendet."
+#define FEHLER_PARAMETER_DOPPELT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Parameter '<Name>' ist schon definiert."
+#define FEHLER_REKURSION_OHNE_ENDE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Funktion '<Name>' ruft sich selbst auf, ohne dass davor eine Bedingung den Aufruf beendet."
+#define FEHLER_FUNKTION_OHNE_ERGEBNIS "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Funktion '<Name>' gibt keinen Wert zurück, der gespeichert werden kann."
+#define FEHLER_FALSCHE_FUNKTION_GIBT_ZURUECK "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Aufgerufen wird die Funktion '<Name>', zurückgeben soll das Ergebnis jedoch '<Zurückgebende>'."
+#define FEHLER_PARAMETER_UNBEKANNT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Funktion '<Funktionsname>' besitzt keinen Parameter '<Name>'."
+#define FEHLER_PARAMETER_MEHRFACH_UEBERGEBEN "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Dem Parameter '<Name>' der Funktion '<Funktionsname>' wird mehr als ein Wert übergeben."
+#define FEHLER_REFERENZ_BRAUCHT_VARIABLE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Der Parameter '<Name>' ist eine Referenz. Übergeben werden muss eine Variable mit dem Typ <Typ>."
+#define FEHLER_ANZAHL_WERTE_FALSCH "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Gerechnet werden soll mit <Anzahl erwartet> Werten, vorhanden sind <Anzahl vorhanden>."
+#define FEHLER_FELD_UNBEKANNT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Struktur '<Strukturname>' besitzt kein Feld '<Name>'."
+#define FEHLER_FELD_DOPPELT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Das Feld '<Name>' der Struktur '<Strukturname>' wird mehrfach angegeben."
+#define FEHLER_TYP_NICHT_ERLAUBT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Ein Wert mit dem Typ <Typ> kann hier nicht verwendet werden. Erwartet wird <Erwartet>."
+#define FEHLER_KEINE_LISTE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Variable '<Name>' ist keine Liste."
+#define FEHLER_KEIN_ARRAY "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Variable '<Name>' ist kein Array."
+#define FEHLER_KEINE_STRUKTUR "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Variable '<Name>' ist keine Strukturvariable."
+#define FEHLER_ARRAYGROESSE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Größe '<Zahl>' ist für ein Array nicht erlaubt. Erlaubt sind Ganzzahlen ab 1."
+#define FEHLER_ARRAYDIMENSION "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Das Array '<Name>' besitzt <eine Dimension/zwei Dimensionen>. Der Zugriff passt nicht dazu."
+#define FEHLER_SCHLEIFENSTEUERUNG_AUSSERHALB "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Diese Anweisung darf nur innerhalb einer Schleife verwendet werden."
+#define FEHLER_ANWEISUNG_NUR_IN_FUNKTION "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Diese Anweisung darf nur innerhalb einer Funktion verwendet werden."
+#define FEHLER_ANWEISUNG_NUR_AUF_OBERSTER_EBENE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Diese Anweisung darf nur außerhalb von Funktionen, Schleifen und Verzweigungen verwendet werden."
+#define FEHLER_KEIN_SUBJEKT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Das Wort '<Wort>' bezieht sich auf keine Variable."
+#define FEHLER_OHNE_FRAGE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: '<Name>' rechnet etwas aus, wurde davor jedoch nichts gefragt."
+#define FEHLER_FRAGE_OHNE_RECHNUNG "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Aus der Frage geht keine Rechnung hervor."
+
+// --- Laufzeit ---
+#define LAUFZEITFEHLER_KEIN_SPEICHER "[LAUFZEITFEHLER]: Es ist kein Speicher mehr vorhanden."
+#define LAUFZEITFEHLER_STAPEL_VOLL "[LAUFZEITFEHLER]: Es wurden zu viele Funktionen ineinander aufgerufen."
 
 #endif // FEHLERMELDUNGEN_HPP

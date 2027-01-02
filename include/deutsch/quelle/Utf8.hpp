@@ -1,95 +1,72 @@
 #ifndef UTF8_HPP
 #define UTF8_HPP
 /**
- * Datei:       include/deutsch/quelle/Utf8.hpp
- * Komponente:  quelle (Namensraum deutsch::quelle::utf8)
- *
- * Verantwortung
- * -------------
- * Hilfsfunktionen für UTF-8 ohne externe Bibliotheken: Validierung,
- * Dekodierung einzelner Codepoints, Zeichenklassifikation für den Lexer und
- * Groß-/Kleinschreibungs-Abbildung für deutsche Buchstaben.
- *
- * Rolle in der Pipeline
- * ---------------------
- * - Vorprüfung: Validierung der vollständigen Datei (REQ-FILE-04).
- * - Quelldatei: Zählen von Codepoints für Spaltenangaben (NFR-02).
- * - Lexer: Dekodieren und Klassifizieren (Großbuchstabe? Buchstabe? Ziffer?
- *   Leerraum? Währungssymbol? außerhalb von Strings erlaubt?) für
- *   REQ-LEX-01 und REQ-FILE-05.
- * - Konstantenfaltung / Semantik: Byte-Summe für String→Zahl (REQ-SYN-02)
- *   ist trivial und braucht diese Datei nicht; die Groß-/Klein-Tabellen
- *   können aber zur Compile-Zeit-Faltung von Ausgaben verwendet werden.
- *
- * Hinweis: Die Laufzeitbibliothek (runtime/) benötigt dieselbe Groß-/Klein-
- * Abbildung (REQ-SYN-04), ist aber bewusst unabhängig vom Kompiler. Die
- * Tabellen sollten daher in beiden Komponenten aus derselben Definition
- * stammen (z. B. eine gemeinsame, rein datenhaltige Tabelle, die von beiden
- * eingebunden wird) oder durch Tests auf Gleichheit geprüft werden.
+ * @file Utf8.hpp
+ * @brief Hilfsfunktionen für UTF-8-Text.
  */
+#include <cstddef>
+#include <string>
+#include <string_view>
 
-// =============================================================================
-// Geplante Typen und Schnittstellen
-// =============================================================================
-//
-// Typ Codepoint – vorzeichenlose 32-Bit-Ganzzahl.
-//
-// Struktur DekodierErgebnis
-//   - Codepoint, Länge in Bytes (1–4), Flag „gültig“.
-//
-// Funktion dekodiere(Sicht, Offset) → DekodierErgebnis
-//   - Dekodiert genau einen Codepoint ab Offset.
-//
-// Funktion validiere(Bytes) → optional ByteOffset des ersten Fehlers
-//   - Leer bei gültigem UTF-8; sonst Offset der ersten ungültigen Sequenz.
-//
-// Funktion zaehleCodepoints(Sicht) → Anzahl
-//
-// Funktion kodiere(Codepoint, Ziel) – hängt die UTF-8-Kodierung an.
-//
-// Klassifikation (alle mit Codepoint als Eingabe):
-//   - istGrossbuchstabe – A–Z, Ä, Ö, Ü, ẞ (REQ-LEX-01).
-//   - istKleinbuchstabe – a–z, ä, ö, ü, ß.
-//   - istBuchstabe – beide zusammen; andere Buchstaben (é, ñ …) sind
-//     außerhalb von Strings nicht zulässig.
-//   - istZiffer – nur ASCII 0–9.
-//   - istBezeichnerStart / istBezeichnerFolge – der reguläre Ausdruck
-//     [A-ZÄÖÜẞ][a-zäöüß0-9_]* aus REQ-LEX-01, zentral an EINER Stelle.
-//     Großbuchstaben sind nur als erstes Zeichen erlaubt, der Unterstrich
-//     überall außer als erstes.
-//   - istWhitespace – Leerzeichen, Tabulator, LF, CR. Das geschützte
-//     Leerzeichen (U+00A0) gehört nicht dazu.
-//   - istAnfuehrungszeichen – die sechs zulässigen Arten " ' ´ ` „ “ » «
-//     mit Art und Rolle (öffnend/schließend), REQ-LEX-03.
-//   - istWaehrungssymbol – Unicode-Kategorie Sc, Stand Unicode 15.0
-//     (Synonyme.md, Abschnitt 10).
-//   - istImQuelltextErlaubt – außerhalb von Strings und Anmerkungen nur
-//     deutsche Buchstaben, Ziffern, Satzzeichen, Leerraum und
-//     Währungssymbole (REQ-FILE-05); alles andere meldet der Lexer mit
-//     FEHLER_ZEICHEN_NICHT_ERLAUBT.
-//
-// Groß-/Kleinschreibung (REQ-SYN-04):
-//   - zuGross(Text) / zuKlein(Text) – ganze Zeichenketten, locale-
-//     unabhängig, ASCII + Latin-1-Supplement (ä↔Ä, ö↔Ö, ü↔Ü, é↔É ...; in
-//     Strings ist jedes Zeichen erlaubt).
-//   - ß ↔ ẞ: zuGross liefert „ẞ“, nicht „SS“. Die Anzahl der Codepoints
-//     bleibt gleich, die Byte-Länge nicht (ß 2 Bytes, ẞ 3 Bytes).
+namespace deutsch::quelle {
 
-// =============================================================================
-// Zusammenspiel mit anderen Komponenten
-// =============================================================================
-//
-// Wird von quelle/Quelldatei, vorpruefung/Dateipruefung, lexer/Lexer und
-// semantik/Konstantenfaltung verwendet. Hat selbst keine Abhängigkeiten.
+/** @brief Ein dekodiertes Zeichen und seine Länge in Bytes. */
+struct Zeichen {
+    char32_t wert = 0;        ///< Codepoint; U+FFFD bei ungültiger Bytefolge.
+    std::size_t laenge = 0;   ///< Anzahl der Bytes; 0 am Textende, 1 bei ungültiger Bytefolge.
+};
 
-// =============================================================================
-// Geklärte Fragen
-// =============================================================================
-//
-// - F-011: Gezählt werden Codepoints, keine Grapheme (NFR-02).
-// - F-013: Nur deutsche Buchstaben, Ziffern und Unterstrich; ẞ ist als erstes
-//   Zeichen zulässig; keine Unicode-Normalisierung (REQ-LEX-01).
-// - F-020: Sechs Anführungszeichenarten, auch typografische (REQ-LEX-03).
-// - F-065: ß wird zu ẞ (REQ-SYN-04).
+/**
+ * @brief Dekodiert das Zeichen an einer Stelle.
+ * @param text UTF-8-Text.
+ * @param stelle Byteversatz des Zeichens.
+ * @return Zeichen mit Länge; Länge 0, wenn die Stelle am oder hinter dem Ende liegt.
+ */
+Zeichen dekodiere(std::string_view text, std::size_t stelle);
 
+/**
+ * @brief Prüft einen Text streng auf gültiges UTF-8 (RFC 3629).
+ * @param text Zu prüfende Bytes.
+ * @return true, wenn jede Bytefolge gültig ist (keine überlangen Formen, keine
+ *         Ersatzzeichen U+D800–U+DFFF, nichts über U+10FFFF); leerer Text ist gültig.
+ */
+bool istGueltigesUtf8(std::string_view text);
+
+/**
+ * @brief Kodiert einen Codepoint als UTF-8.
+ * @param zeichen Gültiger Unicode-Codepoint.
+ * @return UTF-8-Bytefolge.
+ */
+std::string kodiere(char32_t zeichen);
+
+/**
+ * @brief Zählt die Codepoints eines gültigen UTF-8-Texts.
+ * @param text UTF-8-Text.
+ * @return Anzahl der Codepoints.
+ */
+std::size_t anzahlZeichen(std::string_view text);
+
+/**
+ * @brief Prüft auf einen Großbuchstaben nach REQ-LEX-01.
+ * @param zeichen Codepoint.
+ * @return true bei A–Z, Ä, Ö, Ü, ẞ.
+ */
+bool istGrossbuchstabe(char32_t zeichen);
+
+/**
+ * @brief Prüft auf einen Kleinbuchstaben nach REQ-LEX-01.
+ * @param zeichen Codepoint.
+ * @return true bei a–z, ä, ö, ü, ß.
+ */
+bool istKleinbuchstabe(char32_t zeichen);
+
+/**
+ * @brief Wandelt den ersten Buchstaben eines Worts in einen Kleinbuchstaben um (REQ-LEX-01a).
+ * @param wort UTF-8-Wort, darf leer sein.
+ * @return Wort mit kleinem Anfangsbuchstaben; unverändert, wenn es nicht mit
+ *         einem deutschen Großbuchstaben beginnt.
+ */
+std::string mitKleinemAnfang(std::string_view wort);
+
+} // namespace deutsch::quelle
 #endif // UTF8_HPP

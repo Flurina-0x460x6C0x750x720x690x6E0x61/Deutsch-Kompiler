@@ -2,54 +2,44 @@
 # Testkonfiguration
 #
 # Struktur:
-#   tests/support/      eigenes, abhängigkeitsfreies Mini-Testframework
-#                       (TestRahmen.hpp – Begründung dort)
-#   tests/unit/<komp>/  Unit-Tests je Kompiler-Komponente
+#   tests/support/      eigenes, abhängigkeitsfreies Mini-Testframework (TestRahmen.hpp)
+#   tests/unit/<komp>/  Unit-Tests je Komponente; jede Datei *Test.cpp wird
+#                       automatisch ein eigenes Testprogramm
 #   tests/integration/  End-to-End-Tests mit den Beispielen der Spezifikation
 #
-# Stand: Die Testdateien enthalten bisher nur die geplanten Testfälle als
-# Kommentare. Sie werden registriert, sobald die jeweilige Komponente und das
-# Testframework implementiert sind, z. B.:
-#
-#   deutsch_unittest(LexerTest
-#       QUELLEN unit/lexer/LexerTest.cpp
-#       KOMPONENTEN lexer)
-#
-# Die gemeinsame Hauptfunktion aller Testprogramme ist als
-# support/TestHauptprogramm.cpp geplant (siehe support/TestRahmen.hpp) und wird
-# dann von deutsch_unittest automatisch zu jedem Test hinzugefügt.
-#
-# Jeder Unit-Test wird ein eigenes Programm; ein Exit-Code ungleich 0
-# bedeutet „fehlgeschlagen“ (CTest-Konvention). Labels erlauben gezielte
-# Läufe, z. B. `ctest -L lexer`.
+# Ein Exit-Code ungleich 0 bedeutet „fehlgeschlagen“ (CTest-Konvention). Labels
+# erlauben gezielte Läufe, z. B. `ctest -L lexer`.
 # ==============================================================================
 
-# deutsch_unittest(<name> QUELLEN <dateien...> KOMPONENTEN <komponenten...>)
-function(deutsch_unittest name)
-    cmake_parse_arguments(ARG "" "" "QUELLEN;KOMPONENTEN" ${ARGN})
+add_library(deutsch_testrahmen STATIC support/TestHauptprogramm.cpp)
+target_include_directories(deutsch_testrahmen PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/support)
+target_compile_features(deutsch_testrahmen PUBLIC cxx_std_20)
+target_link_libraries(deutsch_testrahmen PRIVATE deutsch_warnungen deutsch_sanitizer)
 
-    add_executable(${name} ${ARG_QUELLEN})
-    target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/support)
-    foreach(komp IN LISTS ARG_KOMPONENTEN)
-        target_link_libraries(${name} PRIVATE deutsch_${komp})
+# deutsch_unittests(<ordner> <bibliotheken...>) registriert unit/<ordner>/*Test.cpp.
+function(deutsch_unittests ordner)
+    file(GLOB dateien CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/unit/${ordner}/*Test.cpp)
+    foreach(datei IN LISTS dateien)
+        get_filename_component(name ${datei} NAME_WE)
+        add_executable(${name} ${datei})
+        target_include_directories(${name} PRIVATE
+            ${PROJECT_SOURCE_DIR}/src/${ordner} ${PROJECT_SOURCE_DIR}/runtime/src)
+        target_link_libraries(${name} PRIVATE deutsch_testrahmen ${ARGN} deutsch_sanitizer)
+        add_test(NAME ${name} COMMAND ${name})
+        set_tests_properties(${name} PROPERTIES LABELS "unit;${ordner}" TIMEOUT 300)
     endforeach()
-    target_link_libraries(${name} PRIVATE deutsch_warnungen deutsch_sanitizer)
-
-    add_test(NAME ${name} COMMAND ${name})
-    set_tests_properties(${name} PROPERTIES LABELS "unit;${ARG_KOMPONENTEN}")
 endfunction()
 
-# Geplante Unit-Tests (Registrierung folgt mit der Implementierung):
-#   unit/quelle/Utf8Test.cpp                     → quelle
-#   unit/vorpruefung/DateipruefungTest.cpp       → vorpruefung
-#   unit/diagnose/DiagnoseSammlerTest.cpp        → diagnose
-#   unit/lexer/LexerTest.cpp                     → lexer
-#   unit/parser/ParserTest.cpp                   → parser
-#   unit/module/AbhaengigkeitsgraphTest.cpp      → module
-#   unit/semantik/TyppruefungTest.cpp            → semantik
-#   unit/semantik/KonstantenfaltungTest.cpp      → semantik
-#   unit/semantik/DialogAnalyseTest.cpp          → semantik
-#   unit/codegen/CodegenTest.cpp                 → codegen
-#   unit/treiber/KommandozeileTest.cpp           → treiber
+deutsch_unittests(quelle deutsch_quelle)
+deutsch_unittests(diagnose deutsch_diagnose)
+deutsch_unittests(vorpruefung deutsch_vorpruefung)
+deutsch_unittests(lexer deutsch_lexer)
+deutsch_unittests(parser deutsch_parser)
+deutsch_unittests(module deutsch_module deutsch_parser)
+deutsch_unittests(semantik deutsch_semantik deutsch_parser)
+deutsch_unittests(codegen deutsch_codegen deutsch_parser)
+deutsch_unittests(treiber deutsch_treiber)
+deutsch_unittests(zahlen deutsch_zahlen)
+deutsch_unittests(laufzeit deutsch_laufzeittest)
 
 add_subdirectory(integration)

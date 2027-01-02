@@ -1,353 +1,611 @@
 #ifndef AST_HPP
 #define AST_HPP
 /**
- * ============================================================================
- *  Datei:        include/deutsch/ast/Ast.hpp
- *  Komponente:   ast (Abstrakter Syntaxbaum)
- *  Namespace:    deutsch::ast
- * ============================================================================
+ * @file Ast.hpp
+ * @brief Abstrakter Syntaxbaum (EBNF, Spezifikation 3.2).
  *
- *  Verantwortung
- *  -------------
- *  Definiert die vollständige Knotenhierarchie des Abstrakten Syntaxbaums
- *  (AST). Der AST ist die zentrale Datenstruktur zwischen Parser, Semantik
- *  und Codegenerierung. Er bildet die Produktionen der EBNF (Spez. 3.2) auf
- *  wenige, semantisch sinnvolle Knotenarten ab – NICHT 1:1 auf jede
- *  Phrasenvariante. Synonyme Formulierungen (Synonyme.md, z. B. „berechnet
- *  das Produkt von“ und „multipliziert“) ergeben denselben Knoten; die
- *  ursprüngliche Formulierung wird nur für Diagnosen mitgeführt.
- *
- *  Rolle in der Pipeline
- *  ---------------------
- *    Lexer → Parser → [AST] → Semantik (annotiert den AST) → Codegen
- *  Der Parser erzeugt den AST; die Semantik-Pässe lesen ihn und füllen die
- *  Annotationsslots (Typ, aufgelöstes Symbol, Konstantenwert). Die
- *  Codegenerierung liest nur den annotierten AST.
- *
- * ----------------------------------------------------------------------------
- *  Geplante Typen und Schnittstellen
- * ----------------------------------------------------------------------------
- *
- *  1. Gemeinsame Basis
- *
- *   - Knoten (abstrakte Basisklasse aller Knoten)
- *       * bereich: Quellbereich (Start- und Endposition, DateiId) – Pflicht
- *         für jede Diagnose (NFR-02).
- *       * art: Aufzählung KnotenArt (für schnelles Unterscheiden ohne RTTI,
- *         auch für AstAusgabe genutzt).
- *       * virtuelle Methode zum Annehmen eines Besuchers (siehe
- *         AstBesucher.hpp).
- *       * nicht kopierbar, nur verschiebbar.
- *
- *   - Anweisung (abstrakt, erbt Knoten) – alle Anweisungsarten.
- *   - Ausdruck (abstrakt, erbt Knoten) – alle Wert liefernden Teile.
- *
- *   - Besitzverhältnisse: Jeder Elternknoten besitzt seine Kinder exklusiv
- *     über std::unique_ptr; Listen von Kindern als std::vector von
- *     unique_ptr. Querverweise (z. B. von einer Variablenreferenz auf ihr
- *     Symbol, von einem Pronomen auf den Bezugsknoten) sind NICHT besitzend
- *     (rohe Zeiger oder Ids) und werden erst von der Semantik gesetzt.
- *
- *   - Annotationsslots (in Ausdruck bzw. relevanten Anweisungen):
- *       * typ          – Typ-Id (vom AST aus nur ein undurchsichtiger
- *                        Verweis; der AST hängt NICHT von der
- *                        Semantik-Komponente ab)
- *       * symbol       – Id des aufgelösten Symbols (Symboltabelle)
- *       * konstante    – optionaler Compile-Zeit-Wert (Konstantenfaltung)
- *       * konvertierung – vermerkte implizite Konvertierung (z. B.
- *                        „String→Zahl“, REQ-SYN-02), damit Codegen sie
- *                        umsetzt.
- *
- *  2. Hilfsstrukturen (keine Knoten, Wertobjekte)
- *
- *   - Bezeichner: Name (UTF-8), Quellbereich.
- *   - PluralSubjekt: Art {DIE_ZWEI, BEIDE, AUSGESCHRIEBEN} + Liste der
- *     Variablen (Anzahl erweiterbar). Bei AUSGESCHRIEBEN („Anna und Paula“)
- *     füllt der Parser die Liste, bei „die zwei“/„beide“ die
- *     Pronomenaufloesung (REQ-LEX-09). Jede Anweisung mit Subjekt trägt
- *     entweder einen Bezeichner oder ein PluralSubjekt; sie wird einmal
- *     ausgeführt.
- *   - Einheit: Originaltext + Kategorie {KM, M, G, KILO, JAHR, WAEHRUNG,
- *     KEINE}. Kein Einfluss auf Rechnungen und Ausgaben; außer JAHR wird
- *     der Wert als `double` gespeichert (REQ-SYN-17).
- *   - Wertnomen: Originaltext, Grundform (Nominativ Singular) und Kategorie
- *     {NUR_ZAHLEN, NUR_TEXT, JEDER_TYP} laut Synonyme.md, Abschnitt 8. Es
- *     bestimmt die Typprüfung der Ausgabe (REQ-SYN-10), den Typ einer
- *     Eingabe (REQ-SYN-18) und das gleichnamige Feld einer Struktur.
- *   - PronomenInfo: Originalwort und Bezugsknoten (von der
- *     Pronomenaufloesung gesetzt). Das Genus wird nicht geprüft
- *     (REQ-LEX-02).
- *   - Ordinal: Zahl ab 1 + Originalwort (REQ-LEX-09).
- *   - Position: Literal oder Bezeichner, Zählung ab 1 (EBNF
- *     list_position).
- *   - FeldInit: Feldname, Wert-Ausdruck, Einheit.
- *   - ParameterAngabe: Ordinal, optionaler Name, optionaler Typ {ZAHL,
- *     GLEITKOMMAZAHL, TEXT, VARIABLE, Strukturname}, Referenz-Flag.
- *   - Rechenart: {SUMME, DIFFERENZ, PRODUKT, QUOTIENT}.
- *   - Vergleichsart: {GROESSER, KLEINER, GROESSER_GLEICH, KLEINER_GLEICH,
- *     GLEICH, UNGLEICH} + Originalwort („länger“/„kürzer“ vergleichen bei
- *     Strings die Länge) + Flag „mit als“ (REQ-SYN-15, REQ-SEM-02).
- *   - Schreibweise der Ausgabe: {NORMAL, GROSS, KLEIN} (REQ-SYN-04).
- *   - Dateimodus: {ANHAENGEN, UEBERSCHREIBEN} (REQ-SYN-06).
- *
- *  3. Ausdrucksknoten
- *
- *   - ZahlLiteral        – Ganzzahl (256 Bit mit Vorzeichen) oder
- *                          Gleitkommazahl (binary256); exakter Dezimalwert
- *                          und Originaltext, weil der Wertebereich erst mit
- *                          dem Zieltyp geprüft wird (REQ-SYN-01). Auch aus
- *                          Zahlwörtern und „minus 3“ (REQ-SYN-14).
- *   - ZeichenketteLiteral – UTF-8-Inhalt nach Auswertung der
- *                          Escape-Sequenzen (REQ-LEX-03). Einen eigenen
- *                          Zeichentyp gibt es nicht ('a' ist ein String).
- *   - InterpolierteZeichenkette – Folge aus Text- und Ausdrucksteilen; vom
- *                          Parser aus einem String-Literal mit Platzhaltern
- *                          erzeugt („<Flurina>“, „<Gelgia durch Flurina>“;
- *                          REQ-SEM-01). Das Ergebnis ist immer ein String.
- *   - VariablenRef       – Bezeichner; Annotation: Symbol. Ein
- *                          großgeschriebenes Wort ohne Anführungszeichen
- *                          ist immer ein Name, nie ein Text.
- *   - QualifizierterName – <Bibliothekname>.<Name> (REQ-MOD-05,
- *                          REQ-SYN-08).
- *   - FeldZugriff        – Basis-Ausdruck + Feldname („Pauls Alter“, „Alter
- *                          von Max“, „sein Alter“; REQ-SYN-11, REQ-LEX-02).
- *                          Ob „Pauls“ Genitiv oder ein eigener Name ist,
- *                          entscheidet die Namensaufloesung.
- *   - PronomenRef        – Pronomen, das für einen Wert oder ein Subjekt
- *                          steht (z. B. „er“ in Beispiel 6); den Bezug
- *                          setzt die Pronomenaufloesung.
- *   - DiesRef            – „dies“ in einer nachgestellten Bedingung: das,
- *                          was die Anweisung ausgibt (REQ-SEM-04).
- *   - ElementZugriff     – einzelnes Element einer Liste (Position), eines
- *                          Arrays (Feld, optional Zeile) oder einer
- *                          Struktur („das Feld Alter der Struktur Paul“);
- *                          EBNF element_ref, field_ref, value_read,
- *                          array_read.
- *   - ListenLiteral      – Elemente als Ausdrücke (list_literal).
- *   - BinaerAusdruck     – Rechenart + linker/rechter Operand (Rechnungen
- *                          und Platzhalter; Punkt vor Strich steckt bereits
- *                          in der Baumform, REQ-SYN-14).
- *   - Negation           – „das Negative von …“ (REQ-SYN-14).
- *   - Verkettung         – „heißt A + B“: Texte aneinanderhängen, ohne zu
- *                          rechnen (EBNF concat_op).
- *   - Vergleich          – Vergleichsart + zwei Operanden; der rechte darf
- *                          fehlen (Beispiel 36), dann ergänzt ihn die
- *                          Semantik nach REQ-SYN-15.
- *   - LogischerAusdruck  – UND/ODER + Operanden.
- *   - ZufallsZahl        – untere/obere Grenze (Literale; ganzzahlig oder
- *                          mit Komma, REQ-SEM-03).
- *   - Funktionsaufruf    – Funktionsname (auch qualifiziert) +
- *                          Argumentliste, je Argument optional der
- *                          Parametername („für Zug.Bus“); Annotation:
- *                          Zuordnung zu den Parametern (REQ-SYN-07).
- *   - WerteRef           – „diese zwei Zahlen“, „diese Zahlen“, „diese zwei
- *                          Texte“, „diese Texte“: Art {ZAHLEN, TEXTE} +
- *                          optionale Anzahl. Steht für alle Parameter, die
- *                          bis dahin definierten Variablen der Funktion und
- *                          die dort sichtbaren Top-Level-Variablen; die
- *                          Semantik setzt sie ein und prüft die Anzahl
- *                          (REQ-SYN-14).
- *   - ImplizitesErgebnis – „das Ergebnis“, „das Produkt“, „diese Summe“ …:
- *                          zuletzt berechneter Wert; Rechenart optional
- *                          (REQ-SYN-14).
- *   - Konvertierung      – expliziter Konvertierungsknoten, den die
- *                          Typpruefung einfügen DARF (Alternative zum
- *                          Annotationsslot; Entscheidung bei der
- *                          Implementierung, der Knoten ist für Codegen
- *                          einfacher).
- *   - FehlerAusdruck     – Platzhalter für einen nicht auswertbaren
- *                          Ausdruck (z. B. String mit unbekannter
- *                          Escape-Sequenz); erzeugt keine Folgefehler.
- *
- *  4. Anweisungsknoten (gruppiert nach EBNF-Abschnitten)
- *
- *   Ein Satz mit „und“ ergibt mehrere Anweisungen nacheinander in derselben
- *   Liste; einen eigenen Knoten gibt es dafür nicht (EBNF statement).
- *
- *   Module / Programmstruktur
- *   - ModulImport        – Modulname (module_import, REQ-MOD-02).
- *   - Einstiegspunkt     – Marker „Dieses Programm wird nur dann
- *                          ausgeführt, …“ (entry_point, REQ-MOD-06).
- *   - Programmende       – program_end: auf oberster Ebene der feste
- *                          Endpunkt, im Block das Ende an dieser Stelle
- *                          (REQ-SEM-07).
- *   - Funktionsende      – function_end: beendet den Aufruf mit dem
- *                          Standardwert des Rückgabetyps (REQ-SEM-07).
- *   - Programm (Wurzel, kein Anweisungsknoten) – DateiId, Modulname, Liste
- *     der Anweisungen bis einschließlich des festen Endpunkts; Index des
- *     Einstiegspunkts (falls vorhanden) und Flag „fester Endpunkt
- *     vorhanden“.
- *
- *   Zuweisungen
- *   - Deklaration        – „X ist ein Text/eine Zahl/eine Gleitkommazahl“
- *                          ohne Wert (type_declaration).
- *   - Zuweisung          – Ziel, Wert-Ausdruck, Einheit, Flag „alt“,
- *                          optionales Wertnomen, Verbgruppe {HEISST, IST,
- *                          HAT_DEN_WERT, HAT_MENGE, WIRD_NUN_UEBERGEBEN}.
- *                          „besitzt den Wert“ gehört zu HAT_DEN_WERT. Die
- *                          Verbgruppe bestimmt den Typ (REQ-SYN-01).
- *                          Flag „istErstzuweisung“ setzt die Semantik.
- *                          Eine Rechnung ohne Klammern („ist Emma + 2“)
- *                          weist erst zu und rechnet dann: Der Parser
- *                          erzeugt eine Zuweisung und je Operation eine
- *                          folgende Berechnung auf dasselbe Ziel; mit
- *                          Klammern steht der BinaerAusdruck im Wert.
- *   - ElementZuweisung   – ElementZugriff als Ziel + Wert + Verbgruppe
- *                          (array_write, list_write, „Das Feld … der
- *                          Struktur … ist …“; REQ-SYN-11 bis REQ-SYN-13).
- *   - Umbenennung        – „hat sie in … umbenannt“: Ziel, neuer Wert;
- *                          wirkt wie „heißt“, der Name der Variable bleibt
- *                          (REQ-SYN-11).
- *   - ListenZuweisung    – list_literal „sind“ Ziel (Beispiel 33).
- *
- *   Strukturen und Arrays
- *   - StrukturDefinition – Typname, Liste der Felder mit Namen wie
- *                          geschrieben (keine Flexion, REQ-SYN-11).
- *   - StrukturInstanz    – Variablenname, Typname (auch qualifiziert),
- *                          Liste von FeldInit.
- *   - FeldAenderung      – „hat seinen Namen in … geändert“: Variable,
- *                          Feldname, neuer Wert.
- *   - ArrayDefinition    – Name, Anzahl der Felder bzw. Zeilen und Spalten,
- *                          Elementart {BUCHSTABEN, ZAHLEN, GANZZAHLEN,
- *                          ZEICHENKETTEN, UNBESTIMMT}; UNBESTIMMT: Typ aus
- *                          der ersten Zuweisung (REQ-SYN-12).
- *
- *   Berechnungen
- *   - Berechnung         – Subjekt (Variable oder ElementZugriff), Ausdruck,
- *                          Flag „und sagt das Ergebnis“, Flag „eigener
- *                          Wert“ („zählt … dazu“, „zieht … ab“). „, und
- *                          dividiert A durch diese Summe“ ergibt eine
- *                          zweite Berechnung mit ImplizitesErgebnis
- *                          (REQ-SYN-14, Beispiel 42).
- *   - ZufallsAnweisung   – Subjekt + ZufallsZahl; gibt die Zahl aus
- *                          (Beispiele 31, 32; REQ-SEM-03).
- *
- *   Ein-/Ausgabe
- *   - Ausgabe            – Subjekt, auszugebender Ausdruck (Wert des
- *                          Subjekts, Feld eines Arrays oder String),
- *                          Wertnomen, Schreibweise, optionale
- *                          nachgestellte Bedingung (REQ-SYN-04,
- *                          REQ-SYN-10, REQ-SEM-04).
- *   - Eingabe            – Zielvariable, Wertnomen, optionaler
- *                          Prompt-String (REQ-SYN-18).
- *   - Frage              – Frager, Gefragter, Fragetext; Annotation:
- *                          erfragte Rechenart (DialogAnalyse, REQ-SEM-01).
- *   - Antwort            – Antwortender, Antworttext, Flags „rechnet es
- *                          aus“ und „merkt sich das Ergebnis“; Verweis auf
- *                          die Frage (setzt DialogAnalyse; er darf fehlen).
- *
- *   Kontrollstrukturen
- *   - Wenn               – geordnete Liste von Zweigen (Bedingung, Körper);
- *                          der letzte darf ohne Bedingung sein („sonst“,
- *                          REQ-SEM-05).
- *   - Schleife           – Körper, Form {WHILE, DO_WHILE}, Art {ZAEHLEN_BIS,
- *                          BEDINGUNG}, bei ZAEHLEN_BIS Laufvariable und
- *                          Grenze (Literal oder VariablenRef), sonst die
- *                          Bedingung; Annotation: automatische
- *                          Schrittweite (REQ-SEM-02).
- *   - SchleifenSteuerung – {WEITER, ABBRUCH}.
- *   - Block              – Körper aus Anführungszeichen mit eigenem
- *                          Quellbereich; darf leer sein (REQ-LEX-06a). Eine
- *                          Einzelaktion steht ebenfalls in einem Block mit
- *                          Flag „Einzelaktion“.
- *
- *   Funktionen
- *   - FunktionsDefinition – Name, Liste der Parameter, Körper. Ohne
- *                          Parameter-Phrase hat sie 0 Parameter.
- *                          Unbenannte Parameter erhalten automatisch Namen
- *                          („A“, „B“ …, REQ-SYN-07). Annotation:
- *                          Parameter- und Rückgabetyp.
- *   - ParameterDeklaration – Anzahl, Parameterart, Liste der
- *                          ParameterAngaben (function_param_decl); der
- *                          Parser überträgt sie in die FunktionsDefinition.
- *   - FunktionsRechnung  – function_arith („zählt … zusammen“): beliebig
- *                          viele Operanden oder WerteRef.
- *   - Rueckgabe          – Rückgabeausdruck (return_stmt).
- *   - AufrufAnweisung    – Funktionsaufruf als Anweisung, optional
- *                          Übergebender, Zielvariable und Wertnomen. Ob in
- *                          „Emma übergibt X …“ X eine Funktion oder eine
- *                          Variable ist, entscheidet die Semantik; bei
- *                          einer Variable wird es eine Zuweisung
- *                          (REQ-SYN-07).
- *
- *   Listen (REQ-SYN-03, REQ-SYN-13)
- *   - ListeAnlegen       – „X ist eine Liste“ (leer).
- *   - ListeUebergeben    – Geber, Empfänger, ListenLiteral.
- *   - ListeWeitergeben   – „übergibt … ihre Liste“: tiefe Kopie; Flag
- *                          „Quelle danach leeren“ (schenkt, vermacht,
- *                          vererbt).
- *   - ListeZeigen        – Quelle, Ziel (gemeinsame Referenz).
- *   - ListeLetztesLoeschen – Listenvariable, Wertnomen.
- *   - ListeHinzufuegen   – Listenvariable, Wert.
- *   - ListeWertHerausnehmen – Listenvariable, Wertnomen, Wert (erstes
- *                          Vorkommen).
- *   - ListePositionHerausnehmen – Listenvariable, Position.
- *   - WertSuchen         – „liest aus … die Zahl …“: Ziel, durchsuchte
- *                          Liste, Array oder Struktur, Wertnomen, Wert.
- *   - ListeStelleLesen   – Ziel, Liste, Position („die Stelle …“).
- *   - ZufallsAuswahlAnweisung – Zielvariable + Listenvariable (Beispiel
- *                          33).
- *
- *   Bewegung (REQ-SYN-16)
- *   - Befoerderung       – Akteur, Ziel (je Variable oder ElementZugriff),
- *                          Betrag, Einheit, optional Verlustangabe (Betrag,
- *                          Einheit, Wertnomen, Flag „immer“).
- *   - Verlust            – Ziel, Betrag, Einheit, Wertnomen.
- *   - Erhoehung          – „wird um … erhöht“: Ziel, Betrag, Einheit.
- *
- *   Dateien (REQ-SYN-06)
- *   - DateiSchreiben     – Dateiname, Dateimodus, Inhalt.
- *   - DateiLesen         – Zielvariable, Dateiname.
- *
- *  5. Fehlerknoten
- *   - FehlerAnweisung    – Platzhalter für eine nicht parsbare Anweisung
- *                          (Fehlererholung, NFR-03). Semantik und Codegen
- *                          überspringen ihn. Damit keine unnötigen
- *                          Folgefehler entstehen, merkt er sich die darin
- *                          genannten Bezeichner; die Semantik meldet sie
- *                          nicht als unbekannt (geplant).
- *
- * ----------------------------------------------------------------------------
- *  Zusammenspiel mit anderen Komponenten
- * ----------------------------------------------------------------------------
- *   - quelle: Quellbereich/Quellposition für jeden Knoten.
- *   - parser: einziger Erzeuger von Knoten (außer der Semantik, die Knoten
- *     ersetzen/einfügen darf).
- *   - semantik: liest und annotiert; löst PronomenRef, PluralSubjekt,
- *     WerteRef und ImplizitesErgebnis auf und trennt Dateinamen von
- *     qualifizierten Namen (REQ-MOD-05).
- *   - codegen: liest nur; erwartet einen vollständig annotierten Baum ohne
- *     unaufgelöste Knoten (sonst interner Fehler).
- *   - ast/AstBesucher, ast/AstAusgabe: Traversierung und Textdump.
- *
- * ----------------------------------------------------------------------------
- *  Randfälle und Fehlerbedingungen
- * ----------------------------------------------------------------------------
- *   - Jeder Knoten MUSS einen gültigen Quellbereich haben; Knoten, die von
- *     der Semantik synthetisiert werden (z. B. die automatische Schrittweite
- *     einer Schleife, REQ-SEM-02), übernehmen den Bereich des auslösenden
- *     Knotens.
- *   - Blöcke sind höchstens sechs Ebenen tief (sechs Anführungszeichenarten,
- *     Abschnitt 3.3); rekursive Traversierung ist daher unkritisch. Nur
- *     Platzhalter-Rechnungen und geklammerte Bedingungen können tiefer
- *     werden.
- *   - Knoten aus verschiedenen Modulen werden nie gemischt; jede Datei hat
- *     ein eigenes Programm-Objekt.
- *
- * ----------------------------------------------------------------------------
- *  Geklärte Fragen
- * ----------------------------------------------------------------------------
- *   F-029/F-030/F-031: „sonst“-Zweige, Gleichheit, und/oder und alle
- *          Einzelaktionen gehören zur Grammatik (REQ-SYN-15, REQ-SEM-05).
- *   F-033: Satz mit „und“ → mehrere Anweisungen (EBNF statement).
- *   F-036: Wörter ohne Anführungszeichen sind immer Namen; ein eigener
- *          Knoten für unquotierte Wörter entfällt.
- *   F-045/F-046: Einheiten nach REQ-SYN-17, Wertnomen nach REQ-SYN-10.
- *   F-050/F-052: Parametertypen REQ-SYN-07, implizite Ergebnisse
- *          REQ-SYN-14.
- *   F-055: Umbenennung wirkt wie „heißt“ (REQ-SYN-11).
- *   F-056: Der Arrayname ist beim Schreiben und Lesen Pflicht (REQ-SYN-12).
- *   F-058: tiefe Kopie, nur „zeigt“ teilt die Liste (REQ-SYN-03).
+ * Der Parser kennt keine Symboltabelle. Er hält deshalb alles offen, was erst
+ * die Semantik entscheiden kann: ob ein Name Variable, Funktion oder Struktur
+ * ist, ob "Pauls" ein Genitiv ist und worauf sich ein Pronomen bezieht.
+ * Synonyme ergeben denselben Knoten. Die Semantik verändert den Baum nicht.
  */
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
+#include "deutsch/quelle/Quellposition.hpp"
+
+namespace deutsch::ast {
+
+using quelle::Quellposition;
+
+// --- Ausdrücke ---------------------------------------------------------------
+
+/** @brief Art eines Ausdrucks. */
+enum class AusdrucksArt { ZAHL, TEXT, NAME, FELD, PRONOMEN, NOMEN, DIES, ELEMENT, RECHNUNG, NEGATION, ERGEBNIS, FEHLER };
+
+/** @brief Basis aller Ausdrücke. */
+struct Ausdruck {
+    AusdrucksArt art;        ///< Art des Knotens.
+    Quellposition stelle;    ///< Erstes Zeichen.
+    /** @brief Legt den Knoten an. @param a Art. @param s Stelle. */
+    Ausdruck(AusdrucksArt a, Quellposition s) : art(a), stelle(s) {}
+    virtual ~Ausdruck() = default;
+    Ausdruck(const Ausdruck&) = delete;
+    Ausdruck& operator=(const Ausdruck&) = delete;
+};
+using AusdruckPtr = std::unique_ptr<Ausdruck>;
+
+/** @brief Name mit Stelle; qualifizierte Namen enthalten Punkte ("Multiplikation.Flurina"). */
+struct Name {
+    std::string text;        ///< Name wie geschrieben; leer = nicht vorhanden.
+    Quellposition stelle;    ///< Erstes Zeichen.
+};
+
+/** @brief Rechenoperation. */
+enum class Rechenart { SUMME, DIFFERENZ, PRODUKT, QUOTIENT };
+
+/** @brief Zahl-Literal oder Zahlwort. */
+struct ZahlAusdruck : Ausdruck {
+    std::string text;            ///< Literal ohne überzählige Kommas, bei Zahlwörtern die Ziffern; "minus -3" ist schon verrechnet ("3").
+    std::string original;        ///< Wie geschrieben, für Meldungen.
+    bool istKommazahl = false;   ///< Typ double nach REQ-LEX-03.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ZahlAusdruck(Quellposition s) : Ausdruck(AusdrucksArt::ZAHL, s) {}
+};
+
+/** @brief Teil eines String-Literals: fester Text oder Platzhalter (REQ-SEM-01). */
+struct Textteil {
+    std::string text;        ///< Fester Text nach Auswertung der Escape-Sequenzen; nur gültig ohne ausdruck.
+    AusdruckPtr ausdruck;    ///< Platzhalter: NAME oder RECHNUNG; sonst nullptr.
+};
+
+/** @brief String-Literal, auch mit Platzhaltern. */
+struct TextAusdruck : Ausdruck {
+    std::vector<Textteil> teile;   ///< Teile in Reihenfolge; leer beim leeren String.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit TextAusdruck(Quellposition s) : Ausdruck(AusdrucksArt::TEXT, s) {}
+};
+
+/** @brief Verwendung eines Namens als Wert, auch als Platzhalter "<Emma>" ohne Anführungszeichen. */
+struct NameAusdruck : Ausdruck {
+    Name name;                       ///< Name, auch qualifiziert.
+    bool alsPlatzhalter = false;     ///< Ohne Anführungszeichen als "<Emma>" bzw. "[Emma]" geschrieben (REQ-SYN-01).
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit NameAusdruck(Quellposition s) : Ausdruck(AusdrucksArt::NAME, s) {}
+};
+
+/** @brief Feldzugriff "Pauls Alter" oder "Alter von Max" (REQ-SYN-11, REQ-LEX-09). */
+struct FeldAusdruck : Ausdruck {
+    Name besitzer;            ///< Bei istGenitiv wie geschrieben mit "s" ("Pauls"), sonst der Variablenname.
+    Name feld;                ///< Feldname oder Wertnomen.
+    bool istGenitiv = false;  ///< Form "Pauls Alter".
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit FeldAusdruck(Quellposition s) : Ausdruck(AusdrucksArt::FELD, s) {}
+};
+
+/** @brief Pronomen allein als Wert oder Subjekt ("er"). */
+struct PronomenAusdruck : Ausdruck {
+    std::string wort;   ///< Pronomen klein geschrieben.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit PronomenAusdruck(Quellposition s) : Ausdruck(AusdrucksArt::PRONOMEN, s) {}
+};
+
+/** @brief Nomen, das sich auf das Subjekt bezieht ("ihren Wert", "sein Alter", "ihr Tank"; REQ-LEX-02, REQ-SYN-10). */
+struct NomenAusdruck : Ausdruck {
+    std::string nomen;          ///< Wie geschrieben ("Namen").
+    bool mitPronomen = false;   ///< Davor stand ein Pronomen.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit NomenAusdruck(Quellposition s) : Ausdruck(AusdrucksArt::NOMEN, s) {}
+};
+
+/** @brief "dies" in einer nachgestellten Bedingung (REQ-SEM-04). */
+struct DiesAusdruck : Ausdruck {
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit DiesAusdruck(Quellposition s) : Ausdruck(AusdrucksArt::DIES, s) {}
+};
+
+/** @brief Worauf sich ein Elementzugriff bezieht. */
+enum class ElementArt { LISTE, ARRAY, STRUKTUR };
+
+/** @brief Einzelnes Element einer Liste, eines Arrays oder Feld einer Struktur (element_ref, field_ref, value_read). */
+struct ElementAusdruck : Ausdruck {
+    ElementArt worin;       ///< Art des Behälters laut Phrase.
+    Name behaelter;         ///< Variable; bei "Das Regal gibt das erste Feld aus" das Subjekt.
+    AusdruckPtr position;   ///< LISTE/ARRAY: ZAHL oder NAME, ab 1.
+    AusdruckPtr zeile;      ///< ARRAY: Zeile ab 1 oder nullptr.
+    Name feld;              ///< STRUKTUR: Feldname.
+    /** @brief Legt den Knoten an. @param s Stelle. @param a Behälterart. */
+    ElementAusdruck(Quellposition s, ElementArt a) : Ausdruck(AusdrucksArt::ELEMENT, s), worin(a) {}
+};
+
+/** @brief Rechnung in Klammern oder im Platzhalter; Punkt vor Strich steckt in der Baumform (REQ-SYN-14). */
+struct RechnungAusdruck : Ausdruck {
+    Rechenart op;         ///< Operation.
+    AusdruckPtr links;    ///< Linker Operand.
+    AusdruckPtr rechts;   ///< Rechter Operand.
+    /** @brief Legt den Knoten an. @param s Stelle. @param o Operation. */
+    RechnungAusdruck(Quellposition s, Rechenart o) : Ausdruck(AusdrucksArt::RECHNUNG, s), op(o) {}
+};
+
+/** @brief "das Negative von X". */
+struct NegationAusdruck : Ausdruck {
+    AusdruckPtr operand;   ///< Negierter Wert.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit NegationAusdruck(Quellposition s) : Ausdruck(AusdrucksArt::NEGATION, s) {}
+};
+
+/** @brief "das Ergebnis", "das Produkt", "diese Summe" … (REQ-SYN-14). */
+struct ErgebnisAusdruck : Ausdruck {
+    std::optional<Rechenart> op;   ///< Verlangte Operation; leer bei "das Ergebnis".
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ErgebnisAusdruck(Quellposition s) : Ausdruck(AusdrucksArt::ERGEBNIS, s) {}
+};
+
+/** @brief Nicht auswertbarer Ausdruck; der Fehler ist schon gemeldet. */
+struct FehlerAusdruck : Ausdruck {
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit FehlerAusdruck(Quellposition s) : Ausdruck(AusdrucksArt::FEHLER, s) {}
+};
+
+// --- Bedingungen -------------------------------------------------------------
+
+/** @brief Vergleichsoperation (REQ-SYN-15). */
+enum class Vergleichsart { GROESSER, KLEINER, GROESSER_GLEICH, KLEINER_GLEICH, GLEICH, UNGLEICH };
+/** @brief Art eines Bedingungsknotens. */
+enum class BedingungsArt { VERGLEICH, UND, ODER };
+
+/** @brief Bedingung (EBNF condition). */
+struct Bedingung {
+    BedingungsArt art = BedingungsArt::VERGLEICH;          ///< Art.
+    Quellposition stelle;                                  ///< Erstes Zeichen.
+    Vergleichsart vergleich = Vergleichsart::GLEICH;       ///< VERGLEICH: Operation.
+    bool nachLaenge = false;                               ///< VERGLEICH: "länger" oder "kürzer".
+    bool mitAls = false;                                   ///< VERGLEICH: "als" steht da (automatische Schrittweite, REQ-SEM-02).
+    AusdruckPtr links;                                     ///< VERGLEICH: linker Operand.
+    AusdruckPtr rechts;                                    ///< VERGLEICH: rechter Operand oder nullptr, wenn er fehlt (Beispiel 36).
+    std::unique_ptr<Bedingung> a;                          ///< UND/ODER: linke Seite.
+    std::unique_ptr<Bedingung> b;                          ///< UND/ODER: rechte Seite.
+};
+using BedingungPtr = std::unique_ptr<Bedingung>;
+
+// --- Subjekte ----------------------------------------------------------------
+
+/** @brief Form des Subjekts (REQ-LEX-02, REQ-LEX-09). */
+enum class SubjektArt { NAME, PRONOMEN, DIE_ZWEI, BEIDE, MEHRERE, ELEMENT };
+
+/** @brief Subjekt oder Ziel einer Anweisung. */
+struct Subjekt {
+    SubjektArt art = SubjektArt::NAME;   ///< Form.
+    Quellposition stelle;                ///< Erstes Zeichen.
+    std::vector<Name> namen;             ///< NAME: genau einer; MEHRERE: mindestens zwei.
+    AusdruckPtr element;                 ///< ELEMENT: ELEMENT oder FELD (element_ref).
+};
+
+// --- Anweisungen -------------------------------------------------------------
+
+/** @brief Art einer Anweisung. */
+enum class AnweisungsArt {
+    MODUL_IMPORT, EINSTIEGSPUNKT, PROGRAMMENDE, FUNKTIONSENDE,
+    DEKLARATION, ZUWEISUNG, LISTENBILDUNG, STRUKTUR_DEFINITION, STRUKTUR_INSTANZ, ARRAY_DEFINITION, WERT_LESEN,
+    BERECHNUNG, WERTE_RECHNUNG, DURCH_ERGEBNIS, ERGEBNIS_SAGEN, ZUFALLSZAHL,
+    AUSGABE, EINGABE, FRAGE, ANTWORT,
+    WENN, SCHLEIFE, SCHLEIFENSTEUERUNG,
+    FUNKTIONSDEFINITION, PARAMETER_DEKLARATION, RUECKGABE, AUFRUF,
+    LISTE_ANLEGEN, LISTE_UEBERGEBEN, LISTE_WEITERGEBEN, LISTE_ZEIGEN, LISTE_LETZTES_LOESCHEN, LISTE_HINZUFUEGEN,
+    LISTE_HERAUSNEHMEN, WERT_SUCHEN, AUSWAHL,
+    BEFOERDERUNG, AENDERUNG, DATEI_SCHREIBEN, DATEI_LESEN, FEHLER
+};
+
+/** @brief Basis aller Anweisungen. */
+struct Anweisung {
+    AnweisungsArt art;       ///< Art des Knotens.
+    Quellposition stelle;    ///< Anfang der Anweisung.
+    std::uint32_t satz = 0;  ///< Nummer des Satzes im Block; mit "und" verbundene Anweisungen teilen sie sich.
+    /** @brief Legt den Knoten an. @param a Art. @param s Stelle. */
+    Anweisung(AnweisungsArt a, Quellposition s) : art(a), stelle(s) {}
+    virtual ~Anweisung() = default;
+    Anweisung(const Anweisung&) = delete;
+    Anweisung& operator=(const Anweisung&) = delete;
+};
+using AnweisungPtr = std::unique_ptr<Anweisung>;
+using Anweisungen = std::vector<AnweisungPtr>;
+
+/** @brief Knoten ohne eigene Daten: EINSTIEGSPUNKT, PROGRAMMENDE, FUNKTIONSENDE, FEHLER. */
+struct EinfacheAnweisung : Anweisung { using Anweisung::Anweisung; };
+
+/** @brief "Das Modul X wird eingebunden." */
+struct ModulImport : Anweisung {
+    Name modul;   ///< Bibliothekname.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ModulImport(Quellposition s) : Anweisung(AnweisungsArt::MODUL_IMPORT, s) {}
+};
+
+/** @brief Typ einer Deklaration ohne Wert. */
+enum class Deklarationstyp { TEXT, ZAHL, GLEITKOMMAZAHL };
+/** @brief "Anna ist ein Text." */
+struct Deklaration : Anweisung {
+    Subjekt ziel;           ///< Deklarierte Variable(n).
+    Deklarationstyp typ{};  ///< Verlangter Typ.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Deklaration(Quellposition s) : Anweisung(AnweisungsArt::DEKLARATION, s) {}
+};
+
+/** @brief Gruppe des Zuweisungsverbs (Synonyme.md, Abschnitt 1). */
+enum class Verbgruppe {
+    IST,             ///< Zuweisung einer Zahl ("ist", "beträgt" …), auch "ist … alt".
+    HEISST,          ///< Zuweisung eines Texts, auch "hat … in … umbenannt".
+    HAT_DEN_WERT,    ///< Typ aus dem Wert, auch "wird nun der Wert … übergeben", "wird … hineingeschrieben", "hat … in … geändert".
+    HAT_MENGE        ///< "hat 100 km Reichweite".
+};
+/** @brief Zuweisung an Variable, Feld oder Element. */
+struct Zuweisung : Anweisung {
+    Subjekt ziel;                      ///< Ziel; bei Elementen SubjektArt::ELEMENT.
+    Verbgruppe verb{};                 ///< Verbgruppe (bestimmt die Umwandlung, REQ-SYN-01).
+    AusdruckPtr wert;                  ///< Wert; eine Rechnung in Klammern steht als RECHNUNG hier.
+    std::string einheit;               ///< Einheit oder leer.
+    std::string nomen;                 ///< HAT_MENGE: Wertnomen; "hat seinen Namen in … geändert": Feldname; sonst leer.
+    bool istFeldaenderung = false;     ///< "hat … in … geändert": nomen ist das Feld der Strukturvariable im Ziel.
+    /** @brief Weitere Operanden ohne Klammern: bei HEISST anzuhängende Texte (op SUMME), sonst Rechnungen mit dem Ziel
+     *         nach der Zuweisung ("ist Emma + 2"), schon nach Punkt vor Strich geordnet: je Eintrag ein Summand bzw. Faktor. */
+    struct Folge { Rechenart op; AusdruckPtr operand; };
+    std::vector<Folge> folgen;         ///< In Ausführungsreihenfolge.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Zuweisung(Quellposition s) : Anweisung(AnweisungsArt::ZUWEISUNG, s) {}
+};
+
+/** @brief "A, B und C sind Obst." */
+struct Listenbildung : Anweisung {
+    std::vector<AusdruckPtr> elemente;   ///< Werte vor "sind".
+    Name ziel;                           ///< Neue Liste.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Listenbildung(Quellposition s) : Anweisung(AnweisungsArt::LISTENBILDUNG, s) {}
+};
+
+/** @brief "Eine Person besteht aus …" */
+struct StrukturDefinition : Anweisung {
+    Name name;                  ///< Strukturname.
+    std::vector<Name> felder;   ///< Felder in Reihenfolge.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit StrukturDefinition(Quellposition s) : Anweisung(AnweisungsArt::STRUKTUR_DEFINITION, s) {}
+};
+
+/** @brief Initialisierung eines Felds. */
+struct FeldInit {
+    Name feld;              ///< Feldname.
+    AusdruckPtr wert;       ///< Wert.
+    std::string einheit;    ///< Einheit oder leer.
+    Verbgruppe verb{};      ///< IST bei "sein Alter ist", sonst HAT_DEN_WERT.
+};
+/** @brief "Paul ist eine Person, …" */
+struct StrukturInstanz : Anweisung {
+    Name variable;                 ///< Neue Strukturvariable.
+    Name struktur;                 ///< Strukturname, auch qualifiziert.
+    std::vector<FeldInit> felder;  ///< Initialisierte Felder; leer bei "Paul ist eine Person.".
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit StrukturInstanz(Quellposition s) : Anweisung(AnweisungsArt::STRUKTUR_INSTANZ, s) {}
+};
+
+/** @brief Elementart eines Arrays laut Zusatz (REQ-SYN-12). */
+enum class ArrayElementart { UNBESTIMMT, TEXT, KOMMAZAHL, GANZZAHL };
+/** @brief "Ein Spielbrett besteht aus 3 * 3 Feldern …" */
+struct ArrayDefinition : Anweisung {
+    Name name;                       ///< Arrayname.
+    std::unique_ptr<ZahlAusdruck> zeilen;   ///< Zeilen oder nullptr bei eindimensionalen Arrays.
+    std::unique_ptr<ZahlAusdruck> felder;   ///< Felder (je Zeile).
+    ArrayElementart elementart{};    ///< Elementart.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ArrayDefinition(Quellposition s) : Anweisung(AnweisungsArt::ARRAY_DEFINITION, s) {}
+};
+
+/** @brief "X ist der Wert, der … steht." und "X liest aus L die Stelle 2." */
+struct WertLesen : Anweisung {
+    Subjekt ziel;                               ///< Variable, die den Wert erhält.
+    std::unique_ptr<ElementAusdruck> quelle;    ///< Gelesenes Element.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit WertLesen(Quellposition s) : Anweisung(AnweisungsArt::WERT_LESEN, s) {}
+};
+
+/** @brief Rechnung, deren Ergebnis das Subjekt erhält, auch "zählt … dazu" und "zieht … ab". */
+struct Berechnung : Anweisung {
+    Subjekt ziel;                          ///< Subjekt.
+    Rechenart op{};                        ///< Operation.
+    bool eigenerWert = false;              ///< Linker Operand ist der Wert des Subjekts ("dazu", "ab"); dann genau ein Operand.
+    std::vector<AusdruckPtr> operanden;    ///< Werte in geschriebener Reihenfolge.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Berechnung(Quellposition s) : Anweisung(AnweisungsArt::BERECHNUNG, s) {}
+};
+
+/** @brief Rechnung mit "diese … Zahlen" bzw. "diese … Texte" (nur in Funktionen, REQ-SYN-14). */
+struct WerteRechnung : Anweisung {
+    Subjekt ziel;                       ///< Subjekt.
+    Rechenart op{};                     ///< SUMME oder PRODUKT.
+    bool alsTexte = false;              ///< "Texte" statt "Zahlen".
+    std::optional<std::string> anzahl;  ///< Angegebene Anzahl als Ziffern.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit WerteRechnung(Quellposition s) : Anweisung(AnweisungsArt::WERTE_RECHNUNG, s) {}
+};
+
+/** @brief ", und dividiert A durch diese Summe" (Beispiel 42). */
+struct DurchErgebnis : Anweisung {
+    Subjekt ziel;                 ///< Subjekt der vorangehenden Rechnung.
+    AusdruckPtr dividend;         ///< A.
+    std::optional<Rechenart> op;  ///< Genannte Operation.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit DurchErgebnis(Quellposition s) : Anweisung(AnweisungsArt::DURCH_ERGEBNIS, s) {}
+};
+
+/** @brief ", und sagt das Ergebnis": gibt den Wert des Subjekts der vorangehenden Rechnung aus. */
+struct ErgebnisSagen : Anweisung {
+    Subjekt ziel;   ///< Subjekt der vorangehenden Rechnung.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ErgebnisSagen(Quellposition s) : Anweisung(AnweisungsArt::ERGEBNIS_SAGEN, s) {}
+};
+
+/** @brief "X sagt eine zufällige Zahl zwischen A und B." */
+struct Zufallszahl : Anweisung {
+    Subjekt ziel;                         ///< Erhält die Zahl; sie wird auch ausgegeben.
+    std::unique_ptr<ZahlAusdruck> von;    ///< Erste Grenze.
+    std::unique_ptr<ZahlAusdruck> bis;    ///< Zweite Grenze.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Zufallszahl(Quellposition s) : Anweisung(AnweisungsArt::ZUFALLSZAHL, s) {}
+};
+
+/** @brief Schreibweise einer Ausgabe (REQ-SYN-04). */
+enum class Ausgabemodus { NORMAL, GROSS, KLEIN };
+/** @brief Ausgabe; eine nachgestellte Bedingung gehört zur Ausgabe (REQ-SEM-04). */
+struct Ausgabe : Anweisung {
+    Subjekt subjekt;            ///< Subjekt.
+    Ausgabemodus modus{};       ///< Schreibweise.
+    AusdruckPtr inhalt;         ///< TEXT, NOMEN, ELEMENT oder ein anderer Wert.
+    BedingungPtr bedingung;     ///< ", wenn dies …" oder nullptr.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Ausgabe(Quellposition s) : Anweisung(AnweisungsArt::AUSGABE, s) {}
+};
+
+/** @brief "X fragt nach einer Zahl: …" */
+struct Eingabe : Anweisung {
+    Subjekt ziel;                                 ///< Variable für die Eingabe.
+    bool zahlenabfrage = false;                   ///< "Eingabe einer Zahl" statt "Eingabe eines Werts" (Synonyme.md, Abschnitt 1).
+    std::string nomen;                            ///< Wertnomen wie geschrieben.
+    std::unique_ptr<TextAusdruck> aufforderung;   ///< Eingabeaufforderung oder nullptr.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Eingabe(Quellposition s) : Anweisung(AnweisungsArt::EINGABE, s) {}
+};
+
+/** @brief "A fragt B: …" */
+struct Frage : Anweisung {
+    Subjekt frager;                         ///< A.
+    Subjekt gefragter;                      ///< B.
+    std::unique_ptr<TextAusdruck> text;     ///< Fragetext.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Frage(Quellposition s) : Anweisung(AnweisungsArt::FRAGE, s) {}
+};
+
+/** @brief "B antwortet: …", auch mit "rechnet es aus". */
+struct Antwort : Anweisung {
+    Subjekt antwortender;                   ///< B.
+    std::unique_ptr<TextAusdruck> text;     ///< Antworttext.
+    bool rechnetAus = false;                ///< "B rechnet es aus" steht davor.
+    bool merktErgebnis = false;             ///< "und merkt sich das Ergebnis" steht dabei.
+    Subjekt rechner;                        ///< Subjekt von "rechnet es aus"; nur gültig bei rechnetAus.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Antwort(Quellposition s) : Anweisung(AnweisungsArt::ANTWORT, s) {}
+};
+
+/** @brief Zweig einer Verzweigung. */
+struct Zweig {
+    BedingungPtr bedingung;   ///< nullptr nur beim letzten "sonst".
+    Anweisungen koerper;      ///< Anweisungen; leer bei leerem Block.
+};
+/** @brief "Wenn …, …, sonst …" (REQ-SEM-05). */
+struct Wenn : Anweisung {
+    std::vector<Zweig> zweige;   ///< In Prüfreihenfolge.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Wenn(Quellposition s) : Anweisung(AnweisungsArt::WENN, s) {}
+};
+
+/** @brief Schleife (REQ-SEM-02). */
+struct Schleife : Anweisung {
+    bool kopfgeprueft = true;    ///< "Solange" steht vor dem Körper (while), sonst do-while.
+    bool bis = false;            ///< "bis X N ist": laufvariable und grenze gelten, bedingung ist nullptr.
+    Name laufvariable;           ///< Bei bis: X.
+    AusdruckPtr grenze;          ///< Bei bis: N.
+    BedingungPtr bedingung;      ///< Ohne bis: Bedingung.
+    Anweisungen koerper;         ///< Anweisungen.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Schleife(Quellposition s) : Anweisung(AnweisungsArt::SCHLEIFE, s) {}
+};
+/** @brief continue bzw. break. */
+struct Schleifensteuerung : Anweisung {
+    bool abbruch = false;   ///< true: Schleife beenden; false: Durchgang überspringen.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Schleifensteuerung(Quellposition s) : Anweisung(AnweisungsArt::SCHLEIFENSTEUERUNG, s) {}
+};
+
+/** @brief "X merkt sich folgende Schritte: '…'." */
+struct Funktionsdefinition : Anweisung {
+    Name name;             ///< Funktionsname.
+    Anweisungen koerper;   ///< Anweisungen einschließlich PARAMETER_DEKLARATION, bis höchstens zu einem FUNKTIONSENDE auf Körperebene.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Funktionsdefinition(Quellposition s) : Anweisung(AnweisungsArt::FUNKTIONSDEFINITION, s) {}
+};
+
+/** @brief Parameterart laut Phrase (REQ-SYN-07). */
+enum class Parameterart { ZAHL, GLEITKOMMAZAHL, TEXT, VARIABLE, STRUKTUR };
+/** @brief Ein deklarierter Parameter. */
+struct Parameter {
+    Name name;                      ///< Name; leer, wenn er automatisch vergeben wird. Die Stelle ist immer gesetzt.
+    Parameterart art{};             ///< Art.
+    Name struktur;                  ///< STRUKTUR: Strukturname.
+    bool istReferenz = false;       ///< "ist eine Referenz".
+};
+/** @brief "X nimmt zwei Zahlen, …" */
+struct ParameterDeklaration : Anweisung {
+    std::vector<Parameter> parameter;   ///< Alle Parameter in Reihenfolge, Anzahl wie angegeben.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ParameterDeklaration(Quellposition s) : Anweisung(AnweisungsArt::PARAMETER_DEKLARATION, s) {}
+};
+
+/** @brief "X gibt … zurück." */
+struct Rueckgabe : Anweisung {
+    AusdruckPtr wert;   ///< ERGEBNIS, NAME, Literal oder anderer Wert.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Rueckgabe(Quellposition s) : Anweisung(AnweisungsArt::RUECKGABE, s) {}
+};
+
+/** @brief Argument eines Aufrufs. */
+struct Argument {
+    AusdruckPtr wert;   ///< Wert.
+    Name fuer;          ///< "für Zug.Bus": "Zug.Bus"; sonst leer.
+};
+/** @brief Funktionsaufruf in allen Formen (EBNF function_call). */
+struct Aufruf : Anweisung {
+    Name funktion;                      ///< Funktion; bei istUebergabe auch eine Variable möglich.
+    std::vector<Argument> argumente;    ///< Argumente.
+    std::optional<Subjekt> ziel;        ///< Erhält das Ergebnis; leer = verworfen.
+    std::string nomen;                  ///< Wertnomen aus "merkt sich die Zahl" oder leer.
+    bool istUebergabe = false;          ///< "Emma übergibt Flurina <Argument>": Ziel kann auch eine Variable sein.
+    Name uebergebender;                 ///< Bei Formen mit übergebendem Subjekt.
+    Name zurueckgebende;                ///< Name nach "welches" oder leer.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Aufruf(Quellposition s) : Anweisung(AnweisungsArt::AUFRUF, s) {}
+};
+
+/** @brief "X ist eine Liste." */
+struct ListeAnlegen : Anweisung {
+    Subjekt ziel;   ///< Neue leere Liste(n).
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ListeAnlegen(Quellposition s) : Anweisung(AnweisungsArt::LISTE_ANLEGEN, s) {}
+};
+/** @brief "A übergibt B eine Liste, auf dieser stehen die Zahlen …" */
+struct ListeUebergeben : Anweisung {
+    Name geber;                          ///< A.
+    Name empfaenger;                     ///< B.
+    std::vector<AusdruckPtr> elemente;   ///< Werte.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ListeUebergeben(Quellposition s) : Anweisung(AnweisungsArt::LISTE_UEBERGEBEN, s) {}
+};
+/** @brief "A schenkt B ihre Liste." */
+struct ListeWeitergeben : Anweisung {
+    Name geber;                  ///< A.
+    Name empfaenger;             ///< B.
+    bool quelleLeeren = false;   ///< schenkt, vermacht, vererbt (REQ-SYN-03).
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ListeWeitergeben(Quellposition s) : Anweisung(AnweisungsArt::LISTE_WEITERGEBEN, s) {}
+};
+/** @brief "A zeigt B diese Liste." */
+struct ListeZeigen : Anweisung {
+    Name quelle;   ///< A.
+    Name ziel;     ///< B, wird Referenz auf A.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ListeZeigen(Quellposition s) : Anweisung(AnweisungsArt::LISTE_ZEIGEN, s) {}
+};
+/** @brief "A löscht den letzten Wert der Liste." */
+struct ListeLetztesLoeschen : Anweisung {
+    Subjekt liste;       ///< Liste.
+    std::string nomen;   ///< Wertnomen.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ListeLetztesLoeschen(Quellposition s) : Anweisung(AnweisungsArt::LISTE_LETZTES_LOESCHEN, s) {}
+};
+/** @brief "A fügt der Liste 8 hinzu." */
+struct ListeHinzufuegen : Anweisung {
+    Subjekt liste;      ///< Liste.
+    AusdruckPtr wert;   ///< Wert.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ListeHinzufuegen(Quellposition s) : Anweisung(AnweisungsArt::LISTE_HINZUFUEGEN, s) {}
+};
+/** @brief "A nimmt aus sich die Zahl 55 heraus." bzw. "… an Position 2 heraus." */
+struct ListeHerausnehmen : Anweisung {
+    Subjekt subjekt;            ///< Subjekt.
+    Name liste;                 ///< Ausdrücklich genannte Liste; leer bei einem Pronomen (dann das Subjekt).
+    std::string nomen;          ///< Wertnomen; leer bei Angabe einer Position.
+    AusdruckPtr wert;           ///< Wert oder nullptr.
+    AusdruckPtr position;       ///< Position oder nullptr.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit ListeHerausnehmen(Quellposition s) : Anweisung(AnweisungsArt::LISTE_HERAUSNEHMEN, s) {}
+};
+/** @brief "A liest aus F die Zahl 55." */
+struct WertSuchen : Anweisung {
+    Subjekt ziel;               ///< Erhält den Wert.
+    Name quelle;                ///< Liste, Array oder Struktur.
+    bool mitArtikel = false;    ///< "dem"/"der" bzw. "im" davor: Array.
+    std::string nomen;          ///< Wertnomen.
+    AusdruckPtr wert;           ///< Gesuchter Wert.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit WertSuchen(Quellposition s) : Anweisung(AnweisungsArt::WERT_SUCHEN, s) {}
+};
+/** @brief "Der Verkäufer wählt ein Obst aus." */
+struct Auswahl : Anweisung {
+    Subjekt ziel;   ///< Erhält das Element.
+    Name liste;     ///< Liste.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Auswahl(Quellposition s) : Anweisung(AnweisungsArt::AUSWAHL, s) {}
+};
+
+/** @brief "A befördert B um 2 km und verliert dabei immer 2 km Reichweite." */
+struct Befoerderung : Anweisung {
+    Subjekt akteur;                          ///< A.
+    Subjekt ziel;                            ///< B, wird erhöht.
+    AusdruckPtr betrag;                      ///< Betrag.
+    std::string einheit;                     ///< Einheit oder leer.
+    AusdruckPtr verlust;                     ///< Betrag des Verlusts oder nullptr.
+    std::string verlustEinheit;              ///< Einheit oder leer.
+    std::string verlustNomen;                ///< Wertnomen oder leer.
+    bool immer = false;                      ///< "immer" steht dabei.
+    Quellposition immerStelle;               ///< Stelle von "immer".
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Befoerderung(Quellposition s) : Anweisung(AnweisungsArt::BEFOERDERUNG, s) {}
+};
+/** @brief "X wird um 5 erhöht." bzw. "X verliert den Wert 2." */
+struct Aenderung : Anweisung {
+    Subjekt ziel;             ///< Ziel.
+    bool erhoehen = false;    ///< true: erhöhen, false: vermindern.
+    AusdruckPtr betrag;       ///< Betrag.
+    std::string einheit;      ///< Einheit oder leer.
+    std::string nomen;        ///< Wertnomen oder leer.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit Aenderung(Quellposition s) : Anweisung(AnweisungsArt::AENDERUNG, s) {}
+};
+
+/** @brief Schreiben in eine Datei (REQ-SYN-06). */
+struct DateiSchreiben : Anweisung {
+    Name datei;               ///< Pfad wie geschrieben, "\ " als Leerzeichen.
+    bool anhaengen = true;    ///< Anhängen statt überschreiben.
+    AusdruckPtr inhalt;       ///< TEXT oder NAME.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit DateiSchreiben(Quellposition s) : Anweisung(AnweisungsArt::DATEI_SCHREIBEN, s) {}
+};
+/** @brief "X liest Emma.txt und merkt sich was drinnen steht." */
+struct DateiLesen : Anweisung {
+    Subjekt ziel;   ///< Erhält den Inhalt.
+    Name datei;     ///< Pfad.
+    /** @brief Legt den Knoten an. @param s Stelle. */
+    explicit DateiLesen(Quellposition s) : Anweisung(AnweisungsArt::DATEI_LESEN, s) {}
+};
+
+/** @brief Ergebnis des Parsens einer Datei. */
+struct Programm {
+    quelle::DateiId datei = 0;     ///< Datei.
+    Anweisungen anweisungen;       ///< Bis einschließlich des festen Endpunkts (REQ-SEM-07).
+    bool hatEndpunkt = false;      ///< "Das Programm endet hier." steht auf oberster Ebene.
+};
+
+/**
+ * @brief Wandelt einen Ausdruck in seinen konkreten Typ um.
+ * @tparam T Knotentyp passend zu art.
+ * @param a Knoten.
+ * @return Referenz auf den konkreten Knoten.
+ */
+template <class T> const T& als(const Ausdruck& a) { return static_cast<const T&>(a); }
+/**
+ * @brief Wandelt eine Anweisung in ihren konkreten Typ um.
+ * @tparam T Knotentyp passend zu art.
+ * @param a Knoten.
+ * @return Referenz auf den konkreten Knoten.
+ */
+template <class T> const T& als(const Anweisung& a) { return static_cast<const T&>(a); }
+
+} // namespace deutsch::ast
 #endif // AST_HPP

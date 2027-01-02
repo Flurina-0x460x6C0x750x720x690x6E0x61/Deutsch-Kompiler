@@ -9,11 +9,6 @@
 #   runtime/                        Laufzeitbibliothek, die zu erzeugten Programmen gelinkt wird
 #   tests/                          Unit- und Integrationstests
 #
-# Aktueller Stand: Planungsphase. Alle Quelltextdateien enthalten nur
-# Dokumentationskommentare, Include-Guards und #include-Zeilen. Die
-# Bibliotheksziele werden dennoch gebaut, damit die Struktur (Include-Pfade,
-# Abhängigkeiten, Warnungen) bereits jetzt überprüft wird.
-#
 # Der Kompiler hängt von keinem bestimmten C++-Compiler ab: Jeder Compiler mit
 # C++20-Unterstützung, den CMake kennt, ist zulässig (NFR-01). Compiler-
 # spezifische Schalter stehen ausschließlich in cmake/Compilerwarnungen.cmake
@@ -38,8 +33,7 @@ project(DeutschKompiler
 # Optionen
 # ------------------------------------------------------------------------------
 option(DEUTSCH_TESTS_BAUEN            "Testkonfiguration (CTest) aktivieren"                  ON)
-option(DEUTSCH_LAUFZEIT_BAUEN         "Laufzeitbibliothek für erzeugte Programme bauen"       ON)
-option(DEUTSCH_TREIBER_BAUEN          "Programm 'deutsch' bauen (erst sinnvoll, sobald apps/deutsch/main.cpp implementiert ist)" OFF)
+option(DEUTSCH_STATISCH               "Programm 'deutsch' statisch linken (NFR-01)"            OFF)
 option(DEUTSCH_WARNUNGEN_ALS_FEHLER   "Compiler-Warnungen als Fehler behandeln (-Werror)"     OFF)
 option(DEUTSCH_SANITIZER              "AddressSanitizer und UndefinedBehaviorSanitizer im Debug-Build" OFF)
 
@@ -80,13 +74,8 @@ include(Compilerwarnungen)
 # ------------------------------------------------------------------------------
 add_subdirectory(src)
 
-if(DEUTSCH_LAUFZEIT_BAUEN)
-    add_subdirectory(runtime)
-endif()
-
-if(DEUTSCH_TREIBER_BAUEN)
-    add_subdirectory(apps/deutsch)
-endif()
+add_subdirectory(runtime)
+add_subdirectory(apps/deutsch)
 
 if(DEUTSCH_TESTS_BAUEN)
     enable_testing()
