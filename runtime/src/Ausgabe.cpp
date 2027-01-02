@@ -127,7 +127,8 @@ void gibUmgewandeltAus(const char* text, std::size_t laenge, bool alsGross) {
         if (b0 >= 0xC2 && b0 <= 0xDF && (folge(1) & 0xC0U) == 0x80) {
             zeichen = (b0 & 0x1FU) << 6 | (folge(1) & 0x3FU);
             bytes = 2;
-        } else if (b0 >= 0xE0 && b0 <= 0xEF && (folge(1) & 0xC0U) == 0x80 && (folge(2) & 0xC0U) == 0x80) {
+        } else if (b0 >= 0xE0 && b0 <= 0xEF && (folge(1) & 0xC0U) == 0x80 && (folge(2) & 0xC0U) == 0x80 &&
+                   (b0 != 0xE0 || folge(1) >= 0xA0)) {   // keine überlange Form
             zeichen = (b0 & 0x0FU) << 12 | (folge(1) & 0x3FU) << 6 | (folge(2) & 0x3FU);
             bytes = 3;
         }

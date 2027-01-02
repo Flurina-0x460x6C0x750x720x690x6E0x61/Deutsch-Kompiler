@@ -28,7 +28,8 @@ bool hatFremdeBom(std::string_view bytes);
  * @brief Prüft eine Datei und meldet Fehler und Warnungen dazu.
  *
  * Zuerst Dateisignatur (falscher Dateityp), dann Codierung, dann Endung (nur
- * Warnung). Je Datei erscheint höchstens ein Fehler.
+ * Warnung). Je Datei erscheint höchstens ein Fehler, und die Warnung
+ * nur ohne Fehler. Eine leere Datei ist gültig.
  * @param pfad Pfad wie übergeben; Meldungen nennen nur den Dateinamen.
  * @param bytes Roher Inhalt.
  * @param sammler Erhält die Meldungen.

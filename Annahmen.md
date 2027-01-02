@@ -103,6 +103,8 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
   außerhalb des Ganzzahlbereichs, gilt Untergrenze + Breite · Bruchteil.
 - Ein Textergebnis, das in einer Zahl gespeichert wird, löst die Umwandlungswarnung zur Laufzeit aus, sobald der
   Kompiler für einen der Operanden Warnungen verlangt.
+- Liegt ein Wert erst beim Umwandeln außerhalb des Wertebereichs (`"1e80"` in eine Ganzzahl), gilt zur Laufzeit der
+  Text für Rechenergebnisse. Der Text mit der Zahl gilt nur für eingegebene Zahlen.
 - Speichermangel und Stapelüberlauf sind Laufzeitfehler mit dem Exit-Code 8.
 
 ## Architektur

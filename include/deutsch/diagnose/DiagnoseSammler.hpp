@@ -36,7 +36,7 @@ public:
     void melde(std::string_view vorlage, quelle::Quellposition stelle, const Argumente& argumente = {});
 
     /**
-     * @brief Meldet etwas ohne Stelle im Quelltext.
+     * @brief Meldet etwas ohne Stelle im Quelltext; eine Meldung mit gleichem Text wird nur einmal aufgenommen.
      * @param vorlage Makro aus Fehlermeldungen.hpp.
      * @param argumente Alle Platzhalter, auch <Datei>.
      */
@@ -74,7 +74,8 @@ public:
      * @brief Gibt alle Meldungen aus, je eine Zeile.
      *
      * Meldungen mit Stelle werden nach Datei, Zeile und Spalte sortiert, Meldungen
-     * ohne Stelle stehen in Aufnahmereihenfolge davor.
+     * ohne Stelle stehen in Aufnahmereihenfolge davor, Meldungen an derselben Stelle
+     * ebenfalls in Aufnahmereihenfolge.
      * @param standardausgabe Ziel der Hinweise (NFR-03).
      * @param fehlerausgabe Ziel der Fehler und Warnungen (NFR-03).
      */

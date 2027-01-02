@@ -25,6 +25,16 @@ std::size_t liesStdin(char* ziel, std::size_t bytes) {
         if (gelesen == UNTERBROCHEN) {
             continue;
         }
+        if (gelesen == SPAETER) {
+            // Nicht blockierendes stdin: Noch keine Eingabe ist kein Dateiende, also warten.
+            struct {
+                int kanal;
+                short gewuenscht;
+                short gemeldet;
+            } warte{0, 1, 0};
+            rufeSystem(Aufruf::POLL, alsArgument(&warte), 1, -1);
+            continue;
+        }
         return gelesen > 0 ? static_cast<std::size_t>(gelesen) : 0;
     }
 }

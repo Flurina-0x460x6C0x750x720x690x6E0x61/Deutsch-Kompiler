@@ -29,6 +29,7 @@ namespace deutsch::parser {
 enum class Teilart {
     SUBJEKT,        ///< S: Variable, "er", "die zwei", "beide" oder "A und B", auch mit Artikel.
     AENDERUNGSZIEL, ///< Q: wie S oder ein einzelnes Element (EBNF modify_target).
+    ZUWEISUNGSZIEL, ///< T: wie S oder ein Element nach element_ref (array_write, list_write).
     NAME,           ///< N: Name, auch mit Artikel.
     BEZEICHNER,     ///< B: Name ohne Artikel.
     MODULNAME,      ///< M: Bibliothekname, auch reservierte Wörter.
@@ -48,7 +49,7 @@ enum class Teilart {
     ARTIKEL,        ///< ART: Artikel.
     ARGUMENTE,      ///< R: EBNF argument_list.
     WERTELISTE,     ///< LL: EBNF list_literal.
-    SUMMANDEN,      ///< LU: Werte, durch Komma oder "und" getrennt; auch "diese zwei Zahlen".
+    SUMMANDEN,      ///< LU: Werte, durch Komma oder "und" getrennt, auch mit mehreren "und".
     FELDANGABE,     ///< RF: EBNF field_ref.
     ELEMENT,        ///< EL: EBNF element_ref.
     LISTENNAME,     ///< X: Pronomen oder Name.
@@ -116,6 +117,14 @@ struct Rechenglied {
 };
 /** @brief Zerlegt eine Rechnung in Glieder. @param s Satz. @param bereich Bereich. @return Glieder in geschriebener Reihenfolge; leer, wenn der Bereich keine Folge von Werten und Rechenzeichen ist. */
 std::vector<Rechenglied> zerlegeRechnung(const Satz& s, Bereich bereich);
+
+/** @brief Ein Wert einer Aufzählung. */
+struct Aufzaehlungsglied {
+    Bereich wert;             ///< Wert.
+    std::size_t fuer = 0;     ///< Index des Namens nach "für" oder 0.
+};
+/** @brief Zerlegt eine Aufzählung (R, LL oder LU) in ihre Werte. @param s Satz. @param bereich Bereich eines Treffers. @return Glieder in geschriebener Reihenfolge; leer, wenn der Bereich keine Aufzählung ist. */
+std::vector<Aufzaehlungsglied> zerlegeAufzaehlung(const Satz& s, Bereich bereich);
 
 /** @brief Sucht die schließende Klammer eines Platzhalters. @param s Satz. @param auf Index der öffnenden. @param grenze Ende der Suche. @return Index der schließenden oder grenze. */
 std::size_t platzhalterende(const Satz& s, std::size_t auf, std::size_t grenze);

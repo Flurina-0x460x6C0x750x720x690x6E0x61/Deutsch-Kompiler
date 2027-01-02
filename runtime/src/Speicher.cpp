@@ -317,8 +317,9 @@ void* nimmFreies(Kette& kette) {
 } // namespace
 
 void* belegeSeiten(std::size_t bytes) {
-    // Lesen und Schreiben; privat, ohne Datei, erst bei Benutzung belegt.
-    const long ort = rufeSystem(Aufruf::MMAP, 0, static_cast<long>(bytes), 3, 0x4022, -1, 0);
+    // Lesen und Schreiben; privat, ohne Datei, erst bei Benutzung belegt. Ohne MAP_NORESERVE, damit der Kernel
+    // offensichtlich zu große Mengen ablehnt, statt das Programm später beim Beschreiben abzubrechen.
+    const long ort = rufeSystem(Aufruf::MMAP, 0, static_cast<long>(bytes), 3, 0x22, -1, 0);
     return ort < 0 && ort > -4096 ? nullptr : reinterpret_cast<void*>(ort);
 }
 

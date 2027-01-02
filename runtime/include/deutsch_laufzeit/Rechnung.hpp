@@ -54,7 +54,7 @@ struct Rechenergebnis {
     Textumwandlung links = Textumwandlung::KEINE;    ///< Umwandlung des linken Operanden.
     Textumwandlung rechts = Textumwandlung::KEINE;   ///< Umwandlung des rechten Operanden.
     bool textWiederholt = false;                     ///< "Es wird mit Texten multipliziert."
-    bool wiederholungGerundet = false;               ///< Eine Kommazahl wurde als Anzahl gerundet.
+    bool wiederholungGerundet = false;               ///< Die Anzahl war eine KOMMAZAHL (auch aus einem Zahl-String), auch eine glatte wie 3,0. Auch bei NEGATIVE_WIEDERHOLUNG gesetzt; nie beim Wiederholen von Leerraum.
     Kommazahl anzahlVorher{};                        ///< Bei wiederholungGerundet: geschriebene Anzahl.
     Ganzzahl anzahlNachher{};                        ///< Bei wiederholungGerundet: gerundete Anzahl.
     bool textIstRechts = false;                      ///< Bei textWiederholt: der wiederholte Text war der rechte Operand.
@@ -78,6 +78,37 @@ enum class Zielart : std::int64_t {
  * Das Ergebnis wird NICHT in die Zielart umgewandelt, wenn es eine Zahl ist;
  * die Zielart steuert nur, ob Leerraum mitgerechnet wird (bei TEXT ist das
  * Ergebnis dann ein Text mit Leerraum). Ohne Leerraum bleibt eine Zahl eine Zahl.
+ *
+ * Zahl mit Zahl: Sobald ein Operand KOMMAZAHL ist, ist es auch das Ergebnis, auch ein glattes (2 + 3,0 = 5,0).
+ *
+ * SUMME: Zwei Texte werden aneinandergehängt, auch zwei Zahl-Strings ("22" und "3" ergeben "223"). Nur wenn
+ * beide Zahl-Strings sind und mindestens einer Leerraum am Rand hat, wird gerechnet (" 5 " und "3" ergeben 8).
+ * Ist ein Operand eine Zahl, wird der Text umgewandelt ("Anna" und 2 ergeben 384).
+ *
+ * PRODUKT: Ein Zahl-String zählt als Zahl ("22" mal 3 ergibt 66). Jeder andere Text, auch "" und reiner
+ * Leerraum, wird so oft wiederholt, wie der andere Operand angibt. Sind beide solche Texte, gibt die Zahl des
+ * linken die Anzahl an, und der rechte wird wiederholt ("Anna" mal "Paul": 382-mal "Paul"). Eine KOMMAZAHL
+ * wird als Anzahl zur geraden Zahl gerundet; negativ ist die Anzahl erst nach dem Runden (-0,3 mal ergibt "").
+ *
+ * Leerraum beim Ziel TEXT (v und h: Zeichen vor und hinter der Zahl, je Seite für sich; die Zeichen selbst bleiben):
+ * - ein Zahl-String und eine Zahl: v und h des Zahl-Strings bleiben, auch wenn die Zahl links steht; beim PRODUKT
+ *   werden sie so oft wiederholt, wie die Zahl angibt (gerundet; bei einer negativen entfallen sie ohne Fehler).
+ *   Ein Text, der kein Zahl-String ist, zählt bei DIFFERENZ und QUOTIENT hier wie eine Zahl.
+ * - zwei Zahl-Strings, SUMME: v und h beider, auf jeder Seite zuerst der Leerraum des linken.
+ * - zwei Zahl-Strings, DIFFERENZ: links minus rechts, mindestens 0; es entfallen die Zeichen direkt an der Zahl.
+ * - zwei Zahl-Strings, PRODUKT: Zur rechten Zahl kommt zuerst die Byte-Summe ihres Leerraums ("5" mal " 3 " = 5 * 67);
+ *   so oft wird der Leerraum des linken wiederholt.
+ * - zwei Zahl-Strings, QUOTIENT: v und h des linken.
+ * Bleibt auf beiden Seiten kein Leerraum, ist das Ergebnis eine Zahl.
+ *
+ * Große Wiederholungen: Die verlangte Textlänge wird auf SIZE_MAX / 2 begrenzt und so an den Speichergeber
+ * gegeben; er darf dann nicht zurückkehren. Eine KOMMAZAHL als Anzahl außerhalb des Wertebereichs der Ganzzahlen
+ * ergibt GANZZAHL_AUSSERHALB, auch beim Wiederholen von Leerraum. "" ergibt bei jeder gültigen Anzahl "".
+ *
+ * Umwandlung der Operanden: Jeder Zahl-String wird unabhängig vom anderen Operanden und vom Ziel in seinen eigenen
+ * Typ umgewandelt. Liegt er schon dabei außerhalb, ist das der Fehler dieses Typs ("1e99" plus 0,5 ergibt
+ * GANZZAHL_AUSSERHALB). links bzw. rechts ist dann für diesen Operanden schon gesetzt; scheitert der linke, wird
+ * der rechte nicht mehr umgewandelt.
  * @param art Operation. @param links Linker Operand. @param rechts Rechter Operand.
  * @param ziel Art des Speicherziels. @param speicher Speicher für Textergebnisse.
  * @return Ergebnis, Warnungsanlässe und Fehler.
@@ -95,6 +126,10 @@ struct Umwandlungsergebnis {
 
 /**
  * @brief Wandelt einen Wert nach REQ-SYN-02 in eine andere Art um.
+ *
+ * Bei Zahl-Strings richtet sich der Wertebereich nach dem Ziel: "1e99" ergibt als KOMMAZAHL 1e99 (text ALS_ZAHL,
+ * nicht gerundet), als GANZZAHL den Fehler GANZZAHL_AUSSERHALB. "2,5" ergibt als GANZZAHL 2 mit text ALS_ZAHL und
+ * gerundet, also zwei Warnungsanlässen. text und gerundet sind auch bei einem Fehler gesetzt.
  * @param wert Ausgangswert. @param ziel Gewünschte Art. @param speicher Speicher für Textergebnisse.
  * @return Umgewandelter Wert und Warnungsanlässe; bei gleicher Art unverändert und ohne Anlass.
  */

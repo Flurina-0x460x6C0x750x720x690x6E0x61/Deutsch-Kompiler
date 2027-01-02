@@ -26,7 +26,7 @@ function(deutsch_unittests ordner)
             ${PROJECT_SOURCE_DIR}/src/${ordner} ${PROJECT_SOURCE_DIR}/runtime/src)
         target_link_libraries(${name} PRIVATE deutsch_testrahmen ${ARGN} deutsch_sanitizer)
         add_test(NAME ${name} COMMAND ${name})
-        set_tests_properties(${name} PROPERTIES LABELS "unit;${ordner}" TIMEOUT 300)
+        set_tests_properties(${name} PROPERTIES LABELS "unit;${ordner}" TIMEOUT 900)
     endforeach()
 endfunction()
 

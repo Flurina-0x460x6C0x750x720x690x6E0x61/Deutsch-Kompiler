@@ -16,6 +16,10 @@
  * Bit gesetzt, gibt die Laufzeit die Warnung auf stderr aus; sonst hat der
  * Kompiler sie schon ausgegeben (REQ-SYN-02).
  *
+ * Laufzeitfehler: Die Meldung geht auf stderr, gepufferte Ausgaben erscheinen
+ * davor. Exit-Code 8, außer bei Überlauf (7) und Dateifehlern (3). Meldungen
+ * nennen Dateien so, wie sie angegeben wurden.
+ *
  * Speicher: Garbage Collector (REQ-SYN-03), der den Stapel, die globalen
  * Variablen und alle Objekte konservativ nach Zeigern auf den Objektanfang
  * durchsucht. Der erzeugte Code muss dafür nichts tun, außer Objektzeiger
@@ -100,6 +104,8 @@ void deu_negiere(void* ziel, const void* a, std::int64_t art);
  * @brief Wandelt einen Wert um (REQ-SYN-02).
  * @param ziel Zielslot. @param zielart Gewünschte Art. @param quelle Quellslot. @param quellart Art der Quelle.
  * @param warnen DEU_WARNE_LINKS für Text → Zahl, DEU_WARNE_RUNDUNG für Kommazahl → Ganzzahl.
+ * Außerhalb des Wertebereichs: Meldung wie beim Ergebnis einer Rechnung (Exit-Code 7); der Text mit der
+ * Zahl gilt nur für eingegebene Zahlen (REQ-SYN-01).
  */
 void deu_wandle_um(void* ziel, std::int64_t zielart, const void* quelle, std::int64_t quellart, std::int64_t warnen);
 /**
@@ -119,6 +125,10 @@ void deu_text_verkette(void* ziel, const void* a, const void* b);
 void deu_ausgabe(const void* wert, std::int64_t art, std::int64_t modus);
 /**
  * @brief Liest genau eine Zeile von stdin (REQ-SYN-18) samt aller dort geforderten Hinweise, Warnungen und Fehler.
+ *
+ * Alles hinter dieser Zeile, was schon im Eingabepuffer steht, wird verworfen,
+ * auch bei Pipes und umgeleiteten Dateien (bei einer Datei also der ganze
+ * Rest). Hinweise erscheinen auf stdout, Warnungen und Fehler auf stderr.
  * @param ziel Zielslot. @param art Typ der Variable. @param zahlenabfrage 1, wenn nach einer Zahl gefragt wurde, sonst 0.
  */
 void deu_eingabe(void* ziel, std::int64_t art, std::int64_t zahlenabfrage);
@@ -168,7 +178,7 @@ void deu_struktur_neu(void* ziel, std::int64_t felder);
 /** @brief Kopiert alle Felder in ein bestehendes Strukturobjekt gleicher Form. @param ziel Zielstruktur. @param quelle Quellstruktur. */
 void deu_struktur_uebernimm(void* ziel, const void* quelle);
 
-/** @brief Schreibt einen Text mit abschließendem Zeilenumbruch in eine Datei (REQ-SYN-06). @param name Text mit dem Pfad; relative Pfade gelten ab dem Ordner des Programms. @param inhalt Text. @param anhaengen 1 anhängen, 0 überschreiben. Fehler: Exit-Code 3. */
+/** @brief Schreibt einen Text mit abschließendem Zeilenumbruch in eine Datei (REQ-SYN-06); fehlende Dateien und Ordner werden angelegt. @param name Text mit dem Pfad; relative Pfade gelten ab dem Ordner des Programms. @param inhalt Text. @param anhaengen 1 anhängen, 0 überschreiben. Fehler: Exit-Code 3. */
 void deu_datei_schreiben(const void* name, const void* inhalt, std::int64_t anhaengen);
 /** @brief Liest eine Datei vollständig (REQ-SYN-06); Fehler: Exit-Code 3. @param ziel Zielslot (Text). @param name Text mit dem Pfad. */
 void deu_datei_lesen(void* ziel, const void* name);

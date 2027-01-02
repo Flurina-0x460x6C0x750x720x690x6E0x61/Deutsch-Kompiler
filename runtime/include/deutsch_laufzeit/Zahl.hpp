@@ -33,6 +33,8 @@ inline constexpr std::size_t KOMMAZAHL_TEXT_MAX = 79200;
 
 // Wertebereich: -2^128 bis 2^128 - 1, wie ihn die Meldungstexte in REQ-SYN-01
 // nennen. Gespeichert wird in 256 Bit.
+//
+// In allen Funktionen darf "ziel" zugleich Operand sein (auch beide Operanden).
 
 /** @brief Wandelt eine Maschinenzahl um. @param wert Zahl. @return Ganzzahl mit gleichem Wert. */
 Ganzzahl ganzzahlAus(std::int64_t wert);
@@ -58,7 +60,7 @@ int vergleiche(const Ganzzahl& a, const Ganzzahl& b);
  */
 Ganzzahl restVon(const Ganzzahl& a, const Ganzzahl& b);
 
-/** @brief Addiert mit Rundung zur geraden Zahl. @param ziel Ergebnis. @param a Erster Summand. @param b Zweiter Summand. @return OK oder AUSSERHALB. Beträge unter dem kleinsten normalisierten Wert ergeben 0,0; -0,0 entsteht nie. */
+/** @brief Addiert mit Rundung zur geraden Zahl. @param ziel Ergebnis. @param a Erster Summand. @param b Zweiter Summand. @return OK oder AUSSERHALB. Beträge unter dem kleinsten normalisierten Wert (2^-262142) ergeben 0,0, auch bei negativem Vorzeichen; -0,0 entsteht nie. Maßgeblich ist der auf 237 Bits gerundete Betrag: Was knapp darunter liegt und auf 2^-262142 aufgerundet wird, ergibt 2^-262142 und nicht 0,0. */
 Zahlstatus addiere(Kommazahl& ziel, const Kommazahl& a, const Kommazahl& b);
 /** @brief Subtrahiert; Rundung und kleine Beträge wie beim Addieren. @param ziel Ergebnis a - b. @param a Minuend. @param b Subtrahend. @return OK oder AUSSERHALB. */
 Zahlstatus subtrahiere(Kommazahl& ziel, const Kommazahl& a, const Kommazahl& b);
@@ -90,6 +92,8 @@ std::size_t schreibe(char* puffer, const Ganzzahl& a);
  * ("1,25", "5,0", "0,00001", "100000,0"). "Kürzeste" heißt: so wenige Ziffern,
  * dass das Zurücklesen dieselbe Zahl ergibt, aber höchstens 71 gültige Ziffern
  * (REQ-SYN-01: eine Stelle vor und 70 nach dem Komma); reichen 71 nicht, wird auf 71 gerundet.
+ * Gibt es mehrere gleich kurze, gilt die, die dem genauen Wert am nächsten liegt, bei gleichem
+ * Abstand die mit gerader letzter Ziffer.
  * @param puffer Ziel mit mindestens KOMMAZAHL_TEXT_MAX Bytes; ohne Nullbyte am Ende.
  * @param a Zahl.
  * @return Anzahl der geschriebenen Bytes.
@@ -117,7 +121,8 @@ struct Textanalyse {
  * Zahl-String: optional Leerraum, optional "+" oder "-", Ziffern, optional
  * Komma und Ziffern, optional e/E mit optionalem Vorzeichen und Ziffern,
  * optional Leerraum. Mit Exponent ist er KOMMAZAHL, wenn er mehr
- * Nachkommastellen hat, als der Exponent angibt, oder der Exponent negativ ist.
+ * Nachkommastellen hat, als der Exponent angibt, oder der Exponent kleiner als 0 ist. Der
+ * Exponent "-0" ist 0: "1e-0" ist GANZZAHL, "1,0e-0" KOMMAZAHL.
  * @param text UTF-8-Bytes.
  * @param laenge Anzahl der Bytes.
  * @return Art und Leerraum.
@@ -127,12 +132,19 @@ Textanalyse analysiere(const char* text, std::size_t laenge);
 Ganzzahl byteSumme(const char* text, std::size_t laenge);
 /**
  * @brief Liest eine Ganzzahl aus einem Text der Art GANZZAHL.
+ *
+ * Der Leerraum am Rand zählt nicht mit. Ist die Mantisse 0, ist das Ergebnis 0 und OK, auch bei
+ * beliebig großem Exponenten ("0e99999999999999999999"); "-0" ergibt 0.
  * @param ziel Ergebnis. @param text Text. @param laenge Anzahl der Bytes.
  * @return OK oder AUSSERHALB (auch bei sehr großen Exponenten).
  */
 Zahlstatus liesGanzzahl(Ganzzahl& ziel, const char* text, std::size_t laenge);
 /**
  * @brief Liest eine Kommazahl aus einem Text der Art GANZZAHL oder KOMMAZAHL, korrekt gerundet.
+ *
+ * Der Leerraum am Rand zählt nicht mit. "-0,0" und jede andere Mantisse 0 ergeben bei beliebigem
+ * Exponenten 0,0 ohne Vorzeichen. Für Beträge um den kleinsten normalisierten Wert gilt dasselbe
+ * wie beim Addieren.
  * @param ziel Ergebnis. @param text Text. @param laenge Anzahl der Bytes.
  * @return OK oder AUSSERHALB; zu kleine Beträge ergeben 0,0.
  */

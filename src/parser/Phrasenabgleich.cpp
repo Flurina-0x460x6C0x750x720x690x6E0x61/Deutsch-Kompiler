@@ -23,7 +23,7 @@ struct Teilname {
     std::string_view name;   ///< Kürzel im Muster.
     Teilart art;             ///< Art.
 };
-constexpr Teilname TEILNAMEN[] = {{"S", Teilart::SUBJEKT},       {"Q", Teilart::AENDERUNGSZIEL}, {"N", Teilart::NAME},
+constexpr Teilname TEILNAMEN[] = {{"S", Teilart::SUBJEKT},       {"Q", Teilart::AENDERUNGSZIEL}, {"T", Teilart::ZUWEISUNGSZIEL}, {"N", Teilart::NAME},
                                   {"B", Teilart::BEZEICHNER},    {"M", Teilart::MODULNAME},      {"FN", Teilart::FELDNAME},
                                   {"W", Teilart::WERT},          {"OP", Teilart::OPERAND},       {"C", Teilart::RECHNUNG},
                                   {"L", Teilart::ZAHL},          {"P", Teilart::POSITION},       {"O", Teilart::ORDINALZAHL},
@@ -286,21 +286,14 @@ void endenWert(const Satz& s, std::size_t i, std::size_t g, Enden& aus) {
 /**
  * @brief Sucht Enden einer Aufzählung.
  * @param s Satz. @param i Anfang. @param g Grenze. @param mitFuer Glieder dürfen "für F.P" tragen. @param einzeln Ein einzelnes Glied genügt.
- * @param freieTrennung "und" darf mehrfach und das Komma auch zuletzt stehen; Glieder dürfen "diese zwei Zahlen" sein.
+ * @param freieTrennung "und" darf mehrfach und das Komma auch zuletzt stehen.
  * @param aus Erhält die Enden.
  */
 void endenAufzaehlung(const Satz& s, std::size_t i, std::size_t g, bool mitFuer, bool einzeln, bool freieTrennung, Enden& aus) {
     if (i >= g) {
         return;
     }
-    Enden glied = enden(s, Teilart::WERT, i, g);
-    if (freieTrennung && istWort(s, i, "diese")) {
-        const std::size_t nomen = i + 1 < g && istZahl(s, i + 1) ? i + 2 : i + 1;
-        if (nomen < g && istWort(s, nomen, "Zahlen")) {
-            glied.push_back(nomen + 1);
-        }
-    }
-    for (std::size_t ende : glied) {
+    for (std::size_t ende : enden(s, Teilart::WERT, i, g)) {
         if (mitFuer && ende + 1 < g && istWort(s, ende, "für") && istName(s, ende + 1)) {
             ende += 2;
         }
@@ -340,6 +333,54 @@ bool istVergleichswort(const Satz& s, std::size_t i) {
     static constexpr std::string_view WOERTER[] = {"größer",  "älter",  "schwerer", "höher",     "länger", "weiter",   "stärker",
                                                    "kleiner", "jünger", "leichter", "niedriger", "kürzer", "geringer", "schwächer"};
     return std::any_of(std::begin(WOERTER), std::end(WOERTER), [&](std::string_view w) { return istWort(s, i, w); });
+}
+
+/** @brief Prüft auf eine Zahl mit direkt davorstehendem Minus. @param s Satz. @param i Index. @return true bei "-2". */
+bool istNegativeZahl(const Satz& s, std::size_t i) { return s[i].art == TokenArt::ZAHL && s[i].text.starts_with('-'); }
+
+/** @brief Sucht Enden einer Rechnung ohne Klammern in einem Durchgang. @param s Satz. @param i Anfang. @param g Grenze. @param aus Erhält die Enden. */
+void endenRechnung(const Satz& s, std::size_t i, std::size_t g, Enden& aus) {
+    bool erster = true;
+    while (i < g) {
+        std::size_t weiter = 0;   // Ende des Operanden, hinter dem die Rechnung weitergeht.
+        for (const std::size_t e : enden(s, Teilart::WERT, i, g)) {
+            if (!erster) {
+                aus.push_back(e);
+            }
+            if (weiter == 0 && e < g && (istRechenzeichen(s, e) || istNegativeZahl(s, e))) {
+                weiter = e;
+            }
+        }
+        if (weiter == 0) {
+            return;
+        }
+        while (weiter < g && istNegativeZahl(s, weiter)) {
+            aus.push_back(++weiter);
+        }
+        if (weiter >= g || !istRechenzeichen(s, weiter)) {
+            return;
+        }
+        i = weiter + 1;
+        erster = false;
+    }
+}
+
+/** @brief Zerlegt eine Aufzählung ab einer Stelle. @param s Satz. @param i Anfang. @param g Ende der Aufzählung. @param aus Erhält die Glieder. @return true, wenn der Rest vollständig zerlegt ist. */
+bool gliedere(const Satz& s, std::size_t i, std::size_t g, std::vector<Aufzaehlungsglied>& aus) {
+    for (const std::size_t wertende : enden(s, Teilart::WERT, i, g)) {
+        Aufzaehlungsglied glied{{i, wertende}, 0};
+        std::size_t ende = wertende;
+        if (ende + 1 < g && istWort(s, ende, "für")) {
+            glied.fuer = ende + 1;
+            ende += 2;
+        }
+        aus.push_back(glied);
+        if (ende == g || ((s[ende].art == TokenArt::KOMMA || istWort(s, ende, "und")) && gliedere(s, ende + 1, g, aus))) {
+            return true;
+        }
+        aus.pop_back();
+    }
+    return false;
 }
 
 /** @brief Übersetzt mehrere Muster. @param texte Muster. @return Alle Varianten. */
@@ -406,6 +447,12 @@ bool istRechenzeichen(const Satz& s, std::size_t i) {
            istWort(s, i, "plus") || istWort(s, i, "minus") || istWort(s, i, "mal") || istWort(s, i, "durch");
 }
 
+std::vector<Aufzaehlungsglied> zerlegeAufzaehlung(const Satz& s, Bereich bereich) {
+    std::vector<Aufzaehlungsglied> glieder;
+    gliedere(s, bereich.anfang, bereich.ende, glieder);
+    return glieder;
+}
+
 std::vector<Rechenglied> zerlegeRechnung(const Satz& s, Bereich bereich) {
     std::vector<Rechenglied> glieder;
     std::size_t pos = bereich.anfang;
@@ -414,7 +461,7 @@ std::vector<Rechenglied> zerlegeRechnung(const Satz& s, Bereich bereich) {
         std::size_t ende = 0;
         for (const std::size_t e : enden(s, Teilart::WERT, pos, bereich.ende)) {
             // Der längste Wert, hinter dem die Rechnung weitergeht oder endet.
-            if (e == bereich.ende || istRechenzeichen(s, e) || (s[e].art == TokenArt::ZAHL && s[e].text.starts_with('-'))) {
+            if (e == bereich.ende || istRechenzeichen(s, e) || istNegativeZahl(s, e)) {
                 ende = e;
                 break;
             }
@@ -424,7 +471,7 @@ std::vector<Rechenglied> zerlegeRechnung(const Satz& s, Bereich bereich) {
         }
         glieder.push_back({zeichen, {pos, ende}, false});
         // Nach einem Operanden ist "-" vor einer Zahl ein Rechenzeichen ("Emma -2", "Emma-2").
-        while (ende < bereich.ende && s[ende].art == TokenArt::ZAHL && s[ende].text.starts_with('-')) {
+        while (ende < bereich.ende && istNegativeZahl(s, ende)) {
             glieder.push_back({ende, {ende, ende + 1}, true});
             ++ende;
         }
@@ -477,6 +524,10 @@ std::vector<std::size_t> enden(const Satz& s, Teilart art, std::size_t i, std::s
         }
         break;
     }
+    case Teilart::ZUWEISUNGSZIEL:
+        endenSubjekt(s, i, g, aus);
+        endenAusUntermuster(s, Teilart::ELEMENT, i, g, aus);
+        break;
     case Teilart::NAME:
         wenn(istName(s, i));
         wenn(i + 1 < g && artikel && istName(s, i + 1), 2);
@@ -501,11 +552,7 @@ std::vector<std::size_t> enden(const Satz& s, Teilart art, std::size_t i, std::s
         endenWert(s, i, g, aus);
         break;
     case Teilart::RECHNUNG:
-        for (std::size_t e = i + 2; e <= g; ++e) {
-            if (zerlegeRechnung(s, {i, e}).size() > 1) {
-                aus.push_back(e);
-            }
-        }
+        endenRechnung(s, i, g, aus);
         break;
     case Teilart::ZAHL:
         wenn(istZahl(s, i));

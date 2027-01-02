@@ -51,7 +51,7 @@ std::string setzeEin(std::string_view vorlage, const Argumente& argumente);
 /**
  * @brief Bestimmt die Schwere am Präfix einer Vorlage.
  * @param vorlage Makro aus Fehlermeldungen.hpp.
- * @return FEHLER bei "[FEHLER]:", WARNUNG bei "[WARNUNG]:", HINWEIS bei "[HINWEIS]:".
+ * @return FEHLER bei "[FEHLER]:", WARNUNG bei "[WARNUNG]:", HINWEIS bei "[HINWEIS]:", sonst FEHLER (auch "[LAUFZEITFEHLER]:").
  */
 Schwere schwereVon(std::string_view vorlage);
 
