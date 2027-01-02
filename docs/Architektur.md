@@ -1,12 +1,8 @@
 # Architektur des Deutsch-Kompilers
 
-Dieses Dokument beschreibt den geplanten Aufbau des Kompilers. Die
-Detailplanung jeder Komponente steht als Kommentar in der jeweiligen
-Quelldatei. Verbindlich sind `Spezifikationen.md` und `Synonyme.md`. Die Fragen
-in `Fragen.txt` sind geklärt; ihre IDs (`F-xxx`) stehen in den Quelldateien
-unter „Geklärte Fragen“.
-
-**Stand:** Planungsphase – es ist noch keine Funktionalität implementiert.
+Dieses Dokument beschreibt den Aufbau des Kompilers. Die Schnittstelle jeder Komponente
+steht als Doxygen-Dokumentation in ihren Headern. Verbindlich sind `Spezifikationen.md` und
+`Synonyme.md`; Entscheidungen zu dort offenen Stellen stehen in [`Annahmen.md`](../Annahmen.md).
 
 ## 1. Pipeline
 
@@ -35,10 +31,11 @@ unter „Geklärte Fragen“.
 5. **Module** (`module/`): ordnet `Das Modul X wird eingebunden.` den Kommandozeilendateien zu,
    baut den Abhängigkeitsgraphen und sortiert topologisch (REQ-FILE-03). Zyklische Einbindungen sind
    erlaubt; ihre Dateien folgen der Reihenfolge der Kommandozeile (REQ-MOD-10).
-6. **Semantik** (`semantik/`): Pässe in fester Reihenfolge
-   Pronomenauflösung (mit Plural-Subjekten) → Namensauflösung → Typprüfung/-inferenz → Konstantenfaltung →
-   Dialog-Analyse (REQ-SEM-01) → Referenzanalyse (REQ-SYN-03).
-   Ergebnis ist das *semantische Modell* (attributierter AST + Symboltabellen).
+6. **Semantik** (`semantik/`): löst Pronomen, Plural-Subjekte und Namen auf, ermittelt die Typen, faltet
+   Konstanten und prüft Dialoge (REQ-SEM-01) und Referenzen (REQ-SYN-03). Weil der Typ einer Variable erst
+   später im Quelltext feststehen kann, läuft derselbe Durchgang mehrmals: zuerst ohne Meldungen, bis sich
+   kein Typ mehr ändert, dann ein letztes Mal mit Meldungen. Ergebnis ist das *semantische Modell*
+   (`Modell.hpp`): ein eigener, vollständig aufgelöster Baum ohne Verweise auf den AST.
 7. **Codegenerierung** (`codegen/`): baut aus dem semantischen Modell den eigenen **Zwischencode**
    im Speicher auf (`ZwischencodeGenerator`, `Zwischencode`). Die **Werkzeugkette** erzeugt daraus
    mit dem eigenen Codegenerator Maschinencode für x86-64 (`X86Codegenerator`) und verbindet ihn
@@ -58,11 +55,14 @@ Querschnittlich: **Quelle** (`quelle/` – Dateiinhalt, Positionen, UTF-8) und *
 | Pronomen werden als Token geliefert, nicht verworfen | EBNF benötigt sie an mehreren Stellen, sonst „wie Whitespace“ überspringbar | REQ-LEX-02 |
 | Zitate als rohe Token + Sub-Parser | Ein Anführungszeichenpaar ist je nach Kontext String oder Block; bis zu sechs Ebenen | REQ-LEX-03, Abschnitt 3.3 |
 | Handgeschriebener Parser statt Generator | Natürlichsprachliche Phrasen, kontextabhängige Tokenbedeutung, gute deutsche Fehlermeldungen | Abschnitt 3.2 |
+| Eigenes semantisches Modell statt eines attributierten AST | Der Codegenerator sieht nur aufgelöste Variablen, Typen und Operationen und braucht weder Synonyme noch Pronomen zu kennen; Semantik und Codegenerierung sind getrennt prüfbar | – |
+| Zahlen und Rechenregeln (`Zahl.cpp`, `Rechnung.cpp`) werden in Kompiler und Laufzeit gemeinsam verwendet | Konstantenfaltung und erzeugtes Programm rechnen garantiert gleich | REQ-SYN-14 |
+| Laufzeitbibliothek und Blacklist sind in den Kompiler eingebettet | Das Programm `deutsch` braucht neben sich nur die Master-Tabellen | NFR-01 |
 | Ein einfacher eigener Zwischencode (Drei-Adress-Code) zwischen AST und Maschinencode | Trennt die Sprachsemantik von der Befehlskodierung für x86-64; als Text prüfbar | NFR-01 |
 | Eigener Codegenerator für x86-64 und eigener Linker für ELF statt LLVM und `ld` | Der fertige Kompiler darf nur Werkzeuge und Bibliotheken unter der MIT-Lizenz verwenden; LLVM/LLD (Apache-2.0) und GNU `ld` (GPL) scheiden aus, die Funktion wird selbst umgesetzt. Benutzer müssen nichts nachinstallieren | NFR-01 |
 | Codegenerator und Linker decken nur ab, was der Kompiler braucht | Erste Fassung ohne Optimierung und mit einfacher Registerzuteilung; der Linker verarbeitet nur eigene Objektmodule und die eigene Laufzeitbibliothek | NFR-01 |
 | Externe Werkzeuge nur zum Bauen | C++-Compiler, `ld` und CMake dürfen beim Bauen des Kompilers unabhängig von ihrer Lizenz verwendet werden; mitgeliefert werden sie nicht | NFR-01 |
-| Kein bestimmter C++-Compiler vorausgesetzt | Kompiler und Laufzeit verwenden nur Standard-C++20 (keine Compiler-Erweiterungen, keine compilerspezifischen Builtins ohne Ersatz); die erzeugten Programme hängen nicht vom C++-Compiler ab, mit dem der Kompiler gebaut wurde | NFR-01 |
+| Kein bestimmter C++-Compiler vorausgesetzt | Kompiler und Laufzeit verwenden C++20; die Laufzeit benötigt zusätzlich Inline-Assembler und Builtins, wie GCC und Clang sie anbieten; die erzeugten Programme hängen nicht vom C++-Compiler ab, mit dem der Kompiler gebaut wurde | NFR-01 |
 | Laufzeitbibliothek mit C-ABI (`deu_…`), Garbage Collector, ohne libc | Einfache Aufrufe aus generiertem Code; automatische Speicherverwaltung, auch bei Referenzen; unabhängig von glibc/musl und vom C++-Compiler | REQ-SYN-03, NFR-01 |
 | Header (`.hpp`) mit Include-Guards statt C++20-Modulen | Deklarationen (`.hpp`) und Definitionen (`.cpp`) sind schon am Dateinamen unterscheidbar; funktioniert mit jedem C++20-Compiler und jedem CMake-Generator | – |
 | Eigenes Mini-Testframework | Keine externen Abhängigkeiten | – |
@@ -73,6 +73,7 @@ Querschnittlich: **Quelle** (`quelle/` – Dateiinhalt, Positionen, UTF-8) und *
 ```
 CMakeLists.txt                 Wurzelkonfiguration (Optionen, C++20, Unterverzeichnisse)
 cmake/Compilerwarnungen.cmake  Warnungssatz und Sanitizer als INTERFACE-Ziele
+cmake/Einbetten.cmake          bettet Blacklist und Laufzeitbibliothek in den Kompiler ein
 include/deutsch/<komponente>/  öffentliche Header (*.hpp): nur Deklarationen
 src/<komponente>/              Implementierung (*.cpp, Definitionen) und interne Header (*.hpp)
 src/CMakeLists.txt             Komponentenbibliotheken und ihre Abhängigkeiten
@@ -81,7 +82,11 @@ runtime/                       Laufzeitbibliothek für erzeugte Programme
 tests/support/                 Mini-Testframework
 tests/unit/<komponente>/       Unit-Tests
 tests/integration/             End-to-End-Tests (Beispiele der Spezifikation)
-docs/                          Architekturdokumentation
+docs/                          Architektur, Auswertung von Fragen.txt und Sonderfälle.txt
+docker/                        statischer Build mit musl und Prüfung auf einem System ohne Compiler
+install.sh                     Installation (NFR-01)
+Annahmen.md                    Entscheidungen zu offenen Stellen der Spezifikation
+Fehlermeldungen.md             Übersicht aller Meldungen
 Spezifikationen.md             Sprachspezifikation (verbindlich)
 Synonyme.md                    zulässige Alternativen je Phrase, reservierte Wörter (verbindlich)
 Fragen.txt                     geklärte Fragen zur Spezifikation
@@ -125,7 +130,7 @@ Name der Dateiname in Großbuchstaben mit der Endung `_HPP` ist:
 Die Definitionen stehen in der gleichnamigen `.cpp`-Datei, die ihren Header als Erstes einbindet.
 Öffentliche Header werden mit dem Pfad ab `include/` eingebunden
 (`#include "deutsch/quelle/Utf8.hpp"`), interne Header nur innerhalb ihrer Komponente mit dem
-Dateinamen (`#include "Typpruefung.hpp"`).
+Dateinamen (`#include "Analyse.hpp"`).
 
 ```
 cmake -S . -B build/debug   -DCMAKE_BUILD_TYPE=Debug
@@ -134,14 +139,15 @@ cmake --build build/debug
 ctest --test-dir build/debug
 ```
 
-Optionen: `DEUTSCH_TESTS_BAUEN` (ON), `DEUTSCH_LAUFZEIT_BAUEN` (ON),
-`DEUTSCH_TREIBER_BAUEN` (OFF, bis `main` implementiert ist),
-`DEUTSCH_WARNUNGEN_ALS_FEHLER` (OFF), `DEUTSCH_SANITIZER` (OFF).
+Optionen: `DEUTSCH_TESTS_BAUEN` (ON), `DEUTSCH_STATISCH` (OFF, statisch gelinkter Kompiler),
+`DEUTSCH_WARNUNGEN_ALS_FEHLER` (OFF), `DEUTSCH_SANITIZER` (OFF, AddressSanitizer und
+UndefinedBehaviorSanitizer).
 
-## 5. Empfohlene Implementierungsreihenfolge
+## 5. Tests
 
-1. `quelle`, `diagnose`, Testframework
-2. `vorpruefung`, `lexer` (mit Unit-Tests)
-3. `ast`, `parser` – zuerst die einfachen Beispiele (1, 2, 5, 7, 8, 15–19, 21, 22, 26, 31)
-4. `module`, `semantik`
-5. `runtime`, `codegen`, `treiber`, Programm `deutsch`, Integrationstests
+- **Unit-Tests** (`tests/unit/`): Jede Datei `*Test.cpp` ist ein eigenes Testprogramm. Die Tests entstanden
+  aus der Dokumentation der Schnittstellen, ohne Kenntnis der Implementierung.
+- **Integrationstests** (`tests/integration/`): kompilieren `.deu`-Programme mit dem echten Kompiler, führen
+  sie aus und vergleichen Ausgabe, Meldungen und Exit-Code.
+- **Meldungskatalog**: prüft, dass jede Meldung aus `Fehlermeldungen.hpp` in `Fehlermeldungen.md` steht und
+  jede Fehlermeldung einen Fehlercode hat.
