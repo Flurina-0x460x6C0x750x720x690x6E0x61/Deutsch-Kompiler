@@ -1,19 +1,32 @@
 # ==============================================================================
-# Integrationstests (End-to-End)
+# Integrationstests (End-to-End), Aufbau der Testfälle: README.md
 #
-# Geplanter Ablauf je Testfall (Details in tests/integration/README.md):
-#   1. `deutsch beispiele/<Name>.deu` kompilieren (Ziel `deutsch` erforderlich,
-#      d. h. DEUTSCH_TREIBER_BAUEN=ON).
-#   2. Die erzeugte Binärdatei mit optionaler Eingabe <Name>.eingabe starten.
-#   3. stdout mit <Name>.ausgabe bzw. Diagnosen mit <Name>.fehler vergleichen.
-#
-# Umsetzung geplant als CMake-Skript (cmake -P), das von add_test aufgerufen
-# wird, damit keine zusätzliche Skriptsprache benötigt wird. Die Tests werden
-# nur registriert, wenn das Ziel `deutsch` existiert.
+# Jede Datei beispiele/<Name>.deu und jeder Ordner beispiele/<Name>/ ist ein
+# eigener CTest-Eintrag "integration.<Name>".
 # ==============================================================================
 
-if(NOT TARGET deutsch)
-    return()
-endif()
+add_executable(Testlauf Testlauf.cpp)
+target_compile_features(Testlauf PRIVATE cxx_std_20)
+target_link_libraries(Testlauf PRIVATE deutsch_warnungen deutsch_sanitizer)
 
-# Registrierung der Beispiel-Testfälle folgt mit der Implementierung.
+file(GLOB eintraege CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/beispiele/*)
+foreach(eintrag IN LISTS eintraege)
+    if(IS_DIRECTORY ${eintrag})
+        get_filename_component(name ${eintrag} NAME)
+    elseif(eintrag MATCHES "\\.deu$")
+        get_filename_component(name ${eintrag} NAME_WLE)
+    else()
+        continue()
+    endif()
+    add_test(NAME integration.${name}
+        COMMAND Testlauf $<TARGET_FILE:deutsch>
+            ${PROJECT_SOURCE_DIR}/include/deutsch/diagnose/Fehlermeldungen.hpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/beispiele/${name}
+            ${CMAKE_CURRENT_BINARY_DIR}/lauf/${name})
+    set_tests_properties(integration.${name} PROPERTIES LABELS integration TIMEOUT 150)
+endforeach()
+
+add_test(NAME Meldungskatalog
+    COMMAND ${CMAKE_COMMAND} -DQUELLORDNER=${PROJECT_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/PruefeMeldungen.cmake)
+set_tests_properties(Meldungskatalog PROPERTIES LABELS "unit;diagnose")

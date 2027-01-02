@@ -5,7 +5,9 @@
  * @brief Sammelt alle Meldungen eines Kompilerlaufs (NFR-03).
  */
 #include <iosfwd>
+#include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 #include "deutsch/diagnose/Diagnose.hpp"
@@ -88,6 +90,7 @@ public:
 private:
     const quelle::Quellverwaltung* quellen_;
     std::vector<Diagnose> meldungen_;
+    std::unordered_set<std::string> texte_;   ///< Texte aller Meldungen, um Wiederholungen schnell zu erkennen.
 };
 
 } // namespace deutsch::diagnose

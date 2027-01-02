@@ -1,60 +1,70 @@
 /**
  * @file Werkzeugkette.cpp
- * @brief Komponente: codegen – Ablauf von der Prüfung des Zwischencodes bis
- *        zur geschriebenen Binärdatei.
+ * @brief Verbindet Zwischencode, Codegenerator und Linker; schreibt das Programm.
  */
-
 #include "deutsch/codegen/Werkzeugkette.hpp"
-#include "Zwischencode.hpp"
-#include "X86Codegenerator.hpp"
-#include "ElfLinker.hpp"
 
-// ---------------------------------------------------------------------------
-// Algorithmen / Ablauf
-// ---------------------------------------------------------------------------
-//
-// 1. Zwischencode prüfen („pruefeModul“, Zwischencode.hpp); ein Fehler
-//    dort ist ein interner Kompilerfehler.
-// 2. Maschinencode erzeugen: X86Codegenerator liefert je Zwischencode-
-//    Modul ein Objektmodul im Speicher. Der generierte Code ruft nur
-//    deu_-Funktionen der Laufzeit auf, nie Funktionen der libc.
-//    Bibliotheken dürfen dabei als einzelne Objektmodule vorgehalten
-//    werden; gespeichert werden sie nicht (REQ-MOD-09, NFR-01).
-// 3. Laufzeitbibliothek finden (Pfad aus den Optionen) und dem ElfLinker
-//    übergeben.
-// 4. Linken: ElfLinker verbindet Objektmodul(e) und die benötigten Teile
-//    der Laufzeitbibliothek. Einsprungpunkt ist _start aus
-//    Programmstart.cpp (eigener Startcode, KEIN crt1.o der
-//    C-Bibliothek). Es werden keine libc, libstdc++ oder libm
-//    eingebunden (NFR-01). Das erzeugte Programm läuft damit unabhängig
-//    davon, ob die Distribution glibc oder musl verwendet.
-// 5. Ausgabedatei schreiben: zuerst unter einem nicht vorhersagbaren,
-//    vorläufigen Namen im Zielordner, dann Ausführungsrechte setzen und
-//    auf den endgültigen Namen umbenennen. So liegt unter dem endgültigen
-//    Namen nie eine halb geschriebene Datei.
-// 6. Aufräumen: Schlägt ein Schritt fehl, wird die vorläufige Datei
-//    entfernt. Andere Zwischendateien legt der Kompiler nicht an; nach der
-//    Kompilierung bleibt nur das ausführbare Programm zurück (REQ-MOD-09,
-//    NFR-01).
-//
-// Es wird an keiner Stelle ein anderer Prozess gestartet.
-//
-// ---------------------------------------------------------------------------
-// Randfälle und Fehlerbedingungen
-// ---------------------------------------------------------------------------
-//
-//   - Laufzeitbibliothek nicht gefunden: eigener Fehler (häufig bei
-//     falscher Installation).
-//   - Ausgabedatei nicht schreibbar: Fehler.
-//   - Ausgabename und Zielordner prüft vorher der Treiber (REQ-CLI-05).
-//     Die Werkzeugkette überschreibt zusätzlich nie eine Quelldatei.
-//   - Andere Ziele als x86-64 unter Linux gibt es vorerst nicht (NFR-01).
-//   - Abbruch durch Signal (Ctrl+C): vorläufige Datei trotzdem entfernen
-//     (geplant: RAII-Wächter und Signalbehandlung).
-//
-// ---------------------------------------------------------------------------
-// Geklärte Fragen
-// ---------------------------------------------------------------------------
-//
-//   - F-001: Zielplattform und Ausgabename (NFR-01, REQ-CLI-05).
-//   - F-007: Gesamtprogramm in einer Binärdatei (REQ-MOD-09).
+#include <cerrno>
+#include <cstdio>
+#include <exception>
+#include <fcntl.h>
+#include <unistd.h>
+
+#include "ElfLinker.hpp"
+#include "X86Codegenerator.hpp"
+#include "Zwischencode.hpp"
+#include "ZwischencodeGenerator.hpp"
+
+namespace deutsch::codegen {
+namespace {
+
+/** @brief Schreibt alle Bytes. @param datei Dateideskriptor. @param inhalt Bytes. @return true bei Erfolg. */
+bool schreibeAlles(int datei, std::string_view inhalt) {
+    while (!inhalt.empty()) {
+        const ssize_t n = ::write(datei, inhalt.data(), inhalt.size());
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) return false;
+        inhalt.remove_prefix(static_cast<std::size_t>(n));
+    }
+    return true;
+}
+
+} // namespace
+
+/** @copydoc erzeugeProgramm */
+std::string erzeugeProgramm(const semantik::Modell& modell, const WerteArrays& werte, std::string_view laufzeit,
+                            std::string& fehler) {
+    fehler.clear();
+    try {
+        const ZcModul modul = erzeugeZwischencode(modell);
+        fehler = pruefe(modul);
+        if (!fehler.empty()) return {};
+        return linke(erzeugeMaschinencode(modul, werte), laufzeit);
+    } catch (const std::exception& e) {
+        fehler = e.what();
+        return {};
+    }
+}
+
+/** @copydoc schreibeProgramm */
+bool schreibeProgramm(const std::string& pfad, std::string_view inhalt) {
+    const std::size_t ordnerende = pfad.rfind('/');
+    const std::string ordner = ordnerende == std::string::npos ? "" : pfad.substr(0, ordnerende + 1);
+    const std::string stamm = ordner + ".deutsch-" + std::to_string(::getpid()) + "-";
+    std::string zwischendatei;
+    int datei = -1;
+    // O_EXCL: eine fremde Datei mit diesem Namen wird nie überschrieben.
+    for (int versuch = 0; versuch < 100 && datei < 0; ++versuch) {
+        zwischendatei = stamm + std::to_string(versuch);
+        datei = ::open(zwischendatei.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0777);
+        if (datei < 0 && errno != EEXIST) return false;
+    }
+    if (datei < 0) return false;
+    const bool geschrieben = schreibeAlles(datei, inhalt);
+    const bool geschlossen = ::close(datei) == 0;
+    if (geschrieben && geschlossen && ::rename(zwischendatei.c_str(), pfad.c_str()) == 0) return true;
+    ::unlink(zwischendatei.c_str());
+    return false;
+}
+
+} // namespace deutsch::codegen

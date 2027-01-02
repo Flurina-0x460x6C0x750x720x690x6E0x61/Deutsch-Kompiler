@@ -1,0 +1,4 @@
+Ein Spielbrett besteht aus 3 * 3 Feldern, wo Buchstaben hineingeschrieben werden können.
+Im ersten Feld in der ersten Zeile vom Spielbrett wird 'a' hineingeschrieben.
+Im dritten Feld in der zweiten Zeile vom Spielbrett wird 'b' hineingeschrieben.
+Das Programm endet hier.

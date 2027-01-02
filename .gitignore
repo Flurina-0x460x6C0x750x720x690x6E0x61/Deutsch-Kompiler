@@ -1,6 +1,7 @@
 # Build-Verzeichnisse
 /build/
 /build-*/
+/veroeffentlichung/
 /cmake-build-*/
 /out/
 

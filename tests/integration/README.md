@@ -1,68 +1,71 @@
-# Integrationstests (End-to-End) – geplanter Aufbau
+# Integrationstests (End-to-End)
 
-Dieses Verzeichnis wird die dateibasierten End-to-End-Tests des
-Deutsch-Kompilers enthalten. Ein Test übersetzt ein vollständiges
-`.deu`-Programm mit dem echten Kompiler `deutsch`, führt die erzeugte
-Binärdatei aus und vergleicht Ausgabe, Diagnosen und Exit-Codes mit
-erwarteten Werten. Noch ist kein Test angelegt, weil weder Kompiler noch
-Laufzeit implementiert sind.
-
-## Verzeichnisstruktur
+Ein Test übersetzt ein vollständiges `.deu`-Programm mit dem echten Kompiler
+`deutsch`, führt die erzeugte Binärdatei aus und vergleicht Ausgaben,
+Diagnosen und Exit-Codes mit erwarteten Werten.
 
 ```text
 tests/integration/
-├── README.md                 (diese Datei)
+├── README.md               diese Datei
+├── CMakeLists.txt          registriert jeden Testfall bei CTest
+├── Testlauf.cpp            führt einen Testfall aus
+├── PruefeMeldungen.cmake   prüft Meldungskatalog und Fehlermeldungen.md auf Vollständigkeit
 └── beispiele/
     ├── B01_Name_ausgeben.deu       Quelltext (Hauptprogramm)
     ├── B01_Name_ausgeben.ausgabe   erwartete Standardausgabe des Programms
-    ├── B01_Name_ausgeben.fehler    erwartete Kompilerdiagnosen (optional)
-    ├── B01_Name_ausgeben.eingabe   Standardeingabe für das Programm (optional)
-    ├── B24_Modul/                  Mehrdateien-Test: Verzeichnis statt Datei
+    ├── B24_Modul/                  Mehrdateien-Test: Ordner statt Datei
     │   ├── Hauptprogramm.deu
     │   ├── Multiplikation.deu
-    │   └── erwartet.ausgabe
-    └── ...
+    │   └── erwartet.aufruf
+    └── …
 ```
 
-Namenskonvention: `B<Nr>_<Kurzbeschreibung>` für Beispiele aus Abschnitt 6
-der Spezifikation, `E<Nr>_<...>` für zusätzliche Fehlerfälle (z. B.
-Dateiprüfung, Syntaxfehler, Laufzeitfehler).
+Namen: `B<Nr>_…` für die Beispiele aus Abschnitt 6 der Spezifikation (mit
+Buchstaben hinter der Nummer für Abwandlungen), `E<Nr>_…` für Fehlerfälle und
+Grenzfälle. Neue Dateien in `beispiele/` werden automatisch registriert.
 
-## Dateiarten
+Aufruf: `ctest --test-dir <Build-Ordner> -L integration`; ein einzelner Test mit
+`-R integration.B01`.
 
-| Datei       | Bedeutung |
-|-------------|-----------|
-| `.deu`      | Eingabe für den Kompiler |
-| `.ausgabe`  | Erwartete stdout-Ausgabe der erzeugten Binärdatei, byte-genau (UTF-8, `\n`) |
-| `.fehler`   | Erwartete Kompilermeldungen. Vergleich über Schwere, Datei, Zeile, Spalte und den Namen der Meldung in `Fehlermeldungen.hpp` – nicht über den vollen Text –, damit Formulierungsänderungen nicht alle Tests brechen. Existiert die Datei, darf keine Binärdatei entstehen, sofern sie Fehler enthält. |
-| `.eingabe`  | Wird der Binärdatei als stdin übergeben (Beispiele 17–19) |
-| `.exitcode` | Optional: erwarteter Exit-Code der Binärdatei (Standard 0; Laufzeitfehler 8, Dateifehler 3, Überlauf 7; REQ-SEM-06) |
+## Begleitdateien
 
-## Ablauf eines Testfalls
+Sie heißen `<Name>.<Endung>`, bei einem Ordner `erwartet.<Endung>`. Alle sind
+optional.
 
-1. `deutsch <Hauptprogramm> [<Bibliotheken>...]` in einem temporären
-   Arbeitsverzeichnis aufrufen.
-2. Kompilermeldungen (Fehler und Warnungen auf stderr, Hinweise auf
-   stdout; NFR-03) und Exit-Code mit `.fehler` vergleichen.
-3. Bei erfolgreicher Übersetzung die Binärdatei ggf. mit `.eingabe` als
-   stdin ausführen. Einen festen Zufalls-Seed gibt es nicht
-   (REQ-SEM-03).
-4. stdout mit `.ausgabe` vergleichen, Exit-Code prüfen.
-5. Für Dateioperationen (Beispiel 26) zusätzlich den Inhalt der
-   erzeugten Datei im Ordner des erzeugten Programms prüfen (REQ-SYN-06) (`<Name>.datei.<Dateiname>`).
+| Endung | Bedeutung | Ohne die Datei |
+|---|---|---|
+| `ausgabe` | stdout des Programms, byte-genau | leer |
+| `muster` | regulärer Ausdruck für die ganze stdout, statt `ausgabe` (Zufallszahlen) | |
+| `fehlerausgabe` | stderr des Programms, byte-genau | leer |
+| `eingabe` | stdin des Programms; es liest sie aus der Datei `eingabe.txt` | `/dev/null` |
+| `exitcode` | Exit-Code des Programms | `0` |
+| `datei.<Name>` | Inhalt einer Datei, die das Programm in seinem Ordner anlegt | |
+| `fehler` | Meldungen des Kompilers, je Zeile eine | keine Meldung |
+| `kompilercode` | Exit-Code des Kompilers; ungleich 0 heißt, dass kein Programm entstehen darf | `0` |
+| `nurbau` | Das Programm wird übersetzt, aber nicht ausgeführt | |
+| `aufruf` | nur bei Ordnern: übergebene Dateien | `Hauptprogramm.deu` |
 
-Umsetzung geplant als kleines CMake-Skript (`cmake -P`) oder Python-freier
-Test-Treiber in C++, registriert über CTest (ein CTest-Eintrag je Testfall,
-damit Fehlschläge einzeln sichtbar sind). Außer dem gebauten Kompiler
-wird nichts benötigt – insbesondere kein Linker `ld` und kein
-C++-Compiler, da der Kompiler Maschinencode und Binärdatei selbst erzeugt
-(NFR-01).
+Eine Zeile in `fehler` lautet `<Datei>:<Zeile>:<Spalte>: <MELDUNGSNAME>`, bei
+Meldungen ohne Stelle `<Datei>: <MELDUNGSNAME>` oder nur `<MELDUNGSNAME>`. Der
+Name ist der des Makros in `Fehlermeldungen.hpp`; der Wortlaut wird nicht
+verglichen, damit geänderte Texte nicht alle Tests brechen. `*` steht für
+beliebigen Text, z. B. bei einer Spalte, die die Spezifikation nicht festlegt.
+Die Reihenfolge der Meldungen wird nicht geprüft.
 
-Zufallsbeispiele (31–33) können nicht auf exakte Werte prüfen, da der
-erste Index von der Systemzeit abhängt und es keinen festen Seed gibt
-(REQ-SEM-03). Geprüft wird, dass die Ausgabe im effektiven Bereich liegt.
-Beispiel 33 gibt nichts aus; für den Test wird eine Ausgabe des gewählten
-Werts ergänzt, der ein Element der Liste sein muss.
+## Ablauf
+
+1. Die Quelldateien werden in einen leeren Arbeitsordner im Build-Verzeichnis
+   kopiert und dort übersetzt.
+2. Alle Meldungen und der Exit-Code des Kompilers werden verglichen.
+3. Das Programm wird aus einem anderen Arbeitsverzeichnis gestartet, damit
+   auffällt, wenn Dateien nicht im Ordner des Programms landen (REQ-SYN-06).
+4. stdout, stderr, Exit-Code und angelegte Dateien werden verglichen.
+
+Nach einem Fehlschlag bleibt der Arbeitsordner zur Untersuchung stehen. Jeder
+Lauf endet spätestens nach 60 Sekunden.
+
+Zufallszahlen lassen sich nicht auf feste Werte prüfen, da der erste Index von
+der Systemzeit abhängt (REQ-SEM-03); geprüft wird ihr Bereich.
 
 ## Erwartete Ergebnisse der Beispiele 1–46
 
@@ -95,25 +98,13 @@ keine Ausgabe auf stdout.
 | 28, 29, 40 | Arrays | keine | REQ-SYN-12 |
 | 30 | Strukturen | keine | REQ-SYN-11 |
 | 31, 32 | Zufallszahl | Ganzzahl von 6 bis 99 bzw. Gleitkommazahl zwischen 5,0 und 100,0 | REQ-SEM-03 |
-| 33 | Zufallsauswahl | keine (siehe oben) | REQ-SEM-03 |
+| 33 | Zufallsauswahl | keine; im Test um eine Ausgabe ergänzt, die ein Element der Liste sein muss | REQ-SEM-03 |
 | 34 | String → Zahl | keine; Warnung zur UTF-8-Byte-Summe | REQ-SYN-02 |
 | 35, 36 | größer, `sonst`, `die zwei` | je `55` | REQ-SEM-05, REQ-LEX-09 |
 | 37, 38, 39 | gleich, ungleich, oder | `gleich`, `ungleich`, `stimmt` | REQ-SYN-15 |
 | 41 | Quotient in `int`-Variable | Frage, dann Antwort mit `1`; Warnung zur Rundung | REQ-SYN-02, REQ-SYN-14 |
-| 42 | durch Ergebnis teilen | keine | REQ-SYN-14 |
+| 42 | durch Ergebnis teilen | keine; Warnung zur Speicherung von `1,0` in `Flurina` | REQ-SYN-14 |
 | 43 | `continue` | 55, 90, 54, 90, 53, 90, 52, 51, 90 (je eine Zeile) | REQ-SEM-02 |
 | 44 | `break` | 55, 90, 54, 90, 53, 90, 52 (je eine Zeile) | REQ-SEM-02 |
 | 45 | do-while mit `größer als` | `0` | REQ-SEM-02 |
 | 46 | leerer Funktionskörper | keine, ohne Warnung | REQ-LEX-06a |
-
-## Zusätzliche Fehlerfall-Tests (Auswahl)
-
-- Dateiprüfung: falsche Endung, Latin-1-Datei, Binärdatei (REQ-FILE-01–05).
-- Zyklische Einbindung ohne Meldung, Aufruf über einen Zyklus als Fehler
-  (REQ-MOD-10), nicht übergebene Bibliothek (REQ-MOD-02).
-- Hauptprogramm ohne `Das Programm endet hier.` (REQ-SEM-07).
-- Antwort wie in Beispiel 13, aber ohne Namen vor `antwortet:` →
-  Syntaxfehler (EBNF `io_statement`).
-- Zufallsgrenzen mit leerem Intervall (REQ-SEM-03).
-- Implizite String→Zahl-Konvertierung erzeugt die Warnung aus REQ-SYN-02.
-- Laufzeitfehler: Division durch null, leere Liste, fehlende Datei (REQ-SEM-06).

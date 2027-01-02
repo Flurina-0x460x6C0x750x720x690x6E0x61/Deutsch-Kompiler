@@ -14,9 +14,24 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 
 - Der Hilfetext geht bei `--Hilfe` nach stdout, bei falschen Argumenten nach stderr.
 - Unbekannte oder doppelte Optionen, fehlende Optionswerte und ein Programmname mit `/` sind falsche Argumente.
+- `--Hilfe` und `--Version` haben Vorrang vor allen anderen Argumenten, auch vor falschen; das erste der beiden gilt.
+- Argumente, die mit `-` beginnen, sind Optionen; eine solche Datei wird als `./-Name.deu` übergeben.
+- Die Nummern der internen Fehlercodes sind je Familie fortlaufend vergeben; Fehler der Master-Tabellen und interne
+  Fehler haben den Code `1`.
+- Dateisignaturen: Geprüft wird eine feste Liste gängiger Typen. Kurze Kennungen wie `BM` oder `MZ` zählen nur mit
+  weiteren Merkmalen, weil ein Programm so beginnen könnte.
+- Die semantische Analyse läuft nur, wenn höchstens der feste Endpunkt fehlt oder Leerzeichen bzw. Tabulatoren falsch
+  sind; sonst entstünden Folgefehler.
+- `install.sh` installiert nach `~/.local`, als root nach `/usr/local`, und ergänzt `PATH` in `~/.profile` und
+  vorhandenen Shell-Dateien.
 - Ein fehlender Zielordner wird angelegt. Eine übergebene Quelldatei wird nie mit dem erzeugten Programm überschrieben.
 - Die Master-Tabellen liegen nach der Installation in `../share/deutsch` neben dem Ordner des Kompilers.
-- Bindet eine Datei sich selbst ein, gilt das als Zyklus: keine Meldung, keine Wirkung.
+- Bindet eine Datei sich selbst ein, gilt das als Zyklus: keine Meldung, und ihre Namen sind auch qualifiziert
+  erreichbar. Sie zählt dadurch nicht als eingebunden.
+- Binden mehrere Dateien dieselbe fehlende Datei ein, erscheint je einbindender Datei eine Meldung.
+- Zu Bibliotheken mit Dateifehler oder doppelter Übergabe erscheint der Hinweis „nirgends eingebunden“ nicht zusätzlich.
+- Master-Tabellen dürfen ein UTF-8-BOM und Windows-Zeilenenden enthalten. Zeilen nur aus Leerraum gelten als leer.
+- Ein Bruch der Gleitkomma-Tabelle, der beim Umwandeln in 256 Bit zu 0 oder 1 wird, liegt außerhalb des Bereichs.
 - „Kein Aufruf vor der Definition“ (REQ-SYN-07) gilt innerhalb einer Datei, nicht zwischen Dateien eines Zyklus.
 
 ## Lexer und Parser
@@ -28,6 +43,20 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 - Zusätzlich zur EBNF angenommen, weil der Text der Spezifikation sie vorsieht: `Anna sagt 5.`, `ruft: "…"`,
   `flüstert: "…"`, `gibt aus: "…"`, Bezeichner bei `fügt der Liste … hinzu`, `Paul ist eine Person.`.
 - Umgestellte Satzstellung (`Solange …, sagt Anna …`) gilt wie nach `Wenn …,` auch nach `Solange …,`.
+- Zu den Pronomen zählen auch `ihre`, `ihrer`, `seine` und `seiner`; die EBNF nennt sie nicht, die Phrasen verwenden
+  sie (`… ihre Liste`).
+- Als verbotene Schlüsselwörter gelten die Funktionswörter der Phrasen (`Wenn`, `Im`, `Und`, `Von`, `Beide` …), nicht
+  Verben, Zahlwörter und die Partikel `Ab`, `An`, `Auf`, `Aus`, `Zu`.
+- Als Währungskürzel gelten alle aktuellen ISO-4217-Codes, auch wenn die Währung ein eigenes Symbol hat (`EUR`).
+- Ein Dateiname endet außer an Leerraum auch an Klammern und Anführungszeichen sowie an einem Komma oder Doppelpunkt
+  am Ende; in Platzhaltern auch an Rechenzeichen.
+- Satzzeichen ohne Bedeutung in der Grammatik (`!`, `?`, `;` …) sind ein Syntaxfehler, andere Sonderzeichen
+  (`%`, `@` …) ein nicht erlaubtes Zeichen.
+- `Anmerkung: "Emma" ist ein Name.` ist eine einzeilige Anmerkung. Der Punkt nach dem schließenden Anführungszeichen
+  ist nur Pflicht, wenn die Anmerkung über mehrere Zeilen geht.
+- Ein Zitat endet am ersten ungeschützten schließenden Zeichen seiner Art; gleichartige Anführungszeichen werden nicht
+  verschachtelt.
+- Mehrere Leerzeichen direkt vor dem schließenden Anführungszeichen eines Blocks in derselben Zeile sind ein Fehler.
 
 ## Typen und Semantik
 
@@ -35,12 +64,46 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 - `gleich` und `ungleich` zwischen Text und Zahl wandeln den Text um; Text mit Text wird Zeichen für Zeichen verglichen.
 - `länger` und `kürzer` vergleichen bei Texten die Anzahl der Zeichen (Codepoints).
 - Ganze Listen, Arrays und Strukturen können nicht verglichen, ganze Arrays und Strukturen nicht ausgegeben werden.
+- Enthält ein Platzhalter einer Frage mehrere Operationen, gilt für sie dieselbe Rangfolge wie für Fragewörter.
 - Ein Strukturname darf nicht zugleich Variable oder Funktion derselben Datei sein.
+
+## Rechnen
+
+- Ob ein Betrag unter dem kleinsten normalisierten Wert liegt, entscheidet der gerundete Betrag.
+- Kommazahlen werden mit höchstens 71 gültigen Ziffern ausgegeben, auch bei Beträgen unter 1. Verglichen wird exakt.
+- Wird ein Text eine Kommazahl mal wiederholt, zählt die gerundete Anzahl: `"Ich"` mal `-0,3` ergibt `""`.
+- Gibt ein Zahl-String mit Leerraum an, wie oft ein Text wiederholt wird, zählt sein Leerraum nicht mit.
+- Trifft ein Zahl-String mit Leerraum bei Subtraktion oder Division auf einen Text, der kein Zahl-String ist, gilt
+  dieser Text für den Leerraum wie eine Zahl.
+- Beim Addieren zweier Zahl-Strings steht auf jeder Seite zuerst der Leerraum des linken Operanden.
+- Wird der Leerraum eines Zahl-Strings eine Kommazahl mal wiederholt, wird die Anzahl ohne eigene Warnung gerundet;
+  bei einer negativen Zahl entfällt der Leerraum ohne Fehler.
+- Zahl-Strings mit mehreren Kommas (`"1,2,4"`) sind keine Zahl-Literale und zählen als Byte-Summe.
 
 ## Laufzeit
 
 - Kommazahlen werden immer ohne Exponent ausgegeben.
-- stdout wird vor jeder Laufzeitmeldung und vor jeder Eingabe geleert.
+- Bei Zuweisungen wird zuerst der Wert ausgewertet, dann die Position des Ziels. Operanden werden von links nach
+  rechts ausgewertet; ein späterer Funktionsaufruf ändert schon gelesene Einzelwerte nicht mehr.
+- Nie aufgerufene Funktionen erscheinen nicht im erzeugten Programm.
+- Eine mit `zeigt` erzeugte Referenz auf eine lokale Liste behält deren Objekt, statt am Ende des Gültigkeitsbereichs
+  eine Kopie zu erhalten. Das Verhalten ist gleich, weil die lokale Variable danach nicht mehr erreichbar ist.
+- stdout wird gepuffert und vor jeder Laufzeitmeldung und vor jeder Eingabe geleert, an einem Terminal nach jeder
+  Ausgabe. Lässt sich stdout nicht beschreiben, läuft das Programm ohne Meldung weiter.
+- Nach jeder Eingabe wird der Rest des Eingabepuffers auch bei Pipes und umgeleiteten Dateien verworfen (REQ-SYN-18).
+  Bei einer Datei ist das der ganze Rest, bei einer Pipe alles, was ohne Warten lesbar ist.
+- CRLF gilt bei Eingaben als ein Zeilenumbruch. Ungültiges UTF-8 in einer Eingabe wird unverändert übernommen.
+- Wird nach einem Wert (nicht nach einer Zahl) gefragt und ein Text in eine Zahlvariable eingegeben, erscheint die
+  Warnung aus REQ-SYN-02 statt des Hinweises.
+- GROSS und klein wandeln neben den deutschen auch die übrigen lateinischen Buchstaben bis U+017E sowie griechische und
+  kyrillische um.
+- Ein Schreibfehler nach dem Öffnen einer Datei (z. B. voller Datenträger) wird als „konnte nicht angelegt werden“
+  gemeldet. Ein Verzeichnis statt einer Datei gilt beim Lesen als nicht vorhanden.
+- Zufällige Kommazahlen: Bei negativen Zahlen ist der ganzzahlige Teil die nächstkleinere Ganzzahl. Liegen die Grenzen
+  außerhalb des Ganzzahlbereichs, gilt Untergrenze + Breite · Bruchteil.
+- Ein Textergebnis, das in einer Zahl gespeichert wird, löst die Umwandlungswarnung zur Laufzeit aus, sobald der
+  Kompiler für einen der Operanden Warnungen verlangt.
+- Speichermangel und Stapelüberlauf sind Laufzeitfehler mit dem Exit-Code 8.
 
 ## Architektur
 

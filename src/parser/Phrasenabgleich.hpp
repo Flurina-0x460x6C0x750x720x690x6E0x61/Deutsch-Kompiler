@@ -1,91 +1,124 @@
 #ifndef PHRASENABGLEICH_HPP
 #define PHRASENABGLEICH_HPP
 /**
- * ============================================================================
- *  Datei:        src/parser/Phrasenabgleich.hpp   (INTERN)
- *  Komponente:   parser
- *  Namespace:    deutsch::parser::intern
- * ============================================================================
+ * @file Phrasenabgleich.hpp
+ * @brief Abgleich von Mehrwortphrasen mit Platzhaltern (REQ-LEX-10).
  *
- *  Verantwortung
- *  -------------
- *  Hilfsschicht zwischen Tokenstrom und Parser-Regeln. Die Grammatik
- *  besteht großteils aus mehrwortigen festen Phrasen („berechnet das
- *  Produkt von“, „wird nun der Wert“, „merkt sich folgende Schritte“).
- *  Dieses Modul gleicht solche Phrasen gegen den Tokenstrom ab und
- *  verwaltet Rücksetzpunkte für das Backtracking (REQ-LEX-10, Abschnitt
- *  3.2). Nicht öffentlich: nur Parser.cpp nutzt es.
- *
- *  Rolle in der Pipeline: Teil der Syntaxanalyse.
- *
- * ----------------------------------------------------------------------------
- *  Geplante Typen und Schnittstellen
- * ----------------------------------------------------------------------------
- *  - Phrase: Folge von Phrasenelementen; jedes Element ist
- *      * ein festes Wort mit genau den Formen, die Synonyme.md nennt
- *        (einschließlich der Pluralform des Verbs, REQ-LEX-09),
- *      * ein Satzzeichen-Token (KOMMA, DOPPELPUNKT); ein TERMINATOR kommt
- *        in keiner Phrase vor (REQ-LEX-10),
- *      * eine Lücke für Operanden („zählt … dazu“, „zieht … ab“), die eine
- *        Regel des Parsers füllt.
- *    Zusätzlich: Flag „erstes Wort großschreibungsunabhängig“ für
- *    Satzanfänge (REQ-LEX-01a).
- *  - Phrasentabelle: Sicht auf die Phrasentabellen des Wortschatzes
- *    (PhrasenId → alle gleichbedeutenden Phrasen). Die Wörter selbst werden
- *    nur im Wortschatz gepflegt; die Synonymlisten sind abschließend
- *    (REQ-LEX-08).
- *  - Tokenleser: Lesezeiger über einen Tokenpuffer mit Operationen
- *      * aktuelles Token / Vorschau um k Token,
- *      * „passt Phrase?“ (ohne Verbrauch) und „verbrauche Phrase“ (bei
- *        Erfolg Zeiger hinter die Phrase, sonst unverändert),
- *      * Pronomen-Übersprung-Modus (REQ-LEX-02): Pronomen-Token, die in
- *        der Phrase nicht vorkommen, werden beim Abgleich ignoriert und
- *        gesammelt (für PronomenInfo).
- *  - Ruecksetzpunkt: gespeicherter Lesezeiger + Länge des
- *    Diagnose-Zwischenpuffers. Beim Zurücksetzen werden auch vorläufige
- *    Diagnosen der verworfenen Alternative verworfen (Diagnosen werden
- *    während eines Versuchs nur vorgemerkt).
- *  - WeitesterFehler: merkt sich die Position und erwartete Phrase der
- *    Alternative, die am weitesten kam; sie bestimmt die Position des
- *    Syntaxfehlers (geplant).
- *
- * ----------------------------------------------------------------------------
- *  Zusammenspiel
- * ----------------------------------------------------------------------------
- *  - lexer/Token, lexer/Wortschatz (Phrasen, Synonyme, Wortklassen).
- *  - diagnose/DiagnoseSammler (endgültige Meldungen erst nach Abschluss
- *    eines Versuchs).
- *  - parser/Parser: nutzt Tokenleser und Phrasentabelle in allen Regeln.
- *
- * ----------------------------------------------------------------------------
- *  Randfälle
- * ----------------------------------------------------------------------------
- *  - Phrasen, die Präfix anderer Phrasen sind („sagt“ vs. „sagt eine
- *    zufällige Zahl zwischen“): Es gilt die längste vollständige
- *    Ableitung des ganzen Satzes (Abschnitt 3.2); die längere Phrase wird
- *    deshalb zuerst versucht.
- *  - Gleiche Verben mit verschiedener Bedeutung („nimmt“, „gibt“,
- *    „übergibt“) unterscheiden sich durch die Wörter um das Verb herum
- *    (REQ-LEX-08).
- *  - Großschreibung innerhalb von Phrasen ist exakt (außer erstem Wort am
- *    Satzanfang); „Zahl“ und „Zahlen“ sind verschiedene Wörter.
- *  - Zeilenumbrüche und überzähliger Leerraum in einer Phrase sind Fehler
- *    (REQ-LEX-02a). Der Abgleich beachtet sie nicht, damit es keine
- *    Folgefehler gibt; die Meldung kommt vom Lexer bzw. aus parseSatz.
- *
- * ----------------------------------------------------------------------------
- *  Geklärte Fragen
- * ----------------------------------------------------------------------------
- *  F-014: Großschreibung am Satzanfang (REQ-LEX-01a).
- *  F-016: Pronomen überspringen, feste Phrasen haben Vorrang (REQ-LEX-02).
- *  F-023: Phrasen gleicht der Parser ab; kein Punkt in Phrasen
- *         (REQ-LEX-10).
- *  F-027: Synonyme abschließend in Synonyme.md (REQ-LEX-08).
- *  F-028: alle Flexionsformen der Ordinalzahlen (REQ-LEX-09).
- *  F-035: längste vollständige Ableitung, dann die zuerst genannte
- *         Alternative (Abschnitt 3.2).
- *  F-074: Alle Fehler sammeln (NFR-03); Wortvorschläge sind nicht
- *         vorgesehen.
+ * Aufbau eines Musters (Teile durch Leerzeichen getrennt):
+ *  - `wort` oder `a|b|c`   eines dieser Wörter,
+ *  - `!sagt|ruft`          finites Verb; die Pluralformen gelten automatisch, sie verlangen ein
+ *                          Plural-Subjekt und die Singularformen ein einzelnes Subjekt,
+ *  - `~werden|wird`        finites Verb ohne Prüfung des Numerus,
+ *  - `, : * ( )`           Satzzeichen,
+ *  - `[ … ]`               wahlfreier Teil, auch verschachtelt,
+ *  - `{W}` oder `{W:a}`    Satzteil der Art W, abrufbar unter dem Buchstaben a (ohne Angabe der
+ *                          kleingeschriebene erste Buchstabe der Art).
+ * Pronomen, die das Muster nicht nennt, werden übersprungen (REQ-LEX-02).
  */
+#include <array>
+#include <functional>
+#include <string>
+#include <string_view>
+#include <vector>
 
+#include "Satz.hpp"
+
+namespace deutsch::parser {
+
+/** @brief Arten von Satzteilen in Mustern; der Kommentar nennt die Schreibweise im Muster. */
+enum class Teilart {
+    SUBJEKT,        ///< S: Variable, "er", "die zwei", "beide" oder "A und B", auch mit Artikel.
+    AENDERUNGSZIEL, ///< Q: wie S oder ein einzelnes Element (EBNF modify_target).
+    NAME,           ///< N: Name, auch mit Artikel.
+    BEZEICHNER,     ///< B: Name ohne Artikel.
+    MODULNAME,      ///< M: Bibliothekname, auch reservierte Wörter.
+    FELDNAME,       ///< FN: Feldname.
+    WERT,           ///< W: EBNF value.
+    OPERAND,        ///< OP: EBNF operand.
+    RECHNUNG,       ///< C: Werte mit mindestens einem Rechenzeichen, ohne Klammern.
+    ZAHL,           ///< L: Zahl-Literal oder Zahlwort.
+    POSITION,       ///< P: Zahl oder Name.
+    ORDINALZAHL,    ///< O: Ordinalzahl.
+    EINHEIT,        ///< E: Einheit oder Währung.
+    WERTNOMEN,      ///< K: Wertnomen.
+    AUSGABEINHALT,  ///< I: Wertnomen mit oder ohne Pronomen, Feld nach Pronomen, Zahl, Feldzugriff, Ergebnis.
+    ZEICHENKETTE,   ///< Z: Zitat; nach einem Doppelpunkt nur mit Leerzeichen davor.
+    TEXT_ODER_NAME, ///< ZN: Zitat oder Name.
+    DATEI,          ///< D: Dateiname.
+    ARTIKEL,        ///< ART: Artikel.
+    ARGUMENTE,      ///< R: EBNF argument_list.
+    WERTELISTE,     ///< LL: EBNF list_literal.
+    SUMMANDEN,      ///< LU: Werte, durch Komma oder "und" getrennt; auch "diese zwei Zahlen".
+    FELDANGABE,     ///< RF: EBNF field_ref.
+    ELEMENT,        ///< EL: EBNF element_ref.
+    LISTENNAME,     ///< X: Pronomen oder Name.
+    ERGEBNIS,       ///< ER: "das Ergebnis", "die Summe" …
+    DIES_ERGEBNIS,  ///< DR: "diese Summe", "dieses Produkt" …
+    VERGLEICHSWORT, ///< V: "größer", "jünger" …
+    REST            ///< REST: alles bis zum Ende, mindestens ein Token.
+};
+
+/** @brief Ein Teil eines übersetzten Musters. */
+struct Musterteil {
+    enum class Art { WORT, ZEICHEN, FANG } art = Art::WORT;   ///< Art.
+    std::vector<std::string> woerter;                         ///< WORT: Alternativen.
+    std::vector<std::string> plural;                          ///< WORT: zusätzliche Pluralformen.
+    bool finit = false;                                       ///< WORT: finites Verb (für die Inversion).
+    bool numerus = false;                                     ///< WORT: Numerus wird geprüft.
+    TokenArt zeichen = TokenArt::KOMMA;                       ///< ZEICHEN: Tokenart.
+    Teilart teilart = Teilart::WERT;                          ///< FANG: Art des Satzteils.
+    char buchstabe = 'w';                                     ///< FANG: Name.
+};
+/** @brief Muster ohne wahlfreie Teile. */
+using Muster = std::vector<Musterteil>;
+
+/** @brief Ergebnis eines Abgleichs. */
+struct Treffer {
+    std::array<Bereich, 26> fang{};   ///< Satzteile nach Buchstaben; leer, wenn nicht vorhanden.
+    int numerus = 0;                  ///< 0 ungeprüft, 1 Singular, 2 Plural.
+    /** @brief Liefert einen Satzteil. @param c Buchstabe. @return Bereich, leer, wenn nicht vorhanden. */
+    const Bereich& operator[](char c) const { return fang[static_cast<std::size_t>(c - 'a')]; }
+    /** @brief Prüft, ob ein Satzteil vorhanden ist. @param c Buchstabe. @return true, wenn vorhanden. */
+    bool hat(char c) const { return (*this)[c].laenge() > 0; }
+};
+
+/** @brief Übersetzt ein Muster. @param text Muster in der oben beschriebenen Schreibweise. @return Alle Varianten der wahlfreien Teile, die längsten zuerst. */
+std::vector<Muster> uebersetze(std::string_view text);
+/** @brief Stellt das finite Verb vor das Subjekt (Inversion, z. B. "sagt Anna ihren Wert"). @param muster Muster, das mit dem Subjekt beginnt. @return Umgestelltes Muster oder ein leeres, wenn an zweiter Stelle kein finites Verb steht. */
+Muster umgestellt(const Muster& muster);
+
+/**
+ * @brief Gleicht einen Bereich vollständig mit einem Muster ab.
+ * @param s Satz. @param bereich Bereich, der genau passen muss. @param muster Muster. @param treffer Erhält die Satzteile.
+ * @param weitester Wird auf das hinterste erreichte Token erhöht (für Fehlermeldungen); darf nullptr sein.
+ * @return true bei einem Treffer.
+ */
+bool passt(const Satz& s, Bereich bereich, const Muster& muster, Treffer& treffer, std::size_t* weitester = nullptr);
+
+/**
+ * @brief Bestimmt, wo ein Satzteil enden kann.
+ * @param s Satz. @param art Art. @param anfang Erstes Token. @param grenze Hinter dem letzten erlaubten Token.
+ * @return Mögliche Enden, die längsten zuerst.
+ */
+std::vector<std::size_t> enden(const Satz& s, Teilart art, std::size_t anfang, std::size_t grenze);
+
+/** @brief Muster eines zusammengesetzten Satzteils (RF oder EL). @param art FELDANGABE oder ELEMENT. @return Muster. */
+const std::vector<Muster>& untermuster(Teilart art);
+
+/** @brief Prüft auf ein Rechenzeichen oder Rechenwort (EBNF calc_op). @param s Satz. @param i Index. @return true bei einer Operation. */
+bool istRechenzeichen(const Satz& s, std::size_t i);
+
+/** @brief Ein Operand einer Rechnung ohne Klammern samt der Operation davor. */
+struct Rechenglied {
+    std::size_t zeichen = 0;        ///< Token der Operation; beim ersten Glied ohne Bedeutung.
+    Bereich operand;                ///< Operand.
+    bool minusInZahl = false;       ///< Das Minuszeichen der Operation steckt im Zahl-Token ("Emma -2").
+};
+/** @brief Zerlegt eine Rechnung in Glieder. @param s Satz. @param bereich Bereich. @return Glieder in geschriebener Reihenfolge; leer, wenn der Bereich keine Folge von Werten und Rechenzeichen ist. */
+std::vector<Rechenglied> zerlegeRechnung(const Satz& s, Bereich bereich);
+
+/** @brief Sucht die schließende Klammer eines Platzhalters. @param s Satz. @param auf Index der öffnenden. @param grenze Ende der Suche. @return Index der schließenden oder grenze. */
+std::size_t platzhalterende(const Satz& s, std::size_t auf, std::size_t grenze);
+
+} // namespace deutsch::parser
 #endif // PHRASENABGLEICH_HPP

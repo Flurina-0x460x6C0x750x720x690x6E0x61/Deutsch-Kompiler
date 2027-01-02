@@ -13,8 +13,10 @@ namespace deutsch::semantik {
 /**
  * @brief Bestimmt die in einer Frage verlangte Rechenoperation.
  *
- * Ausgewertet werden nur die festen Textteile, nach den Vorrangregeln aus
- * REQ-SEM-01 und Synonyme.md, Abschnitt 9.
+ * Eine Rechnung in einem Platzhalter gibt die Operation an. Sonst zählen die
+ * Fragewörter der festen Textteile. Produkt und Quotient haben Vorrang vor
+ * Summe und Differenz; bei gleichrangigen Operationen gilt die zuerst genannte
+ * (REQ-SEM-01, Synonyme.md, Abschnitt 9).
  * @param frage Fragetext.
  * @return Operation ("A op B" mit A = Frager, B = Gefragter) oder nullopt, wenn keine hervorgeht.
  */

@@ -1,73 +1,115 @@
 /**
- * ============================================================================
- *  Datei:        src/semantik/DialogAnalyse.cpp   (INTERN)
- *  Komponente:   semantik
- *  Namespace:    deutsch::semantik::intern
- * ============================================================================
- *
- *  Verantwortung
- *  -------------
- *  Implementierung der Dialog-Analyse (REQ-SEM-01, siehe Header).
- *
- * ----------------------------------------------------------------------------
- *  Algorithmus
- * ----------------------------------------------------------------------------
- *  1. Zuordnung Frage ↔ Antwort
- *     - Nur für Antworten mit „rechnet es aus“ (oder einem Synonym) nötig.
- *       Antworten ohne diesen Zusatz sind reine Ausgaben, auch ohne
- *       vorherige Frage.
- *     - Durchlauf in Quelltextreihenfolge; gemerkt wird je Gefragtem die
- *       zuletzt gesehene Frage. Zu ihr gehört die Antwort des Gefragten.
- *     - „rechnet es aus“ ohne passende Frage: Welche Operation gilt, legt
- *       die Spezifikation nicht fest; geplant ist ein Fehler.
- *
- *  2. Operation bestimmen (Synonyme.md, Abschnitt 9)
- *     - Ganze Wörter im Fragetext suchen:
- *          „zusammen“, „Summe“                       → SUMME
- *          „mal“, „Produkt“                          → PRODUKT
- *          „mehr“, „weniger“, „Differenz“ und alle
- *          Vergleichswörter („älter“, „schwerer“,
- *          „größer“, „jünger“, „kürzer“ …)           → DIFFERENZ
- *          „Faktor“, „wievielmal“, „Quotient“,
- *          „geteilt“                                 → QUOTIENT
- *     - Jedes Fragewort zählt gleich. Fragewörter mehrerer Operationen:
- *       PRODUKT und QUOTIENT vor SUMME und DIFFERENZ, bei gleichem Rang die
- *       zuerst genannte („Um welchen Faktor bin ich älter“ → QUOTIENT).
- *     - Steht in der Frage oder Antwort eine Rechnung in einem Platzhalter,
- *       gibt diese die Operation an.
- *     - Kein Fragewort: nicht festgelegt; geplant wie „ohne passende Frage“.
- *
- *  3. AST ergänzen
- *     - Mit „und merkt sich das Ergebnis“: vor der Antwort Berechnung mit
- *       Ziel B und BinaerAusdruck(op, A, B), samt Umwandlung in den Typ von
- *       B und ihrer Warnung (Quotient in int-Variable → gerundet,
- *       REQ-SYN-02).
- *     - Ohne diesen Zusatz: dieselbe Berechnung ohne Ziel. Codegen darf sie
- *       nicht weglassen, da die Division durch 0 geprüft wird.
- *     - Texte als Werte von A oder B: Regeln wie bei jeder Rechnung
- *       (REQ-SYN-14).
- *     - Die neuen Knoten erhalten den Quellbereich von „rechnet es aus“.
- *
- * ----------------------------------------------------------------------------
- *  Randfälle
- * ----------------------------------------------------------------------------
- *  - Divisor sicher 0 → FEHLER_DIVISION_DURCH_NULL, sonst Prüfung zur
- *    Laufzeit (REQ-SYN-14).
- *  - Fragen und Antworten in Schleifen: keine Besonderheit, da die Werte
- *    erst zur Laufzeit gebraucht werden. Im Körper steht die Rechnung in
- *    jedem Durchlauf.
- *  - Kommt die Frage nicht auf jedem Weg vor der Antwort vor (z. B. nur in
- *    einem Zweig), zählt die letzte Frage im Quelltext (geplant).
- *
- * ----------------------------------------------------------------------------
- *  Geklärte Fragen
- * ----------------------------------------------------------------------------
- *  F-039 Antwort ohne Frage ist erlaubt (REQ-SEM-01).
- *  F-041, F-043 Typ von B bleibt, Division ergibt double (REQ-SYN-01,
- *        REQ-SYN-14).
- *  F-062 Fragewörter statt Vergleich der Ergebnisse, keine Ersetzung im
- *        Antworttext (REQ-SEM-01).
- *  F-064 Ausgabeformat mit Dezimalkomma (REQ-SYN-18).
+ * @file DialogAnalyse.cpp
+ * @brief Erkennt die erfragte Rechnung in einer Frage (REQ-SEM-01, Synonyme.md Abschnitt 9).
  */
-
 #include "DialogAnalyse.hpp"
+
+#include <string>
+#include <string_view>
+
+#include "deutsch/lexer/Wortschatz.hpp"
+#include "deutsch/quelle/Utf8.hpp"
+
+namespace deutsch::semantik {
+namespace {
+
+/** @brief Merkt sich die vorrangige der nacheinander genannten Operationen. */
+class Vorrang {
+public:
+    /** @brief Nimmt die nächste genannte Operation auf. @param op Operation. */
+    void nenne(ast::Rechenart op) {
+        if (!beste_ || (istPunktrechnung(op) && !istPunktrechnung(*beste_))) {
+            beste_ = op;
+        }
+    }
+
+    /** @brief Liefert die geltende Operation. @return Operation oder nullopt, wenn keine genannt wurde. */
+    std::optional<ast::Rechenart> ergebnis() const { return beste_; }
+
+private:
+    /** @brief Prüft auf Multiplikation oder Division. @param op Operation. @return true bei Produkt oder Quotient. */
+    static bool istPunktrechnung(ast::Rechenart op) {
+        return op == ast::Rechenart::PRODUKT || op == ast::Rechenart::QUOTIENT;
+    }
+
+    std::optional<ast::Rechenart> beste_;
+};
+
+/** @brief Nennt alle Operationen eines Ausdrucks in geschriebener Reihenfolge. @param ausdruck Ausdruck. @param vorrang Nimmt die Operationen auf. */
+void nenneOperationen(const ast::Ausdruck& ausdruck, Vorrang& vorrang) {
+    if (ausdruck.art == ast::AusdrucksArt::NEGATION) {
+        if (const auto& negation = ast::als<ast::NegationAusdruck>(ausdruck); negation.operand) {
+            nenneOperationen(*negation.operand, vorrang);
+        }
+        return;
+    }
+    if (ausdruck.art != ast::AusdrucksArt::RECHNUNG) {
+        return;
+    }
+    const auto& rechnung = ast::als<ast::RechnungAusdruck>(ausdruck);
+    if (rechnung.links) {
+        nenneOperationen(*rechnung.links, vorrang);
+    }
+    vorrang.nenne(rechnung.op);
+    if (rechnung.rechts) {
+        nenneOperationen(*rechnung.rechts, vorrang);
+    }
+}
+
+/** @brief Übersetzt die Operation eines Frageworts in die des AST. @param op Operation aus dem Wortschatz. @return Gleiche Operation. */
+ast::Rechenart alsRechenart(lexer::Frageoperation op) {
+    switch (op) {
+    case lexer::Frageoperation::SUMME: return ast::Rechenart::SUMME;
+    case lexer::Frageoperation::DIFFERENZ: return ast::Rechenart::DIFFERENZ;
+    case lexer::Frageoperation::PRODUKT: return ast::Rechenart::PRODUKT;
+    case lexer::Frageoperation::QUOTIENT: break;
+    }
+    return ast::Rechenart::QUOTIENT;
+}
+
+/** @brief Nennt die Operationen aller Fragewörter eines Texts. @param text Fester Text; Wörter sind Folgen deutscher Buchstaben. @param vorrang Nimmt die Operationen auf. */
+void nenneFragewoerter(std::string_view text, Vorrang& vorrang) {
+    std::size_t wortanfang = 0;
+    for (std::size_t i = 0;;) {
+        const quelle::Zeichen zeichen = quelle::dekodiere(text, i);
+        const bool imWort = zeichen.laenge > 0 && (quelle::istGrossbuchstabe(zeichen.wert) ||
+                                                    quelle::istKleinbuchstabe(zeichen.wert));
+        if (!imWort) {
+            if (i > wortanfang) {
+                if (const auto op = lexer::fragewortOperation(text.substr(wortanfang, i - wortanfang))) {
+                    vorrang.nenne(alsRechenart(*op));
+                }
+            }
+            if (zeichen.laenge == 0) {
+                return;
+            }
+            wortanfang = i + zeichen.laenge;
+        }
+        i += zeichen.laenge;
+    }
+}
+
+} // namespace
+
+/** @brief Bestimmt die in einer Frage verlangte Rechenoperation. @param frage Fragetext. @return Operation oder nullopt, wenn keine hervorgeht. */
+std::optional<ast::Rechenart> erfragteOperation(const ast::TextAusdruck& frage) {
+    // Annahme: Enthält ein Platzhalter mehrere Operationen, gilt für sie dieselbe Rangfolge wie für Fragewörter.
+    Vorrang platzhalter;
+    for (const ast::Textteil& teil : frage.teile) {
+        if (teil.ausdruck) {
+            nenneOperationen(*teil.ausdruck, platzhalter);
+        }
+    }
+    if (platzhalter.ergebnis()) {
+        return platzhalter.ergebnis();
+    }
+    Vorrang fragewoerter;
+    for (const ast::Textteil& teil : frage.teile) {
+        if (!teil.ausdruck) {
+            nenneFragewoerter(teil.text, fragewoerter);
+        }
+    }
+    return fragewoerter.ergebnis();
+}
+
+} // namespace deutsch::semantik

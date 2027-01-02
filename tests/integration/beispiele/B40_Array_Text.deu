@@ -1,0 +1,4 @@
+Ein Spielbrett besteht aus 3 * 3 Feldern, wo Zeichenketten hineingeschrieben werden können.
+Im ersten Feld in der ersten Zeile vom Spielbrett wird "Apfel" hineingeschrieben.
+Im dritten Feld in der zweiten Zeile vom Spielbrett wird "Birne" hineingeschrieben.
+Das Programm endet hier.

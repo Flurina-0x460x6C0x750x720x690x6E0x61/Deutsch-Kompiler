@@ -1,79 +1,121 @@
 /**
  * @file Fehler.cpp
- * @brief Komponente: Laufzeitbibliothek – Laufzeitfehler und Warnungen.
- *
- * Verantwortung:
- *   Einheitliche Meldung und Behandlung von Fehlern, die erst während der
- *   Programmausführung entstehen (REQ-SEM-06), und Ausgabe der Warnungen
- *   zur Laufzeit (REQ-SYN-02, REQ-SYN-14). Was schon beim Kompilieren
- *   deterministisch feststeht, meldet der Kompiler.
- *
- * Rolle in der Pipeline:
- *   Wird von allen anderen Laufzeitmodulen aufgerufen, vom generierten Code
- *   nur dort, wo er selbst prüft (siehe unten).
+ * @brief Meldungen des laufenden Programms und Programmende (REQ-SEM-06, REQ-SEM-07).
  */
+#include "Intern.hpp"
+#include "Systemaufrufe.hpp"
+#include "deutsch/diagnose/Fehlercodes.hpp"
+#include "deutsch/diagnose/Fehlermeldungen.hpp"
 
-#include "deutsch_laufzeit/Laufzeit.hpp"
+namespace deu::laufzeit {
+namespace {
 
-// ---------------------------------------------------------------------------
-// Geplante Typen und Schnittstellen
-// ---------------------------------------------------------------------------
-//
-// Exportierte Funktion (kehrt nie zurück):
-//   - deu_laufzeitfehler(Meldungscode, Anzeige): Anzeige ist der Text für
-//     <Wert> bzw. null. Der generierte Code ruft sie auf bei einer Rückgabe
-//     ohne vorherige Rechnung (LAUFZEITFEHLER_RUECKGABE_OHNE_ERGEBNIS,
-//     REQ-SYN-14) und bei der erfolglosen Suche in einer Struktur
-//     (LAUFZEITFEHLER_WERT_NICHT_IN_STRUKTUR, REQ-SYN-11).
-//
-// Interne Funktionen für die anderen Module:
-//   - Laufzeitfehler mit eingesetzten Platzhaltern (<Literal>, <Index>,
-//     <Länge ...>, <Dateiname>, <Wert>).
-//   - Warnung zur Laufzeit; kehrt zurück.
-//
-// Texte: wörtlich die Makros LAUFZEITFEHLER_* und WARNUNG_LAUFZEIT_* aus
-// include/deutsch/diagnose/Fehlermeldungen.hpp (NFR-03). Der Header enthält
-// nur Makros und kann deshalb geplant auch von der Laufzeit eingebunden
-// werden, damit es jeden Text nur einmal gibt.
-//
-// Zuordnung Meldung → Exit-Code (REQ-SEM-06, NFR-04):
-//   - Dateifehler (LAUFZEITFEHLER_DATEI_*): 3, interne Codes 200–299.
-//   - Zahl oder Rechenergebnis außerhalb des Wertebereichs
-//     (LAUFZEITFEHLER_*_AUSSERHALB_WERTEBEREICH): 7, interne Codes 600–699.
-//   - alle übrigen (Division durch 0, Listen, Arrays, Strukturen, Rückgabe
-//     ohne Ergebnis, Text weniger als null mal): 8, interne Codes 700–799.
-//   Die benötigten Codes fügt der Kompiler fest in das Programm ein.
-//
-// ---------------------------------------------------------------------------
-// Algorithmen / Ablauf
-// ---------------------------------------------------------------------------
-//
-//   Laufzeitfehler:
-//     1. Ausgabepuffer von stdout leeren (damit bisherige Ausgaben vor der
-//        Fehlermeldung erscheinen).
-//     2. Meldung auf stderr, Präfix [LAUFZEITFEHLER]:, ohne Datei, Zeile
-//        und Namen von Variablen oder Listen.
-//     3. Programm mit dem Exit-Code der Meldung beenden.
-//   Warnung zur Laufzeit: Schritt 1, dann sofort der Text mit dem Präfix
-//   [WARNUNG]: auf stderr; das Programm läuft weiter.
-//   Hinweise bei Eingaben sind keine Fehler; sie gibt Eingabe.cpp auf
-//   stdout aus (REQ-SYN-18).
-//   Die Laufzeit wird ohne C++-Ausnahmen gebaut (NFR-01).
-//
-// ---------------------------------------------------------------------------
-// Randfälle und Fehlerbedingungen
-// ---------------------------------------------------------------------------
-//
-//   - Fehler während der Fehlerausgabe (stderr geschlossen): trotzdem mit
-//     dem vorgesehenen Exit-Code beenden, keine Rekursion.
-//   - Speichermangel: Laufzeitfehler (Exit-Code 8), ohne weitere Allokation
-//     ausgegeben (statischer Text); Text in der Spezifikation noch nicht
-//     festgelegt.
-//
-// ---------------------------------------------------------------------------
-// Geklärte Fragen
-// ---------------------------------------------------------------------------
-//
-//   - F-043: Division durch 0 (REQ-SYN-14).
-//   - F-070: Format, Exit-Codes, keine Zeilenangabe (REQ-SEM-06).
-//   - F-073: deutsche Texte, zentral gespeichert (NFR-03).
+/** @brief Sammelt eine Meldung, damit sie möglichst in einem Stück erscheint. */
+struct Sammelpuffer {
+    int kanal;
+    std::size_t gefuellt = 0;
+    char bytes[2048];
+
+    /** @brief Gibt den Inhalt aus. */
+    void leere() {
+        schreibeAlles(kanal, bytes, gefuellt);
+        gefuellt = 0;
+    }
+    /** @brief Hängt Bytes an. @param text Bytes. @param laenge Anzahl. */
+    void haengeAn(const char* text, std::size_t laenge) {
+        if (laenge > sizeof(bytes) - gefuellt) {
+            leere();
+            if (laenge > sizeof(bytes)) {
+                schreibeAlles(kanal, text, laenge);
+                return;
+            }
+        }
+        kopiere(bytes + gefuellt, text, laenge);
+        gefuellt += laenge;
+    }
+};
+
+/** @brief Sucht den Platzhalter am Anfang eines Texts. @param text Text ab "<", mit Nullbyte am Ende. @param einsaetze Werte. @param anzahl Anzahl. @return Passender Eintrag oder nullptr. */
+const Einsatz* findeEinsatz(const char* text, const Einsatz* einsaetze, std::size_t anzahl) {
+    for (std::size_t i = 0; i < anzahl; ++i) {
+        const char* name = einsaetze[i].name;
+        std::size_t k = 0;
+        while (name[k] != '\0' && name[k] == text[1 + k]) {
+            ++k;
+        }
+        if (name[k] == '\0' && text[1 + k] == '>') {
+            return &einsaetze[i];
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
+void melde(int kanal, const char* vorlage, const Einsatz* einsaetze, std::size_t anzahl) {
+    leereAusgabe();
+    Sammelpuffer puffer{};
+    puffer.kanal = kanal;
+    while (*vorlage != '\0') {
+        if (*vorlage == '<') {
+            const Einsatz* einsatz = findeEinsatz(vorlage, einsaetze, anzahl);
+            if (einsatz != nullptr) {
+                puffer.haengeAn(einsatz->wert.text, einsatz->wert.laenge);
+                vorlage += laengeVon(einsatz->name) + 2;
+                continue;
+            }
+        }
+        puffer.haengeAn(vorlage, 1);
+        ++vorlage;
+    }
+    puffer.haengeAn("\n", 1);
+    puffer.leere();
+}
+
+void beende(int exitcode) {
+    for (;;) {
+        rufeSystem(Aufruf::EXIT_GROUP, exitcode);
+    }
+}
+
+void brichAb(int exitcode, const char* vorlage, const Einsatz* einsaetze, std::size_t anzahl) {
+    melde(2, vorlage, einsaetze, anzahl);
+    beende(exitcode);
+}
+
+void brichRechnungAb(Rechenfehler fehler) {
+    switch (fehler) {
+    case Rechenfehler::GANZZAHL_AUSSERHALB:
+        brichAb(EXITCODE_TYPEN_UND_SEMANTIK, LAUFZEITFEHLER_GANZZAHLRECHNUNG_AUSSERHALB_WERTEBEREICH);
+    case Rechenfehler::KOMMAZAHL_AUSSERHALB:
+        brichAb(EXITCODE_TYPEN_UND_SEMANTIK, LAUFZEITFEHLER_KOMMAZAHLRECHNUNG_AUSSERHALB_WERTEBEREICH);
+    case Rechenfehler::NEGATIVE_WIEDERHOLUNG:
+        brichAb(EXITCODE_LAUFZEITFEHLER, LAUFZEITFEHLER_TEXT_WENIGER_ALS_NULL_MAL);
+    case Rechenfehler::DIVISION_DURCH_NULL:
+    case Rechenfehler::KEINER:
+        break;
+    }
+    brichAb(EXITCODE_LAUFZEITFEHLER, LAUFZEITFEHLER_DIVISION_DURCH_NULL);
+}
+
+} // namespace deu::laufzeit
+
+using namespace deu::laufzeit;
+
+void deu_initialisiere(const void* stapelanfang, const char* programmpfad) {
+    setzeStapelanfang(stapelanfang);
+    setzeProgrammpfad(programmpfad);
+}
+
+void deu_programmende() {
+    leereAusgabe();
+    beende(EXITCODE_ERFOLG);
+}
+
+void deu_laufzeitfehler(std::int64_t fehler, const void* anzeige) {
+    if (fehler == static_cast<std::int64_t>(DeuFehler::WERT_NICHT_IN_STRUKTUR)) {
+        const Einsatz einsatz{"Wert", anzeige == nullptr ? Textsicht{"", 0} : textIn(anzeige)};
+        brichAb(EXITCODE_LAUFZEITFEHLER, LAUFZEITFEHLER_WERT_NICHT_IN_STRUKTUR, &einsatz, 1);
+    }
+    brichAb(EXITCODE_LAUFZEITFEHLER, LAUFZEITFEHLER_RUECKGABE_OHNE_ERGEBNIS);
+}

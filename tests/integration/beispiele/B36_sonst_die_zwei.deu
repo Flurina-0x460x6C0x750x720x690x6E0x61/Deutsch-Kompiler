@@ -1,0 +1,4 @@
+Anna hat den Wert 55 und Paula hat den Wert 26.
+Wenn Anna größer als Paula ist, dann sagt Anna ihren Wert, sonst sagt Paula ihren Wert, falls Anna kleiner ist.
+Falls Anna und Paula gleich groß sind, sagen die zwei: "Wir sind gleich groß.".
+Das Programm endet hier.

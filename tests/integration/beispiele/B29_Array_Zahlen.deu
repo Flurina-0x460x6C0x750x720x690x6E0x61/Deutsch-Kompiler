@@ -1,0 +1,4 @@
+Ein Spielbrett besteht aus 5 * 9 Feldern, wo Zahlen hineingeschrieben werden können.
+Im ersten Feld in der ersten Zeile vom Spielbrett wird 2 hineingeschrieben.
+Im dritten Feld in der zweiten Zeile vom Spielbrett wird 25 hineingeschrieben.
+Das Programm endet hier.

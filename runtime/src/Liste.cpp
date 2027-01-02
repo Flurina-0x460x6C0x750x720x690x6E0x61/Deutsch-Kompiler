@@ -1,97 +1,146 @@
 /**
  * @file Liste.cpp
- * @brief Komponente: Laufzeitbibliothek – Listen (Typ „list<T>“).
+ * @brief Listen (REQ-SYN-13).
  *
- * Verantwortung:
- *   Dynamische, wachsende Listen mit einheitlichem Elementtyp (int, double,
- *   Text). Umsetzung aller Listenoperationen aus REQ-SYN-13 (EBNF
- *   `list_operation`, `list_write`, `value_read`) sowie „wählt ... aus“
- *   (REQ-SEM-03).
- *
- * Rolle in der Pipeline:
- *   Laufzeitgegenstück zu den Listenknoten im AST (ListeAnlegen,
- *   ListeUebergeben, ListeWeitergeben, ListeHinzufuegen, WertSuchen, ...).
+ * Texte sind unveränderlich. Das Kopieren der Slots ist deshalb schon eine
+ * tiefe Kopie (REQ-SYN-03).
  */
+#include "Intern.hpp"
+#include "deutsch/diagnose/Fehlercodes.hpp"
+#include "deutsch/diagnose/Fehlermeldungen.hpp"
 
-#include "deutsch_laufzeit/Laufzeit.hpp"
+namespace deu::laufzeit {
+namespace {
 
-// ---------------------------------------------------------------------------
-// Geplante Typen und Schnittstellen
-// ---------------------------------------------------------------------------
-//
-// Listenobjekt: Objektkopf + Elementart + Länge + Kapazität + Zeiger auf
-// zusammenhängenden Elementspeicher (32 Byte je Zahl, 8 Byte je
-// Textzeiger).
-//
-// Positionen und Stellen zählen ab 1 (REQ-SYN-13).
-//
-// Funktionen (Signaturen siehe Laufzeit.hpp):
-//   - deu_liste_neu(Elementart): leere Liste; den Typ bestimmt der Kompiler
-//     aus dem ersten zugeordneten Wert, sonst Text (REQ-SYN-13).
-//   - deu_liste_laenge(Liste)
-//   - deu_liste_anhaengen_*(Liste, Wert) („fügt der Liste ... hinzu“,
-//     Plural-Subjekt mit einer Liste): Kapazität bei Bedarf verdoppeln. Die
-//     Umwandlung in den Elementtyp samt Warnung (Beispiel 27: 8 → 8,0)
-//     erledigt der Kompiler vor dem Aufruf.
-//   - deu_liste_lies_* („liest aus ... die Stelle 2“, „ist der Wert, der an
-//     der Position 2 von der Liste ... steht“), deu_liste_setze_* („Die
-//     Position 2 von der Liste ... ist 5“; die Länge bleibt gleich).
-//   - deu_liste_suche_* („liest aus ... die Zahl 55“): erstes Vorkommen,
-//     liefert die Position; die Liste bleibt unverändert, den Wert liest
-//     der generierte Code danach mit deu_liste_lies_*.
-//   - deu_liste_entferne_wert_* („nimmt aus ... die Zahl 55 heraus“):
-//     entfernt das erste Vorkommen.
-//   - deu_liste_entferne_position („nimmt aus ... an Position 2 heraus“).
-//   - deu_liste_letztes_entfernen („löscht den letzten Wert der Liste“).
-//   - deu_liste_leeren: Quelle nach „schenkt“, „vermacht“, „vererbt“; die
-//     Variable bleibt als leere Liste bestehen (REQ-SYN-03).
-//   - deu_liste_zufaellige_position („wählt ein Obst aus“): Wert aus dem
-//     Werte-Array der Ganzzahlen mod Länge, als Position ab 1 (Zufall.cpp).
-//
-// Vergleich beim Suchen und Herausnehmen: Zahlen nach ihrem Wert, Texte
-// Zeichen für Zeichen. Passt das Wertnomen nicht zum Elementtyp, wandelt der
-// generierte Code den gesuchten Wert vorher um, nie die Elemente; die
-// Warnung erscheint einmal je Anweisung (REQ-SYN-13).
-//
-// ---------------------------------------------------------------------------
-// Zusammenspiel mit anderen Komponenten
-// ---------------------------------------------------------------------------
-//
-//   - Speicher.cpp: Objektkopf, tiefe Kopie (deu_objekt_tiefe_kopie für
-//     „übergibt/kopiert/schenkt“, REQ-SYN-03), Markieren der Textelemente
-//     durch den Garbage Collector.
-//   - Zufall.cpp (Zufallsindex), Fehler.cpp (Fehlerfälle), Ausgabe.cpp
-//     (Ausgabe ganzer Listen).
-//   - Referenz „zeigt ... diese Liste“: kein Laufzeitaufruf; beide
-//     Variablen zeigen auf dasselbe Listenobjekt. Daher wirkt in Beispiel
-//     27 „Emma löscht die letzte Zahl der Liste“ auch auf Flurina.
-//
-// ---------------------------------------------------------------------------
-// Randfälle und Fehlerbedingungen
-// ---------------------------------------------------------------------------
-//
-//   Alle mit Exit-Code 8. Steht der Fehler beim Kompilieren fest, meldet ihn
-//   der Kompiler.
-//
-//   - Position außerhalb, auch bei leerer Liste:
-//     LAUFZEITFEHLER_LISTENINDEX_AUSSERHALB.
-//   - Gesuchter Wert nicht enthalten: LAUFZEITFEHLER_WERT_NICHT_IN_LISTE.
-//   - Herauszunehmender Wert nicht enthalten:
-//     LAUFZEITFEHLER_WERT_NICHT_IN_LISTE_HERAUSNEHMEN, bei leerer Liste
-//     LAUFZEITFEHLER_LEERE_LISTE_WERT_HERAUSNEHMEN. <Wert> ist die Anzeige
-//     („55“ in Beispiel 27, obwohl die Liste double-Werte enthält).
-//   - Letztes Element einer leeren Liste löschen:
-//     LAUFZEITFEHLER_LEERE_LISTE_LETZTEN_WERT_HERAUSNEHMEN.
-//   - Zufallsauswahl aus leerer Liste:
-//     LAUFZEITFEHLER_LEERE_LISTE_WERT_AUSWAEHLEN.
-//   - Speichermangel beim Wachsen → Fehler.cpp.
-//
-// ---------------------------------------------------------------------------
-// Geklärte Fragen
-// ---------------------------------------------------------------------------
-//
-//   - F-057: Typ, Zugriffe und Fehlerfälle; ein nicht gefundener Wert ist
-//     ein Fehler (REQ-SYN-13).
-//   - F-058: tiefe Kopie und Referenz (REQ-SYN-03).
-//   - F-063: Zufallsauswahl (REQ-SEM-03).
-//   - F-064: Ausgabe „1, 2 und 3“ (REQ-SYN-13).
+/** @brief Sorgt für genug Platz. @param liste Liste. @param anzahl Benötigte Anzahl von Slots. */
+void sichereKapazitaet(Liste& liste, std::int64_t anzahl) {
+    if (anzahl <= liste.kapazitaet) {
+        return;
+    }
+    std::int64_t neu = liste.kapazitaet < 4 ? 4 : liste.kapazitaet * 2;
+    if (neu < anzahl) {
+        neu = anzahl;
+    }
+    auto* daten = static_cast<Slot*>(belege(static_cast<std::size_t>(neu) * sizeof(Slot),
+                                            liste.art == Wertart::TEXT ? Objektart::MIT_ZEIGERN : Objektart::OHNE_ZEIGER));
+    kopiere(daten, liste.daten, static_cast<std::size_t>(liste.laenge) * sizeof(Slot));
+    liste.daten = daten;
+    liste.kapazitaet = neu;
+}
+
+/** @brief Sucht das erste Vorkommen eines Werts. @param liste Liste. @param wert Slot in der Elementart. @return Index ab 0 oder -1. */
+std::int64_t finde(const Liste& liste, const void* wert) {
+    for (std::int64_t i = 0; i < liste.laenge; ++i) {
+        if (slotsGleich(liste.daten + i, wert, liste.art)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/** @brief Entfernt ein Element und schließt die Lücke. @param liste Liste. @param index Gültiger Index ab 0. */
+void entferne(Liste& liste, std::int64_t index) {
+    for (std::int64_t i = index; i + 1 < liste.laenge; ++i) {
+        liste.daten[i] = liste.daten[i + 1];
+    }
+    --liste.laenge;
+    liste.daten[liste.laenge] = {};   // Alter Zeiger soll nichts am Leben halten.
+}
+
+} // namespace
+} // namespace deu::laufzeit
+
+using namespace deu::laufzeit;
+
+void deu_liste_neu(void* ziel, std::int64_t art) {
+    auto* liste = static_cast<Liste*>(belege(sizeof(Liste), Objektart::MIT_ZEIGERN));
+    liste->art = static_cast<deu::Wertart>(art);
+    setzeObjekt(ziel, liste);
+}
+
+void deu_liste_uebernimm(void* ziel, const void* quelle) {
+    auto* z = objektIn<Liste>(ziel);
+    const auto* q = objektIn<const Liste>(quelle);
+    if (z == q) {
+        return;
+    }
+    deu_liste_leeren(ziel);
+    sichereKapazitaet(*z, q->laenge);
+    kopiere(z->daten, q->daten, static_cast<std::size_t>(q->laenge) * sizeof(Slot));
+    z->laenge = q->laenge;
+}
+
+void deu_liste_leeren(void* liste) {
+    auto* l = objektIn<Liste>(liste);
+    l->laenge = 0;
+    l->kapazitaet = 0;
+    l->daten = nullptr;
+}
+
+void deu_liste_anhaengen(void* liste, const void* wert) {
+    auto* l = objektIn<Liste>(liste);
+    const Slot kopie = *static_cast<const Slot*>(wert);
+    sichereKapazitaet(*l, l->laenge + 1);
+    l->daten[l->laenge++] = kopie;
+}
+
+std::int64_t deu_liste_laenge(const void* liste) { return objektIn<const Liste>(liste)->laenge; }
+
+void deu_liste_lies(void* ziel, const void* liste, const void* position) {
+    const auto* l = objektIn<const Liste>(liste);
+    deu_kopiere_slot(ziel, l->daten + pruefePosition(position, l->laenge, true));
+}
+
+void deu_liste_setze(void* liste, const void* position, const void* wert) {
+    auto* l = objektIn<Liste>(liste);
+    deu_kopiere_slot(l->daten + pruefePosition(position, l->laenge, true), wert);
+}
+
+void deu_liste_suche(void* ziel, const void* liste, const void* wert, const void* anzeige) {
+    const auto* l = objektIn<const Liste>(liste);
+    const std::int64_t index = finde(*l, wert);
+    if (index < 0) {
+        const Einsatz einsatz{"Wert", textIn(anzeige)};
+        brichAb(EXITCODE_LAUFZEITFEHLER, LAUFZEITFEHLER_WERT_NICHT_IN_LISTE, &einsatz, 1);
+    }
+    deu_kopiere_slot(ziel, l->daten + index);
+}
+
+void deu_liste_entferne_wert(void* liste, const void* wert, const void* anzeige) {
+    auto* l = objektIn<Liste>(liste);
+    const std::int64_t index = finde(*l, wert);
+    if (index < 0) {
+        const Einsatz einsatz{"Wert", textIn(anzeige)};
+        brichAb(EXITCODE_LAUFZEITFEHLER,
+                l->laenge == 0 ? LAUFZEITFEHLER_LEERE_LISTE_WERT_HERAUSNEHMEN
+                               : LAUFZEITFEHLER_WERT_NICHT_IN_LISTE_HERAUSNEHMEN,
+                &einsatz, 1);
+    }
+    entferne(*l, index);
+}
+
+void deu_liste_entferne_position(void* liste, const void* position) {
+    auto* l = objektIn<Liste>(liste);
+    entferne(*l, pruefePosition(position, l->laenge, true));
+}
+
+void deu_liste_entferne_letztes(void* liste) {
+    auto* l = objektIn<Liste>(liste);
+    if (l->laenge == 0) {
+        brichAb(EXITCODE_LAUFZEITFEHLER, LAUFZEITFEHLER_LEERE_LISTE_LETZTEN_WERT_HERAUSNEHMEN);
+    }
+    entferne(*l, l->laenge - 1);
+}
+
+void deu_liste_waehle(void* ziel, const void* liste) {
+    const auto* l = objektIn<const Liste>(liste);
+    if (l->laenge == 0) {
+        brichAb(EXITCODE_LAUFZEITFEHLER, LAUFZEITFEHLER_LEERE_LISTE_WERT_AUSWAEHLEN);
+    }
+    deu_kopiere_slot(ziel, l->daten + zufallsindex(l->laenge));
+}
+
+void deu_liste_als_text(void* ziel, const void* liste) {
+    const auto* l = objektIn<const Liste>(liste);
+    slotsAlsText(ziel, l->daten, l->laenge, l->art);
+}

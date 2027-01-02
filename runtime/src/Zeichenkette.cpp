@@ -1,126 +1,327 @@
 /**
  * @file Zeichenkette.cpp
- * @brief Komponente: Laufzeitbibliothek – Texte (Typ „str“).
- *
- * Verantwortung:
- *   Darstellung und Operationen für Strings zur Laufzeit: Erzeugung aus
- *   Literalen und Zahlen, Umwandlung String → Zahl (REQ-SYN-02),
- *   Groß-/Kleinschreibung (REQ-SYN-04), Rechnen mit Texten (REQ-SYN-14),
- *   Vergleich (REQ-SYN-15).
- *
- * Rolle in der Pipeline:
- *   Wird vom generierten Code und von Ausgabe/Eingabe/Datei/Liste genutzt.
+ * @brief Texte, Umwandlungen, Rechnungen und Vergleiche (REQ-SYN-02, REQ-SYN-14, REQ-SYN-15).
  */
+#include "Intern.hpp"
+#include "deutsch/diagnose/Fehlercodes.hpp"
+#include "deutsch/diagnose/Fehlermeldungen.hpp"
 
-#include "deutsch_laufzeit/Laufzeit.hpp"
+namespace deu::laufzeit {
+namespace {
 
-// ---------------------------------------------------------------------------
-// Geplante Typen und Schnittstellen
-// ---------------------------------------------------------------------------
-//
-// Textobjekt: Objektkopf (Speicher.cpp) + Länge in Bytes + UTF-8-Bytes.
-// Texte sind unveränderlich; jede „Änderung“ erzeugt ein neues Objekt.
-// Dadurch ist das Teilen eines Textes zwischen Variablen immer sicher. Auch
-// ein Buchstabe ist ein Text (REQ-LEX-03).
-//
-// Funktionen (siehe Laufzeit.hpp):
-//   - deu_text_aus_literal(Bytes, Länge)
-//   - deu_text_aus_int(a): Dezimaldarstellung (2 → „2“, REQ-SYN-02).
-//   - deu_text_aus_double(a): Dezimalkomma, kürzeste Darstellung, die
-//     denselben Wert ergibt, ganzzahlige Werte mit „,0“ („1,25“, „5,0“;
-//     REQ-SYN-18). Eigene Umsetzung für binary256.
-//   - deu_text_zu_int(Ziel, Text, Warnen), deu_text_zu_double(...): siehe
-//     „String → Zahl“.
-//   - deu_text_gross(Text), deu_text_klein(Text): neue Texte (REQ-SYN-04).
-//   - deu_text_verketten(Text, Text): ohne Leerzeichen dazwischen.
-//   - deu_text_rechne(Rechenart, Links, Art, Rechts, Art, Warnen): Rechnung
-//     mit mindestens einem Text, deren Ergebnis in einem Text gespeichert
-//     wird; siehe „Rechnen mit Texten“. Art ist INT, DOUBLE oder TEXT.
-//   - deu_text_gleich(Text, Text): „gleich“/„ungleich“, Byte für Byte, ohne
-//     Umwandlung und ohne Unicode-Normalisierung.
-//   - deu_text_laenge(Text): für „länger“/„kürzer“; "" hat die Länge 0. Die
-//     Spezifikation nennt die Länge nur für ASCII-Texte; geplant sind
-//     Codepoints, nicht Bytes.
-//   „größer“, „kleiner“ und ihre übrigen Synonyme wandeln Strings mit
-//   deu_text_zu_* in Zahlen um (REQ-SYN-15).
-//
-// ---------------------------------------------------------------------------
-// Algorithmen / Ablauf – String → Zahl (REQ-SYN-02)
-// ---------------------------------------------------------------------------
-//
-//   1. Leerzeichen und Tabulatoren am Rand zählen nicht mit. Ist der Rest
-//      ein Zahl-Literal (Dezimalkomma, auch mit e/E), auch mit „+“ davor
-//      („Zahl-String“): diese Zahl;
-//      WARNUNG_LAUFZEIT_STRING_IN_ZAHL.
-//   2. Besteht der String nur aus Leerraum: 0, mit derselben Warnung.
-//   3. Sonst: Summe aller vorzeichenlosen UTF-8-Bytes samt Leerraum am Rand
-//      („Anna“ → 382); WARNUNG_LAUFZEIT_STRING_IN_ZAHL_BYTE_SUMME.
-//   Der leere String ergibt 0 (Byte-Summe 0, REQ-SYN-14).
-//   deu_text_zu_int rundet eine Gleitkommazahl zur geraden Zahl. Die
-//   Warnungen erscheinen nur mit Warnen = 1, sofort und auf stderr.
-//
-// ---------------------------------------------------------------------------
-// Algorithmen / Ablauf – Rechnen mit Texten (REQ-SYN-14)
-// ---------------------------------------------------------------------------
-//
-//   Addition zweier Texte hängt an, außer beide sind Zahl-Strings und
-//   mindestens einer hat Leerraum am Rand; dann wird gerechnet. Bei der
-//   Multiplikation wird ein Text, der kein Zahl-String ist, wiederholt; sind
-//   beide keine Zahl-Strings, liefert der erste die Anzahl. Sonst wird mit
-//   den umgewandelten Zahlen gerechnet.
-//   Wiederholung: 0 mal ergibt ""; eine negative Anzahl ist
-//   LAUFZEITFEHLER_TEXT_WENIGER_ALS_NULL_MAL (Exit-Code 8); eine
-//   Gleitkommazahl wird zur geraden Zahl gerundet, mit
-//   WARNUNG_LAUFZEIT_TEXT_GLEITKOMMAZAHL_MAL_WIEDERHOLT.
-//
-//   Leerraum von Zahl-Strings, je Seite getrennt (nur bei einem Ergebnis,
-//   das in einem Text gespeichert wird):
-//     - eine Zahl beteiligt: bei +, - und / bleibt der Leerraum auf seiner
-//       Seite; bei * wird er so oft wiederholt, wie die Zahl angibt.
-//     - Text + Text: Leerraum beider Operanden zusammengezählt.
-//     - Text - Text: Leerraum des ersten abzüglich der Anzahl beim zweiten;
-//       es entfallen die Zeichen, die der Zahl am nächsten stehen.
-//     - Text * Text: Die Byte-Summe des Leerraums des zweiten wird zu seiner
-//       Zahl gezählt (Leerzeichen 32, Tabulator 9); der Leerraum des ersten
-//       wird so oft wiederholt, wie dieser Wert angibt.
-//     - Text / Text: Leerraum des ersten bleibt unverändert.
-//   Wird das Ergebnis in einer Zahl gespeichert, zählt der Leerraum nicht;
-//   der generierte Code wandelt dann beide Operanden mit deu_text_zu_* um.
-//   Dieselbe Regel nutzt die Konstantenfaltung des Kompilers; beide müssen
-//   dasselbe Ergebnis liefern.
-//
-// ---------------------------------------------------------------------------
-// Algorithmen / Ablauf – Groß-/Kleinschreibung (REQ-SYN-04)
-// ---------------------------------------------------------------------------
-//
-//   - Text wird Codepoint für Codepoint umgewandelt, ohne Locale.
-//   - ASCII und Umlaute: einfache Zuordnung (ä ↔ Ä usw.), geplant mit einer
-//     Tabelle für U+00C0–U+00FE ohne × und ÷.
-//   - ß → ẞ (U+1E9E) beim Großschreiben, ẞ → ß beim Kleinschreiben.
-//   - Alle anderen Codepoints bleiben geplant unverändert; die
-//     Spezifikation verlangt nur die Umlaute und ß.
-//   Die Tabellen sind identisch mit denen in quelle/Utf8 des Kompilers;
-//   eine gemeinsame Quelle (Header nur mit Daten) ist wünschenswert.
-//
-// ---------------------------------------------------------------------------
-// Randfälle und Fehlerbedingungen
-// ---------------------------------------------------------------------------
-//
-//   - NaN und ±Unendlich können nicht entstehen: Ein Überlauf ist vorher ein
-//     Laufzeitfehler (REQ-SYN-01).
-//   - Zahl-String außerhalb des Wertebereichs: Fehler mit Exit-Code 7
-//     (REQ-SYN-01, REQ-SEM-06).
-//   - Negative Null: geplant als „0,0“.
-//   - Sehr lange Ergebnisse einer Wiederholung: Größe vor der Allokation
-//     prüfen, sonst Speichermangel (Fehler.cpp).
-//
-// ---------------------------------------------------------------------------
-// Geklärte Fragen
-// ---------------------------------------------------------------------------
-//
-//   - F-032: Vergleich von Strings (REQ-SYN-15).
-//   - F-042: Bytes, nicht Codepoints; Zahl-Strings zählen als Zahl
-//     (REQ-SYN-02).
-//   - F-044: Rechnen mit Texten (REQ-SYN-14).
-//   - F-064: Zahlenformat (REQ-SYN-18).
-//   - F-065: ß → ẞ (REQ-SYN-04).
+// Texte sind unveränderlich; deshalb genügt für den leeren Text ein Objekt.
+constexpr DeuText LEERER_TEXT{0, {'\0'}};
+constexpr std::size_t TEXTKOPF = sizeof(std::int64_t);
+
+// Zuletzt vom Speichergeber angelegter Text; kein Objektzeiger für den
+// Collector, sondern nur zum Wiedererkennen in speichere().
+const char* zuletztAngelegt = nullptr;
+
+char zahlpuffer[KOMMAZAHL_TEXT_MAX];
+
+/** @brief Legt Platz für einen entstehenden Text an. @param bytes Anzahl. @return Bytes eines neuen Textobjekts. */
+char* holeText(void* /*kontext*/, std::size_t bytes) {
+    DeuText* text = neuerText(bytes);
+    zuletztAngelegt = text->bytes;
+    return text->bytes;
+}
+
+/** @brief Wandelt einen Operanden für einen Vergleich in eine Zahl um. @param slot Slot. @param art Art. @param warnen true, wenn eine Warnung erscheinen soll. @return Zahl. */
+Wert alsVergleichszahl(const void* slot, Wertart art, bool warnen) {
+    const Wert wert = wertIn(slot, art);
+    if (art != Wertart::TEXT) {
+        return wert;
+    }
+    const Umwandlungsergebnis ergebnis = alsZahl(wert, textspeicher());
+    if (warnen) {
+        warneText(ergebnis.text);
+    }
+    if (ergebnis.fehler != Rechenfehler::KEINER) {
+        brichRechnungAb(ergebnis.fehler);
+    }
+    return ergebnis.wert;
+}
+
+/** @brief Zählt die Zeichen (Codepoints) eines Texts. @param sicht Gültiges UTF-8; ungültige Folgebytes zählen nicht. @return Anzahl. */
+std::size_t zaehleZeichen(Textsicht sicht) {
+    std::size_t anzahl = 0;
+    for (std::size_t i = 0; i < sicht.laenge; ++i) {
+        anzahl += (static_cast<unsigned char>(sicht.text[i]) & 0xC0U) != 0x80 ? 1 : 0;
+    }
+    return anzahl;
+}
+
+} // namespace
+
+DeuText* neuerText(std::size_t laenge) {
+    // Ein Byte mehr, damit auch ein Zeiger hinter den Text im Objekt liegt.
+    auto* text = static_cast<DeuText*>(belege(TEXTKOPF + laenge + 1, Objektart::OHNE_ZEIGER));
+    text->laenge = static_cast<std::int64_t>(laenge);
+    return text;
+}
+
+const DeuText* textAus(Textsicht sicht) {
+    if (sicht.laenge == 0) {
+        return &LEERER_TEXT;
+    }
+    DeuText* text = neuerText(sicht.laenge);
+    kopiere(&text->bytes[0], sicht.text, sicht.laenge);
+    return text;
+}
+
+Textsicht textIn(const void* slot) {
+    const auto* text = objektIn<const DeuText>(slot);
+    return {reinterpret_cast<const char*>(text) + TEXTKOPF, static_cast<std::size_t>(text->laenge)};
+}
+
+void setzeObjekt(void* slot, const void* objekt) {
+    *static_cast<Slot*>(slot) = {{reinterpret_cast<std::uintptr_t>(objekt), 0, 0, 0}};
+}
+
+Wert wertIn(const void* slot, Wertart art) {
+    Wert wert;
+    wert.art = art;
+    switch (art) {
+    case Wertart::GANZZAHL:
+        wert.ganz = *static_cast<const Ganzzahl*>(slot);
+        break;
+    case Wertart::KOMMAZAHL:
+        kopiere(&wert.komma, slot, sizeof(wert.komma));
+        break;
+    case Wertart::TEXT: {
+        const Textsicht sicht = textIn(slot);
+        wert.text = sicht.text;
+        wert.laenge = sicht.laenge;
+        break;
+    }
+    }
+    return wert;
+}
+
+void speichere(void* slot, const Wert& wert) {
+    switch (wert.art) {
+    case Wertart::GANZZAHL:
+        *static_cast<Ganzzahl*>(slot) = wert.ganz;
+        return;
+    case Wertart::KOMMAZAHL:
+        kopiere(slot, &wert.komma, sizeof(wert.komma));
+        return;
+    case Wertart::TEXT:
+        break;
+    }
+    if (wert.text != nullptr && wert.text == zuletztAngelegt) {
+        // Der Text füllt ein eben angelegtes Objekt; er kann kürzer sein als verlangt.
+        auto* text = reinterpret_cast<DeuText*>(const_cast<char*>(wert.text) - TEXTKOPF);
+        text->laenge = static_cast<std::int64_t>(wert.laenge);
+        zuletztAngelegt = nullptr;
+        setzeObjekt(slot, text);
+        return;
+    }
+    setzeObjekt(slot, textAus({wert.text, wert.laenge}));
+}
+
+void setzeStandardwert(void* slot, Wertart art) {
+    // Alle Bits 0 bedeuten 0 und 0,0.
+    *static_cast<Slot*>(slot) = {};
+    if (art == Wertart::TEXT) {
+        setzeObjekt(slot, &LEERER_TEXT);
+    }
+}
+
+Speichergeber textspeicher() {
+    zuletztAngelegt = nullptr;   // Die alte Adresse kann inzwischen einem anderen Text gehören.
+    return {holeText, nullptr};
+}
+
+Textsicht darstellung(const Wert& wert) {
+    switch (wert.art) {
+    case Wertart::GANZZAHL:
+        return {zahlpuffer, schreibe(zahlpuffer, wert.ganz)};
+    case Wertart::KOMMAZAHL:
+        return {zahlpuffer, schreibe(zahlpuffer, wert.komma)};
+    case Wertart::TEXT:
+        break;
+    }
+    return {wert.text, wert.laenge};
+}
+
+bool slotsGleich(const void* a, const void* b, Wertart art) {
+    const Wert x = wertIn(a, art);
+    const Wert y = wertIn(b, art);
+    switch (art) {
+    case Wertart::GANZZAHL:
+        return vergleiche(x.ganz, y.ganz) == 0;
+    case Wertart::KOMMAZAHL:
+        return vergleiche(x.komma, y.komma) == 0;
+    case Wertart::TEXT:
+        break;
+    }
+    return x.laenge == y.laenge && (x.laenge == 0 || __builtin_memcmp(x.text, y.text, x.laenge) == 0);
+}
+
+void slotsAlsText(void* ziel, const Slot* daten, std::int64_t anzahl, Wertart art) {
+    std::size_t laenge = 0;
+    for (std::int64_t i = 0; i < anzahl; ++i) {
+        laenge += darstellung(wertIn(daten + i, art)).laenge;
+        laenge += i + 1 == anzahl ? 0 : i + 2 == anzahl ? 5 : 2;
+    }
+    if (laenge == 0) {
+        setzeStandardwert(ziel, Wertart::TEXT);
+        return;
+    }
+    DeuText* text = neuerText(laenge);
+    char* ort = &text->bytes[0];
+    for (std::int64_t i = 0; i < anzahl; ++i) {
+        const Textsicht teil = darstellung(wertIn(daten + i, art));
+        kopiere(ort, teil.text, teil.laenge);
+        ort += teil.laenge;
+        if (i + 1 != anzahl) {
+            const bool vorletztes = i + 2 == anzahl;
+            kopiere(ort, vorletztes ? " und " : ", ", vorletztes ? 5 : 2);
+            ort += vorletztes ? 5 : 2;
+        }
+    }
+    setzeObjekt(ziel, text);
+}
+
+std::int64_t pruefePosition(const void* position, std::int64_t laenge, bool istListe) {
+    const Ganzzahl& zahl = *static_cast<const Ganzzahl*>(position);
+    std::int64_t wert = 0;
+    if (alsMaschinenzahl(zahl, wert) && wert >= 1 && wert <= laenge) {
+        return wert - 1;
+    }
+    char index[GANZZAHL_TEXT_MAX];
+    char grenze[GANZZAHL_TEXT_MAX];
+    const Textsicht indextext{index, schreibe(index, zahl)};
+    const Textsicht grenztext{grenze, schreibe(grenze, ganzzahlAus(laenge))};
+    const Einsatz einsaetze[] = {{"Index", indextext}, {istListe ? "Länge der Liste" : "Länge des Arrays", grenztext}};
+    brichAb(EXITCODE_LAUFZEITFEHLER,
+            istListe ? LAUFZEITFEHLER_LISTENINDEX_AUSSERHALB : LAUFZEITFEHLER_ARRAYINDEX_AUSSERHALB, einsaetze, 2);
+}
+
+void warneText(Textumwandlung umwandlung) {
+    if (umwandlung == Textumwandlung::ALS_ZAHL) {
+        melde(2, WARNUNG_LAUFZEIT_STRING_IN_ZAHL);
+    } else if (umwandlung == Textumwandlung::BYTE_SUMME) {
+        melde(2, WARNUNG_LAUFZEIT_STRING_IN_ZAHL_BYTE_SUMME);
+    }
+}
+
+void warneRundung(const Kommazahl& vorher, const Ganzzahl& nachher) {
+    char ganz[GANZZAHL_TEXT_MAX];
+    Wert wert;
+    wert.art = Wertart::KOMMAZAHL;
+    wert.komma = vorher;
+    const Einsatz einsaetze[] = {{"Gleitkommazahl", darstellung(wert)},
+                                 {"Ganzzahlwert nach der Rundung", {ganz, schreibe(ganz, nachher)}}};
+    melde(2, WARNUNG_LAUFZEIT_GLEITKOMMAZAHL_ALS_GANZZAHL, einsaetze, 2);
+}
+
+} // namespace deu::laufzeit
+
+using namespace deu::laufzeit;
+
+void deu_kopiere_slot(void* ziel, const void* quelle) { *static_cast<Slot*>(ziel) = *static_cast<const Slot*>(quelle); }
+
+void deu_rechne(void* ziel, std::int64_t zielart, std::int64_t rechenart, const void* links, std::int64_t linksart,
+                const void* rechts, std::int64_t rechtsart, std::int64_t warnen) {
+    const deu::Wert a = wertIn(links, static_cast<deu::Wertart>(linksart));
+    const deu::Wert b = wertIn(rechts, static_cast<deu::Wertart>(rechtsart));
+    const deu::Rechenergebnis ergebnis = deu::rechne(static_cast<deu::Rechenart>(rechenart), a, b,
+                                                     static_cast<deu::Zielart>(zielart), textspeicher());
+    if ((warnen & DEU_WARNE_LINKS) != 0) {
+        warneText(ergebnis.links);
+    }
+    if ((warnen & DEU_WARNE_RECHTS) != 0) {
+        warneText(ergebnis.rechts);
+    }
+    if (ergebnis.fehler != deu::Rechenfehler::KEINER) {
+        brichRechnungAb(ergebnis.fehler);
+    }
+    if ((warnen & DEU_WARNE_RUNDUNG) != 0 && ergebnis.wiederholungGerundet) {
+        const deu::Wert& text = ergebnis.textIstRechts ? b : a;
+        char anzahl[deu::GANZZAHL_TEXT_MAX];
+        deu::Wert vorher;
+        vorher.art = deu::Wertart::KOMMAZAHL;
+        vorher.komma = ergebnis.anzahlVorher;
+        const Einsatz einsaetze[] = {{"Text", {text.text, text.laenge}},
+                                     {"Gleitkommazahl", darstellung(vorher)},
+                                     {"Wert nach der Rundung", {anzahl, deu::schreibe(anzahl, ergebnis.anzahlNachher)}}};
+        melde(2, WARNUNG_LAUFZEIT_TEXT_GLEITKOMMAZAHL_MAL_WIEDERHOLT, einsaetze, 3);
+    }
+    // Annahme: Wird ein Textergebnis in einer Zahl gespeichert, gilt die Warnung
+    // der Umwandlung, sobald der Kompiler für einen Operanden Warnungen verlangt.
+    std::int64_t warnenErgebnis = warnen & DEU_WARNE_RUNDUNG;
+    if ((warnen & (DEU_WARNE_LINKS | DEU_WARNE_RECHTS)) != 0) {
+        warnenErgebnis |= DEU_WARNE_LINKS;
+    }
+    if (static_cast<std::int64_t>(ergebnis.wert.art) == zielart) {
+        speichere(ziel, ergebnis.wert);
+        return;
+    }
+    Slot zwischen;
+    speichere(&zwischen, ergebnis.wert);
+    deu_wandle_um(ziel, zielart, &zwischen, static_cast<std::int64_t>(ergebnis.wert.art), warnenErgebnis);
+}
+
+void deu_negiere(void* ziel, const void* a, std::int64_t art) {
+    deu::Wert wert = wertIn(a, static_cast<deu::Wertart>(art));
+    if (wert.art == deu::Wertart::GANZZAHL) {
+        if (deu::negiere(wert.ganz, wert.ganz) != deu::Zahlstatus::OK) {
+            brichRechnungAb(deu::Rechenfehler::GANZZAHL_AUSSERHALB);
+        }
+    } else {
+        deu::negiere(wert.komma, wert.komma);
+    }
+    speichere(ziel, wert);
+}
+
+void deu_wandle_um(void* ziel, std::int64_t zielart, const void* quelle, std::int64_t quellart, std::int64_t warnen) {
+    if (zielart == quellart) {
+        deu_kopiere_slot(ziel, quelle);
+        return;
+    }
+    const deu::Umwandlungsergebnis ergebnis = deu::wandleUm(wertIn(quelle, static_cast<deu::Wertart>(quellart)),
+                                                            static_cast<deu::Wertart>(zielart), textspeicher());
+    if ((warnen & DEU_WARNE_LINKS) != 0) {
+        warneText(ergebnis.text);
+    }
+    if (ergebnis.fehler != deu::Rechenfehler::KEINER) {
+        brichRechnungAb(ergebnis.fehler);
+    }
+    if ((warnen & DEU_WARNE_RUNDUNG) != 0 && ergebnis.gerundet) {
+        warneRundung(ergebnis.vorher, ergebnis.wert.ganz);
+    }
+    speichere(ziel, ergebnis.wert);
+}
+
+std::int64_t deu_vergleiche(const void* a, std::int64_t arta, const void* b, std::int64_t artb, std::int64_t warnen) {
+    const deu::Wert x = alsVergleichszahl(a, static_cast<deu::Wertart>(arta), (warnen & DEU_WARNE_LINKS) != 0);
+    const deu::Wert y = alsVergleichszahl(b, static_cast<deu::Wertart>(artb), (warnen & DEU_WARNE_RECHTS) != 0);
+    if (x.art == deu::Wertart::GANZZAHL && y.art == deu::Wertart::GANZZAHL) {
+        return deu::vergleiche(x.ganz, y.ganz);
+    }
+    return deu::vergleiche(x.art == deu::Wertart::GANZZAHL ? deu::alsKommazahl(x.ganz) : x.komma,
+                           y.art == deu::Wertart::GANZZAHL ? deu::alsKommazahl(y.ganz) : y.komma);
+}
+
+std::int64_t deu_text_gleich(const void* a, const void* b) { return slotsGleich(a, b, deu::Wertart::TEXT) ? 1 : 0; }
+
+std::int64_t deu_text_vergleiche_laenge(const void* a, const void* b) {
+    const std::size_t x = zaehleZeichen(textIn(a));
+    const std::size_t y = zaehleZeichen(textIn(b));
+    return x < y ? -1 : x > y ? 1 : 0;
+}
+
+void deu_text_verkette(void* ziel, const void* a, const void* b) {
+    const Textsicht x = textIn(a);
+    const Textsicht y = textIn(b);
+    if (x.laenge == 0 || y.laenge == 0) {
+        deu_kopiere_slot(ziel, x.laenge == 0 ? b : a);
+        return;
+    }
+    DeuText* text = neuerText(x.laenge + y.laenge);
+    kopiere(&text->bytes[0], x.text, x.laenge);
+    kopiere(&text->bytes[0] + x.laenge, y.text, y.laenge);
+    setzeObjekt(ziel, text);
+}

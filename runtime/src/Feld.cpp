@@ -1,79 +1,99 @@
 /**
  * @file Feld.cpp
- * @brief Komponente: Laufzeitbibliothek – Felder fester Größe (Arrays).
- *
- * Verantwortung:
- *   Ein- und zweidimensionale Arrays mit fester Größe aus EBNF `array_def`
- *   („Ein Spielbrett besteht aus 3 * 3 Feldern ...“, „Ein Regal besteht aus
- *   5 Feldern.“): Lesen, Schreiben und Suchen (REQ-SYN-12, Beispiele 28,
- *   29, 40).
- *
- * Rolle in der Pipeline:
- *   Laufzeitgegenstück zu ArrayDefinition, ElementZuweisung, ElementZugriff
- *   und WertSuchen im AST, soweit sie Arrays betreffen.
+ * @brief Arrays (REQ-SYN-12) und Strukturen (REQ-SYN-11).
  */
+#include "Intern.hpp"
+#include "deutsch/diagnose/Fehlercodes.hpp"
+#include "deutsch/diagnose/Fehlermeldungen.hpp"
 
-#include "deutsch_laufzeit/Laufzeit.hpp"
+namespace deu::laufzeit {
+namespace {
 
-// ---------------------------------------------------------------------------
-// Geplante Typen und Schnittstellen
-// ---------------------------------------------------------------------------
-//
-// Feldobjekt: Objektkopf + Elementart (INT, DOUBLE, TEXT) + Zeilenanzahl +
-// Feldanzahl je Zeile + Elemente in zeilenweiser Anordnung. Die Elementart
-// bestimmt der Kompiler: „Buchstaben“, „Zeichenketten“, „Text“ → TEXT,
-// „Zahlen“ → DOUBLE, „Ganzzahlen“ → INT, ohne Angabe aus der ersten
-// Zuweisung (REQ-SYN-12).
-//
-// Funktionen:
-//   - deu_feld_neu(Zeilen, Felder, Elementart): Initialwerte "" bei Texten,
-//     0 bei INT, 0,0 bei DOUBLE. Ein eindimensionales Array hat eine Zeile.
-//   - deu_feld_setze_*(Feld, Zeile, Feldnummer, Wert)
-//   - deu_feld_lies_int/_double(Ziel, Feld, Zeile, Feldnummer),
-//     deu_feld_lies_text(Feld, Zeile, Feldnummer)
-//     Zeile und Feldnummer zählen ab 1; die Laufzeit prüft sie und rechnet
-//     erst danach in den Index (Zeile - 1) * Felder + (Feldnummer - 1) um.
-//     Bei eindimensionalen Arrays übergibt der Kompiler die Zeile 1.
-//   - deu_feld_suche_*(Feld, Wert, Anzeige): erstes Vorkommen, Zeile für
-//     Zeile; liefert den laufenden Index ab 1. Das Array bleibt
-//     unverändert.
-//
-// „5 * 9 Feldern“ = 5 Zeilen mit je 9 Feldern (REQ-SYN-12).
-//
-// ---------------------------------------------------------------------------
-// Zusammenspiel mit anderen Komponenten
-// ---------------------------------------------------------------------------
-//
-//   - Speicher.cpp (Allokation), Fehler.cpp (Grenzverletzungen). Ausgegeben
-//     werden nur einzelne Felder („gibt das erste Feld aus“): Der
-//     generierte Code liest das Feld und ruft deu_ausgabe_* auf.
-//   - Umwandlung in die Elementart (samt Warnung) und Umwandlung des
-//     gesuchten Werts erledigt der generierte Code (REQ-SYN-02,
-//     REQ-SYN-13).
-//   - Der Kompiler meldet einen Index außerhalb der Grenzen bereits selbst,
-//     wenn er beim Kompilieren feststeht.
-//
-// ---------------------------------------------------------------------------
-// Randfälle und Fehlerbedingungen
-// ---------------------------------------------------------------------------
-//
-//   - Index außerhalb: LAUFZEITFEHLER_ARRAYINDEX_AUSSERHALB, Exit-Code 8.
-//     Die Spezifikation legt nicht fest, welche Zahl bei zweidimensionalen
-//     Arrays als <Länge des Arrays> gilt; geplant ist die Grenze der
-//     verletzten Angabe (Anzahl der Zeilen bzw. der Felder je Zeile).
-//   - Gesuchter Wert nicht enthalten: LAUFZEITFEHLER_WERT_NICHT_IM_ARRAY,
-//     Exit-Code 8.
-//   - Texte werden Byte für Byte verglichen, Zahlen nach ihrem Wert.
-//   - Größe 0 oder negativ: muss der Kompiler ablehnen; in der Laufzeit
-//     interner Fehler.
-//   - Produkt Zeilen × Felder zu groß → Überlaufprüfung vor der
-//     Allokation, sonst Speichermangel (Fehler.cpp).
-//   - Herausnehmen gibt es bei Arrays nicht (feste Größe, REQ-SYN-12).
-//
-// ---------------------------------------------------------------------------
-// Geklärte Fragen
-// ---------------------------------------------------------------------------
-//
-//   - F-056: Dimensionen, Zählung ab 1, Elementtypen, Initialwerte,
-//     Lesezugriff; Buchstaben sind Strings (REQ-SYN-12, REQ-LEX-03).
-//   - F-064: Ausgabe einzelner Felder (REQ-SYN-12, REQ-SYN-18).
+// Vor den Feldern steht ihre Anzahl. Der Objektzeiger zeigt auf das erste Feld;
+// der Collector erkennt auch Zeiger in das Innere eines Objekts.
+constexpr std::size_t STRUKTURKOPF = 16;
+
+/** @brief Liefert die Anzahl der Felder. @param slot Slot mit einer Struktur. @return Anzahl. */
+std::int64_t& feldanzahl(const void* slot) {
+    return *reinterpret_cast<std::int64_t*>(objektIn<char>(slot) - STRUKTURKOPF);
+}
+
+/** @brief Liefert ein Feld und prüft beide Grenzen, zuerst die Zeile. @param array Array. @param zeile Position der Zeile oder nullptr. @param feld Position des Felds. @return Slot des Felds. */
+Slot* feldIn(const Array& array, const void* zeile, const void* feld) {
+    const std::int64_t z = zeile == nullptr ? 0 : pruefePosition(zeile, array.zeilen, false);
+    return array.daten + z * array.felder + pruefePosition(feld, array.felder, false);
+}
+
+} // namespace
+} // namespace deu::laufzeit
+
+using namespace deu::laufzeit;
+
+void deu_array_neu(void* ziel, std::int64_t zeilen, std::int64_t felder, std::int64_t art) {
+    std::int64_t anzahl = 0;
+    std::int64_t bytes = 0;
+    if (__builtin_mul_overflow(zeilen, felder, &anzahl) ||
+        __builtin_mul_overflow(anzahl, static_cast<std::int64_t>(sizeof(Slot)), &bytes)) {
+        brichAb(EXITCODE_LAUFZEITFEHLER, LAUFZEITFEHLER_KEIN_SPEICHER);
+    }
+    const auto elementart = static_cast<deu::Wertart>(art);
+    const bool istText = elementart == deu::Wertart::TEXT;
+    auto* daten = static_cast<Slot*>(
+        belege(static_cast<std::size_t>(bytes), istText ? Objektart::MIT_ZEIGERN : Objektart::OHNE_ZEIGER));
+    if (istText) {
+        for (std::int64_t i = 0; i < anzahl; ++i) {
+            setzeStandardwert(daten + i, elementart);
+        }
+    }
+    auto* array = static_cast<Array*>(belege(sizeof(Array), Objektart::MIT_ZEIGERN));
+    *array = {zeilen, felder, daten, elementart};
+    setzeObjekt(ziel, array);
+}
+
+void deu_array_uebernimm(void* ziel, const void* quelle) {
+    auto* z = objektIn<Array>(ziel);
+    const auto* q = objektIn<const Array>(quelle);
+    if (z != q) {
+        kopiere(z->daten, q->daten, static_cast<std::size_t>(q->zeilen * q->felder) * sizeof(Slot));
+    }
+}
+
+void deu_array_lies(void* ziel, const void* array, const void* zeile, const void* feld) {
+    deu_kopiere_slot(ziel, feldIn(*objektIn<const Array>(array), zeile, feld));
+}
+
+void deu_array_setze(void* array, const void* zeile, const void* feld, const void* wert) {
+    deu_kopiere_slot(feldIn(*objektIn<Array>(array), zeile, feld), wert);
+}
+
+void deu_array_suche(void* ziel, const void* array, const void* wert, const void* anzeige) {
+    const auto* a = objektIn<const Array>(array);
+    for (std::int64_t i = 0; i < a->zeilen * a->felder; ++i) {
+        if (slotsGleich(a->daten + i, wert, a->art)) {
+            deu_kopiere_slot(ziel, a->daten + i);
+            return;
+        }
+    }
+    const Einsatz einsatz{"Wert", textIn(anzeige)};
+    brichAb(EXITCODE_LAUFZEITFEHLER, LAUFZEITFEHLER_WERT_NICHT_IM_ARRAY, &einsatz, 1);
+}
+
+void deu_array_als_text(void* ziel, const void* array) {
+    const auto* a = objektIn<const Array>(array);
+    slotsAlsText(ziel, a->daten, a->zeilen * a->felder, a->art);
+}
+
+void deu_struktur_neu(void* ziel, std::int64_t felder) {
+    auto* ort = static_cast<char*>(
+        belege(STRUKTURKOPF + static_cast<std::size_t>(felder) * sizeof(Slot), Objektart::MIT_ZEIGERN));
+    setzeObjekt(ziel, ort + STRUKTURKOPF);
+    feldanzahl(ziel) = felder;
+}
+
+void deu_struktur_uebernimm(void* ziel, const void* quelle) {
+    auto* z = objektIn<Slot>(ziel);
+    const auto* q = objektIn<const Slot>(quelle);
+    if (z != q) {
+        kopiere(z, q, static_cast<std::size_t>(feldanzahl(quelle)) * sizeof(Slot));
+    }
+}

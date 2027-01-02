@@ -1,74 +1,206 @@
 /**
  * @file Ausgabe.cpp
- * @brief Komponente: Laufzeitbibliothek – Ausgabe auf die Konsole.
+ * @brief Ausgabe auf stdout (REQ-SYN-04, REQ-SYN-18).
  *
- * Verantwortung:
- *   Alle Ausgaben des Programms: „sagt“, „gibt ... aus“, „antwortet:“,
- *   „fragt Y:“ (Fragetext), Eingabeaufforderungen, „ruft/schreit/brüllt“
- *   (GROSS), „flüstert/tuschelt/spricht leise“ (klein) und ihre Synonyme
- *   (REQ-SYN-04, REQ-SYN-18, Synonyme.md, Abschnitt 2).
- *
- * Rolle in der Pipeline:
- *   Laufzeitgegenstück der Knoten Ausgabe, Frage und Antwort sowie der
- *   Eingabeaufforderung des Knotens Eingabe.
+ * Annahme: Ausgaben werden gepuffert und vor jeder Meldung, jeder Eingabe und
+ * am Programmende geleert, an einem Terminal nach jeder Zeile. So stimmt die
+ * Reihenfolge mit Meldungen auf stderr.
  */
+#include "Intern.hpp"
+#include "Systemaufrufe.hpp"
 
-#include "deutsch_laufzeit/Laufzeit.hpp"
+namespace deu::laufzeit {
+namespace {
 
-// ---------------------------------------------------------------------------
-// Geplante Typen und Schnittstellen
-// ---------------------------------------------------------------------------
-//
-// Funktionen:
-//   - deu_ausgabe_int(Wert, Modus)
-//   - deu_ausgabe_double(Wert, Modus): Format über deu_text_aus_double
-//     (Dezimalkomma, kürzeste exakte Darstellung, REQ-SYN-18).
-//   - deu_ausgabe_text(Text, Modus): Modus GROSS/KLEIN wendet
-//     deu_text_gross/deu_text_klein an, nur auf die Ausgabe; der
-//     gespeicherte Wert bleibt unverändert (REQ-SYN-04).
-//   - deu_ausgabe_liste(Liste, Modus): Elemente durch „, “ getrennt, die
-//     letzten beiden durch „ und “ („1, 2 und 3“); eine leere Liste gibt
-//     nichts aus, es bleibt der Zeilenumbruch (REQ-SYN-13).
-//   - deu_ausgabe_zeilenende(): schreibt „\n“.
-//
-// Eine Ausgabeanweisung wird vom Kompiler als Folge von Teilaufrufen
-// erzeugt (Textstücke und eingesetzte Platzhalter, REQ-SEM-01), gefolgt von
-// genau einem deu_ausgabe_zeilenende. Das gilt auch für
-// Eingabeaufforderungen (REQ-SYN-18, Beispiel 19). Die Werte eines
-// Plural-Subjekts stehen in einer Zeile, getrennt wie bei Listen
-// („55 und 26“, REQ-LEX-09).
-//
-// ---------------------------------------------------------------------------
-// Algorithmen / Ablauf
-// ---------------------------------------------------------------------------
-//
-//   - Ausgabe auf stdout in UTF-8, gepuffert in einem eigenen Puffer und
-//     geschrieben mit dem Systemaufruf write (keine libc, NFR-01). Vor
-//     jeder Eingabe, vor jeder Warnung und jedem Laufzeitfehler auf stderr
-//     und bei Programmende wird der Puffer geleert, damit alles in der
-//     richtigen Reihenfolge erscheint.
-//   - Bytes werden unverändert geschrieben; der Zeilenumbruch ist immer
-//     „\n“.
-//   - Auch die Hinweise bei Eingaben (Eingabe.cpp) laufen über diesen
-//     Puffer, da sie auf stdout erscheinen (REQ-SYN-18).
-//
-// ---------------------------------------------------------------------------
-// Randfälle und Fehlerbedingungen
-// ---------------------------------------------------------------------------
-//
-//   - Schreibfehler (z. B. volle Platte) und SIGPIPE: Verhalten in der
-//     Spezifikation nicht festgelegt; geplant ist das Standardverhalten von
-//     Linux ohne eigene Meldung. Unvollständige Schreibvorgänge (write
-//     liefert weniger Bytes) werden fortgesetzt.
-//   - Ausgabe von Zahlen im Modus GROSS/KLEIN: keine Wirkung.
-//
-// ---------------------------------------------------------------------------
-// Geklärte Fragen
-// ---------------------------------------------------------------------------
-//
-//   - F-039: Frage und Antwort werden beide ausgegeben; eine Antwort ohne
-//     Frage ist erlaubt (REQ-SEM-01).
-//   - F-057: Ausgabeformat von Listen (REQ-SYN-13).
-//   - F-064: Dezimalkomma, „\n“ nach jeder Ausgabe, UTF-8 (REQ-SYN-18).
-//   - F-065: nur die Ausgabe wird umgewandelt, ß → ẞ (REQ-SYN-04).
-//   - F-070: Meldungen auf stderr (REQ-SEM-06).
+constexpr std::size_t PUFFERGROESSE = 65536;
+char puffer[PUFFERGROESSE];
+std::size_t gefuellt = 0;
+int terminal = -1;   // Noch nicht geprüft.
+
+/** @brief Hängt Bytes an den Ausgabepuffer an. @param text Bytes. @param laenge Anzahl. */
+void gibAus(const char* text, std::size_t laenge) {
+    if (laenge > PUFFERGROESSE - gefuellt) {
+        leereAusgabe();
+        if (laenge > PUFFERGROESSE) {
+            schreibeAlles(1, text, laenge);
+            return;
+        }
+    }
+    kopiere(puffer + gefuellt, text, laenge);
+    gefuellt += laenge;
+}
+
+/** @brief Prüft, ob stdout ein Terminal ist. @return true bei einem Terminal. */
+bool anTerminal() {
+    if (terminal < 0) {
+        char einstellungen[64] = {};
+        terminal = rufeSystem(Aufruf::IOCTL, 1, 0x5401, alsArgument(einstellungen)) == 0 ? 1 : 0;
+    }
+    return terminal == 1;
+}
+
+/**
+ * @brief Wandelt ein Zeichen in Großschreibung um, unabhängig von Spracheinstellungen.
+ *
+ * ß wird zu ẞ (REQ-SYN-04). Annahme: Neben den deutschen Buchstaben werden
+ * auch die übrigen lateinischen Buchstaben bis U+017E, griechische und
+ * kyrillische umgewandelt; andere Zeichen bleiben unverändert.
+ * @param z Codepoint.
+ * @return Großbuchstabe oder z.
+ */
+char32_t gross(char32_t z) {
+    if ((z >= U'a' && z <= U'z') || (z >= 0xE0 && z <= 0xFE && z != 0xF7) || (z >= 0x3B1 && z <= 0x3C9 && z != 0x3C2) ||
+        (z >= 0x430 && z <= 0x44F)) {
+        return z - 32;
+    }
+    if ((z >= 0x100 && z <= 0x137 && z != 0x131) || (z >= 0x14A && z <= 0x177)) {
+        return z % 2 == 1 ? z - 1 : z;
+    }
+    if ((z >= 0x139 && z <= 0x148) || (z >= 0x179 && z <= 0x17E)) {
+        return z % 2 == 0 ? z - 1 : z;
+    }
+    if (z >= 0x450 && z <= 0x45F) {
+        return z - 80;
+    }
+    if (z >= 0x3AD && z <= 0x3AF) {
+        return z - 37;
+    }
+    switch (z) {
+    case 0xDF: return 0x1E9E;   // ß → ẞ
+    case 0xFF: return 0x178;    // ÿ → Ÿ
+    case 0x131: return U'I';    // ı
+    case 0x3AC: return 0x386;   // ά
+    case 0x3C2: return 0x3A3;   // ς
+    case 0x3CC: return 0x38C;   // ό
+    case 0x3CD: return 0x38E;   // ύ
+    case 0x3CE: return 0x38F;   // ώ
+    default: return z;
+    }
+}
+
+/** @brief Wandelt ein Zeichen in Kleinschreibung um; Gegenstück zu gross. @param z Codepoint. @return Kleinbuchstabe oder z. */
+char32_t klein(char32_t z) {
+    if ((z >= U'A' && z <= U'Z') || (z >= 0xC0 && z <= 0xDE && z != 0xD7) || (z >= 0x391 && z <= 0x3A9 && z != 0x3A2) ||
+        (z >= 0x410 && z <= 0x42F)) {
+        return z + 32;
+    }
+    if ((z >= 0x100 && z <= 0x137 && z != 0x130) || (z >= 0x14A && z <= 0x177)) {
+        return z % 2 == 0 ? z + 1 : z;
+    }
+    if ((z >= 0x139 && z <= 0x148) || (z >= 0x179 && z <= 0x17E)) {
+        return z % 2 == 1 ? z + 1 : z;
+    }
+    if (z >= 0x400 && z <= 0x40F) {
+        return z + 80;
+    }
+    if (z >= 0x388 && z <= 0x38A) {
+        return z + 37;
+    }
+    switch (z) {
+    case 0x1E9E: return 0xDF;   // ẞ → ß
+    case 0x178: return 0xFF;    // Ÿ → ÿ
+    case 0x130: return U'i';    // İ
+    case 0x386: return 0x3AC;   // Ά
+    case 0x38C: return 0x3CC;   // Ό
+    case 0x38E: return 0x3CD;   // Ύ
+    case 0x38F: return 0x3CE;   // Ώ
+    default: return z;
+    }
+}
+
+/**
+ * @brief Gibt einen Text in Groß- oder Kleinschreibung aus.
+ *
+ * Alle umwandelbaren Zeichen belegen höchstens drei Bytes; alles andere, auch
+ * ungültige Bytefolgen, wird unverändert ausgegeben.
+ * @param text Bytes. @param laenge Anzahl. @param alsGross true für Großschreibung.
+ */
+void gibUmgewandeltAus(const char* text, std::size_t laenge, bool alsGross) {
+    std::size_t i = 0;
+    while (i < laenge) {
+        const auto b0 = static_cast<unsigned char>(text[i]);
+        const auto folge = [&](std::size_t k) {
+            return i + k < laenge ? static_cast<unsigned char>(text[i + k]) : 0U;
+        };
+        char32_t zeichen = b0;
+        std::size_t bytes = 1;
+        if (b0 >= 0xC2 && b0 <= 0xDF && (folge(1) & 0xC0U) == 0x80) {
+            zeichen = (b0 & 0x1FU) << 6 | (folge(1) & 0x3FU);
+            bytes = 2;
+        } else if (b0 >= 0xE0 && b0 <= 0xEF && (folge(1) & 0xC0U) == 0x80 && (folge(2) & 0xC0U) == 0x80) {
+            zeichen = (b0 & 0x0FU) << 12 | (folge(1) & 0x3FU) << 6 | (folge(2) & 0x3FU);
+            bytes = 3;
+        }
+        const bool gueltig = bytes > 1 || b0 < 0x80;
+        const char32_t neu = !gueltig ? zeichen : alsGross ? gross(zeichen) : klein(zeichen);
+        if (neu == zeichen) {
+            gibAus(text + i, bytes);
+        } else {
+            char aus[3];
+            std::size_t n = 0;
+            if (neu < 0x80) {
+                aus[n++] = static_cast<char>(neu);
+            } else if (neu < 0x800) {
+                aus[n++] = static_cast<char>(0xC0U | neu >> 6);
+                aus[n++] = static_cast<char>(0x80U | (neu & 0x3FU));
+            } else {
+                aus[n++] = static_cast<char>(0xE0U | neu >> 12);
+                aus[n++] = static_cast<char>(0x80U | (neu >> 6 & 0x3FU));
+                aus[n++] = static_cast<char>(0x80U | (neu & 0x3FU));
+            }
+            gibAus(aus, n);
+        }
+        i += bytes;
+    }
+}
+
+} // namespace
+
+bool schreibeAlles(int kanal, const char* bytes, std::size_t anzahl) {
+    while (anzahl > 0) {
+        const long geschrieben = rufeSystem(Aufruf::WRITE, kanal, alsArgument(bytes), static_cast<long>(anzahl));
+        if (geschrieben == UNTERBROCHEN) {
+            continue;
+        }
+        if (geschrieben == SPAETER) {
+            // Nicht blockierender Kanal: warten, bis wieder Platz ist.
+            struct {
+                int kanal;
+                short gewuenscht;
+                short gemeldet;
+            } warte{kanal, 4, 0};
+            rufeSystem(Aufruf::POLL, alsArgument(&warte), 1, -1);
+            continue;
+        }
+        if (geschrieben <= 0) {
+            return false;
+        }
+        bytes += geschrieben;
+        anzahl -= static_cast<std::size_t>(geschrieben);
+    }
+    return true;
+}
+
+void leereAusgabe() {
+    // Annahme: Lässt sich stdout nicht beschreiben, läuft das Programm ohne Meldung weiter.
+    const std::size_t anzahl = gefuellt;
+    gefuellt = 0;
+    schreibeAlles(1, puffer, anzahl);
+}
+
+} // namespace deu::laufzeit
+
+using namespace deu::laufzeit;
+
+void deu_ausgabe(const void* wert, std::int64_t art, std::int64_t modus) {
+    const Textsicht text = darstellung(wertIn(wert, static_cast<deu::Wertart>(art)));
+    if (modus == static_cast<std::int64_t>(DeuModus::NORMAL)) {
+        gibAus(text.text, text.laenge);
+    } else {
+        gibUmgewandeltAus(text.text, text.laenge, modus == static_cast<std::int64_t>(DeuModus::GROSS));
+    }
+    gibAus("\n", 1);
+    if (anTerminal()) {
+        leereAusgabe();
+    }
+}

@@ -1,82 +1,89 @@
 /**
- * Datei:       src/quelle/Quelldatei.cpp
- * Komponente:  quelle (Namensraum deutsch::quelle)
- *
- * Verantwortung
- * -------------
- * Implementierung von Quelldatei und Quellverwaltung (Schnittstelle siehe
- * include/deutsch/quelle/Quelldatei.hpp): Einlesen, BOM-Behandlung,
- * Aufbau des Zeilenindex, Umrechnung von Byte-Offsets in Zeile/Spalte.
+ * @file Quelldatei.cpp
+ * @brief Lesen und Verwalten der Quelldateien.
  */
-
 #include "deutsch/quelle/Quelldatei.hpp"
 
-// =============================================================================
-// Algorithmen / Ablauf
-// =============================================================================
-//
-// 1. Einlesen (Quellverwaltung::dateiLaden)
-//    - Datei im Binärmodus vollständig lesen (std::ifstream bzw.
-//      std::filesystem für Existenz-/Typprüfung), damit die Vorprüfung die
-//      echten Bytes sieht.
-//    - Vorher prüfen: existiert der Pfad, ist er eine reguläre Datei?
-//      Fehler werden als Ladefehler zurückgegeben, nicht als Ausnahme. Ein
-//      Ladefehler bricht den Lauf nicht ab: Die übrigen Dateien werden
-//      weiter geladen und geprüft (REQ-FILE-04, NFR-03).
-//    - Die Datei wird nach dem Lesen geschlossen; Schreibrechte werden nicht
-//      geprüft, da der Kompiler nur liest (REQ-FILE-07).
-//
-// 2. Registrieren (nach erfolgreicher Vorprüfung)
-//    - UTF-8-BOM (EF BB BF) am Anfang erkennen und entfernen; Flag merken
-//      (REQ-FILE-06). ByteOffsets beziehen sich danach auf den Text ohne
-//      BOM, damit Spalte 1 wirklich das erste sichtbare Zeichen ist.
-//    - Bibliothekname aus dem Dateinamen ableiten (Stamm ohne letzte Endung,
-//      std::filesystem::path::stem, REQ-MOD-01). Eine Prüfung gegen die
-//      reservierten Wörter findet nicht statt (REQ-LEX-01). Ist der Stamm
-//      kein Bezeichner („mathe.deu“), kann die Datei nicht eingebunden
-//      werden (EBNF module_import); eine eigene Meldung dafür gibt es nicht.
-//
-// 3. Zeilenindex
-//    - Einmal linear über den Inhalt laufen; Zeilenanfang 0 ist immer
-//      enthalten.
-//    - LF beendet eine Zeile; CR gefolgt von LF zählt als EIN Umbruch
-//      (Zeilenanfang hinter dem LF), NFR-02. Ein einzelnes CR ohne LF nennt
-//      die Spezifikation nicht; geplant: kein Zeilenumbruch.
-//    - Zeilenende-Zeichen gehören nicht zum Zeilentext.
-//
-// 4. positionVon(ByteOffset)
-//    - Zeile: obere Schranke (upper_bound) in der Zeilenanfangs-Tabelle,
-//      minus eins → Index; Zeile = Index + 1.
-//    - Spalte: Codepoints zwischen Zeilenanfang und Offset zählen
-//      (UTF-8-Startbytes zählen, d. h. alle Bytes, die nicht die Form
-//      10xxxxxx haben) + 1. Da der Inhalt vorab als gültiges UTF-8
-//      validiert wurde, ist das ausreichend. Ein Tabulator ist ein Codepoint
-//      und damit eine Spalte (NFR-02).
-//    - Laufzeit O(log Zeilen + Zeilenlänge); für Diagnosen ausreichend.
-//      Der Lexer kann Zeile/Spalte zusätzlich inkrementell mitführen, um
-//      die Umrechnung pro Token zu vermeiden (Optimierung, optional).
-//
-// 5. zeilentext(Zeile)
-//    - Bereich zwischen Zeilenanfang und nächstem Zeilenanfang abzüglich
-//      CR/LF.
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <system_error>
+#include <utility>
 
-// =============================================================================
-// Randfälle und Fehlerbedingungen
-// =============================================================================
-//
-// - Offset genau am Dateiende → letzte Zeile, Spalte hinter letztem Zeichen.
-// - Offset hinter dem Dateiende → Programmierfehler (assert), kein
-//   Benutzerfehler.
-// - Datei nur aus BOM → nach Entfernen leer (REQ-FILE-08).
-// - Sehr große Dateien: kein Sonderfall vorgesehen.
-// - Verzeichnis → wie eine fehlende Datei (REQ-FILE-07). Andere nicht
-//   reguläre Dateien (FIFO, Gerätedatei) nennt die Spezifikation nicht;
-//   geplant: ebenfalls Ladefehler.
+namespace deutsch::quelle {
 
-// =============================================================================
-// Geklärte Fragen
-// =============================================================================
-//
-// - F-003: Bibliothekname = Dateiname ohne Endung (REQ-MOD-01).
-// - F-008: BOM überspringen (REQ-FILE-06); leere Dateien (REQ-FILE-08).
-// - F-011: Codepoints, Tabulator = eine Spalte (NFR-02).
+/**
+ * @brief Liest eine Datei vollständig und unverändert ein.
+ * @param pfad Pfad; relative Pfade gelten ab dem Arbeitsverzeichnis.
+ * @return Inhalt oder Grund des Fehlschlags; ein Verzeichnis gilt als fehlende Datei.
+ */
+Ladeergebnis ladeDatei(const std::string& pfad) {
+    std::error_code fehler;
+    const std::filesystem::file_status status = std::filesystem::status(pfad, fehler);
+    if (status.type() == std::filesystem::file_type::not_found ||
+        status.type() == std::filesystem::file_type::directory) {
+        return {Ladefehler::FEHLT, {}};
+    }
+    // Jeder andere Grund (auch ein nicht betretbarer Ordner) gilt als fehlendes Leserecht.
+    std::ifstream datei(pfad, std::ios::binary);
+    if (!datei) {
+        return {Ladefehler::KEINE_LESERECHTE, {}};
+    }
+    std::ostringstream bytes;
+    bytes << datei.rdbuf();
+    if (datei.bad()) {
+        return {Ladefehler::KEINE_LESERECHTE, {}};
+    }
+    return {Ladefehler::KEINER, std::move(bytes).str()};
+}
+
+/**
+ * @brief Liefert den Dateinamen ohne Verzeichnisse.
+ * @param pfad Pfad mit oder ohne Verzeichnisse.
+ * @return Teil hinter dem letzten Schrägstrich.
+ */
+std::string dateinameVon(std::string_view pfad) {
+    const std::size_t stelle = pfad.rfind('/');
+    return std::string(stelle == std::string_view::npos ? pfad : pfad.substr(stelle + 1));
+}
+
+/**
+ * @brief Liefert den Bibliotheknamen einer Datei (REQ-MOD-01).
+ * @param pfad Pfad der Datei.
+ * @return Dateiname ohne Verzeichnisse und ohne letzte Endung; ein Punkt am Anfang leitet keine Endung ein.
+ */
+std::string bibliotheknameVon(std::string_view pfad) {
+    std::string name = dateinameVon(pfad);
+    const std::size_t punkt = name.rfind('.');
+    if (punkt != std::string::npos && punkt > 0) {
+        name.resize(punkt);
+    }
+    return name;
+}
+
+/**
+ * @brief Nimmt eine Datei auf.
+ * @param pfad Pfad, wie er übergeben wurde.
+ * @param inhalt Inhalt; ein führendes UTF-8-BOM wird entfernt (REQ-FILE-06).
+ * @return Fortlaufende Nummer ab 0.
+ */
+DateiId Quellverwaltung::fuegeHinzu(const std::string& pfad, std::string inhalt) {
+    if (inhalt.starts_with("\xEF\xBB\xBF")) {
+        inhalt.erase(0, 3);
+    }
+    const auto id = static_cast<DateiId>(dateien_.size());
+    dateien_.push_back({id, pfad, dateinameVon(pfad), bibliotheknameVon(pfad), std::move(inhalt)});
+    return id;
+}
+
+/**
+ * @brief Liefert eine aufgenommene Datei.
+ * @param id Von fuegeHinzu gelieferte Nummer; andere Nummern lösen std::out_of_range aus.
+ * @return Datei.
+ */
+const Quelldatei& Quellverwaltung::datei(DateiId id) const { return dateien_.at(id); }
+
+/** @brief Liefert die Anzahl der aufgenommenen Dateien. @return Anzahl. */
+std::size_t Quellverwaltung::anzahl() const { return dateien_.size(); }
+
+} // namespace deutsch::quelle
