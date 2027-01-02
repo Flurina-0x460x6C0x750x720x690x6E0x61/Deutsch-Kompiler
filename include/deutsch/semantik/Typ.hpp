@@ -14,7 +14,7 @@
  *  Kenntnis des AST.
  *
  *  Rolle in der Pipeline: Grundlage für Typpruefung, Symboltabelle und
- *  Codegenerierung (Abbildung auf LLVM-Typen und Laufzeitdarstellungen).
+ *  Codegenerierung (Abbildung auf Typen des Zwischencodes und Laufzeitdarstellungen).
  *
  * ----------------------------------------------------------------------------
  *  Geplante Typen und Schnittstellen
@@ -68,8 +68,9 @@
  *  - semantik/Symboltabelle speichert pro Symbol einen Typ.
  *  - semantik/Typpruefung fragt Konvertierungsregeln ab und fügt
  *    Konvertierungen in den AST ein.
- *  - codegen bildet Typen auf LLVM-Typen ab (i64, double, Zeiger auf
- *    Laufzeitobjekte) – siehe codegen/LlvmIrGenerator.
+ *  - codegen bildet Typen auf Typen des Zwischencodes ab (Ganzzahl,
+ *    Gleitkommazahl, Zeiger auf Laufzeitobjekte) – siehe
+ *    codegen/ZwischencodeGenerator.
  *  - ast speichert nur undurchsichtige Verweise auf Typen.
  *
  * ----------------------------------------------------------------------------

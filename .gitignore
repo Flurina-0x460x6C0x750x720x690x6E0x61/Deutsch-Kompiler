@@ -31,10 +31,8 @@ Makefile
 *.exe
 *.out
 
-# Zwischenausgaben des Kompilers (LLVM-IR, Bitcode, Assembler)
-*.ll
-*.bc
-*.s
+# Zwischenausgaben des Kompilers (Zwischencode als Text)
+*.zc
 
 # Editoren und Werkzeuge
 .vscode/

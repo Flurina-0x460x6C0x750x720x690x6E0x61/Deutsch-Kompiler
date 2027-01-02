@@ -1,58 +1,82 @@
-#ifndef IRSCHREIBER_HPP
-#define IRSCHREIBER_HPP
+#ifndef ZWISCHENCODE_HPP
+#define ZWISCHENCODE_HPP
 
 /**
- * @file IrSchreiber.hpp
- * @brief Komponente: codegen (intern) – Aufbau von LLVM-IR über die
- *        LLVM-C++-API.
+ * @file Zwischencode.hpp
+ * @brief Komponente: codegen (intern) – eigener Zwischencode des Kompilers
+ *        und sein Erbauer.
  *
  * Verantwortung:
- *   Kapselt alle Details der LLVM-C++-API (LLVMContext, Module,
- *   IRBuilder), damit der LlvmIrGenerator nur noch „semantische“
- *   Operationen aufruft (z. B. „addiere zwei i64-Werte“, „springe
- *   bedingt“, „rufe Funktion auf“). Das IR entsteht im Speicher und wird
- *   nicht als Text an ein externes Werkzeug übergeben (NFR-01, FF-044).
- *   Der Name „Schreiber“ stammt aus der früheren Planung mit textuellem IR;
- *   eine Textform entsteht nur noch auf Wunsch (Entwickleroption
- *   --llvm-ir, über die Druckfunktion von LLVM).
- *   Unterschiede zwischen den unterstützten LLVM-Versionen (NFR-01) werden
- *   ausschließlich hier ausgeglichen.
+ *   Definiert den Zwischencode zwischen AST und Maschinencode (NFR-01:
+ *   AST → Zwischencode → eigener Codegenerator → eigener Linker) und
+ *   kapselt seinen Aufbau, damit der ZwischencodeGenerator nur noch
+ *   „semantische“ Operationen aufruft (z. B. „addiere zwei Ganzzahlen“,
+ *   „springe bedingt“, „rufe Funktion auf“). Der Zwischencode ist ein
+ *   einfacher Drei-Adress-Code mit Basisblöcken und entsteht im Speicher;
+ *   er wird an kein externes Werkzeug übergeben. Eine Textform entsteht
+ *   nur auf Wunsch (Entwickleroption --zwischencode, Tests).
+ *   Der Zwischencode ist unabhängig von x86-64; alles Maschinenabhängige
+ *   steht in X86Codegenerator.
  *
  * Rolle in der Pipeline:
- *   Hilfsschicht unterhalb des LlvmIrGenerator; nicht Teil der öffentlichen
- *   Schnittstelle (liegt deshalb unter src/, nicht unter include/).
+ *   Hilfsschicht unterhalb des ZwischencodeGenerator und Eingabe des
+ *   X86Codegenerator; nicht Teil der öffentlichen Schnittstelle (liegt
+ *   deshalb unter src/, nicht unter include/).
  */
 
 // ---------------------------------------------------------------------------
 // Geplante Typen und Schnittstellen
 // ---------------------------------------------------------------------------
 //
-// Klasse IrSchreiber
-//   - Besitzt LLVMContext, Module und IRBuilder; liefert das fertige
-//     Module an die Werkzeugkette weiter.
+// Datenstrukturen
+//   - ZwischencodeModul: Funktionen, globale Variablen, Konstanten
+//     (String-Pool), Liste der externen Funktionen (Laufzeit).
+//   - ZcFunktion: Name (aus Namensmangling), Parameter, lokale Slots,
+//     Liste der Basisblöcke.
+//   - ZcBlock: Folge von Befehlen, endet mit genau einem Abschlussbefehl
+//     (Sprung, bedingter Sprung, Rückgabe).
+//   - ZcBefehl: Operation + bis zu zwei Operanden + Ziel. Operationen
+//     (sinngemäß): Rechenarten für Ganzzahl und Gleitkommazahl, Vergleiche,
+//     Laden/Speichern (lokaler Slot, globale Variable, Strukturfeld),
+//     Umwandlungen (Ganzzahl ↔ Gleitkommazahl), Aufruf, Sprünge, Rückgabe.
+//   - ZcTyp: die wenigen Maschinentypen des Zwischencodes (Ganzzahl,
+//     Gleitkommazahl, Zeichen, Zeiger); Breiten laut Typabbildung im
+//     ZwischencodeGenerator.
+//   - „Wert“-Handle: virtuelles Register oder Konstante, jeweils mit Typ.
+//     Die Zuordnung zu Maschinenregistern und Stapelplätzen geschieht erst
+//     im X86Codegenerator.
+//
+// Klasse ZwischencodeErbauer
+//   - Besitzt das ZwischencodeModul während des Aufbaus und liefert das
+//     fertige Modul an die Werkzeugkette weiter.
 //   - Vergibt lesbare Namen für Basisblöcke (Präfixe wie „wenn_dann“,
-//     „schleife_kopf“, „schleife_rumpf“, „schleife_ende“ + Zähler); die
-//     SSA-Nummerierung übernimmt LLVM.
+//     „schleife_kopf“, „schleife_rumpf“, „schleife_ende“ + Zähler) und
+//     nummeriert die virtuellen Register.
 //   - Operationen (sinngemäß): Funktion beginnen/beenden, Block beginnen,
-//     arithmetische und Vergleichsbefehle, Lade-/Speicherbefehle, Aufrufe,
-//     Sprünge, Rückgabe, Konvertierungen (sitofp, fptosi), Zugriff auf
-//     Strukturfelder (getelementptr).
-//   - „Wert“-Handle: dünne Hülle um llvm::Value* (mit Typ). Der Generator
-//     reicht nur Handles weiter und sieht keine LLVM-Header.
+//     Befehle anhängen, lokalen Slot anlegen.
 //   - String-Konstanten-Pool: gleicher Inhalt → gleiche globale Konstante
 //     (Deduplizierung).
+//
+// Prüfer und Textausgabe
+//   - „pruefeModul“: prüft die Regeln des Zwischencodes (jeder Block endet
+//     mit einem Abschlussbefehl, Typen der Operanden passen, Sprungziele
+//     existieren). Ein Verstoß ist ein interner Kompilerfehler.
+//   - „druckeModul“: stabile, zeilenweise Textform für Tests und
+//     --zwischencode.
 //
 // ---------------------------------------------------------------------------
 // Zusammenspiel mit anderen Komponenten
 // ---------------------------------------------------------------------------
 //
-//   - Wird ausschließlich vom LlvmIrGenerator benutzt.
-//   - Symbolnamen erhält er bereits fertig vom Namensmangling.
+//   - Aufgebaut wird der Zwischencode ausschließlich vom
+//     ZwischencodeGenerator.
+//   - Gelesen wird er vom X86Codegenerator (über die Werkzeugkette).
+//   - Symbolnamen kommen bereits fertig vom Namensmangling.
 //
 // ---------------------------------------------------------------------------
 // Abhängigkeiten von offenen Fragen
 // ---------------------------------------------------------------------------
 //
-//   Keine (LLVM-C++-API festgelegt durch NFR-01/FF-044).
+//   Keine (eigener Zwischencode festgelegt durch NFR-01).
 
-#endif // IRSCHREIBER_HPP
+#endif // ZWISCHENCODE_HPP

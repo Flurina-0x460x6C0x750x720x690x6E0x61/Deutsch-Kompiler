@@ -50,7 +50,8 @@
  *    „unbekannt“ (Laufzeitverhalten gilt) plus Warnung, oder Fehler
  *    (F-019).
  *  - double-Arithmetik in IEEE-754, identisch zur Laufzeit (keine
- *    erweiterte Genauigkeit; Rundung wie LLVM fadd/fmul).
+ *    erweiterte Genauigkeit; Rundung zum nächsten Wert, wie SSE2 im
+ *    erzeugten Maschinencode).
  *  - Division durch konstante 0 → Fehler E-SEM „Division durch null“
  *    (F-043).
  *  - Bytesumme: Summe der vorzeichenlosen Bytes des UTF-8-Strings

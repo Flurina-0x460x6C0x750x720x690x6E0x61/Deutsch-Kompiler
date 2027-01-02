@@ -1,57 +1,65 @@
 /**
- * @file IrSchreiber.cpp
- * @brief Komponente: codegen (intern) – Aufbau des IR über die LLVM-API.
+ * @file Zwischencode.cpp
+ * @brief Komponente: codegen (intern) – Aufbau, Prüfung und Textausgabe des
+ *        eigenen Zwischencodes.
  *
- * Verantwortung: siehe IrSchreiber.hpp.
+ * Verantwortung: siehe Zwischencode.hpp.
  */
 
-#include "IrSchreiber.hpp"
+#include "Zwischencode.hpp"
 
 // ---------------------------------------------------------------------------
 // Algorithmen / Ablauf
 // ---------------------------------------------------------------------------
 //
 // Lokale Variablen:
-//   - Werden als alloca im Eintrittsblock angelegt (nicht in
-//     Schleifenrümpfen – sonst wächst der Stack pro Durchlauf). Dafür
-//     setzt der Schreiber einen zweiten IRBuilder an den Anfang des
-//     Eintrittsblocks.
-//   - Die Umwandlung in SSA-Register übernimmt der Pass-Manager der
-//     eingebundenen LLVM-Bibliotheken (mem2reg, ab -O1) in der
-//     Werkzeugkette.
+//   - Jede lokale Variable und jeder Parameter erhält einen lokalen Slot
+//     der Funktion. Slots werden einmal je Funktion angelegt (nicht je
+//     Schleifendurchlauf); der X86Codegenerator legt sie im Stapelrahmen
+//     der Funktion ab.
+//   - Zwischenergebnisse stehen in virtuellen Registern. Jedes virtuelle
+//     Register wird genau einmal beschrieben; Variablen, die mehrfach
+//     beschrieben werden, laufen über Laden/Speichern ihres Slots. Eine
+//     SSA-Form mit Phi-Befehlen wird dadurch nicht benötigt.
 //
 // Basisblöcke:
-//   - Jeder Block muss mit genau einem Terminator enden. Der Schreiber
-//     merkt sich, ob der aktuelle Block bereits terminiert ist; beginnt
-//     ein neuer Block ohne Terminator im alten, wird automatisch ein
-//     unbedingter Sprung eingefügt. Nach „ret“ erzeugter Code (z. B.
-//     Anweisungen nach „gibt ... zurück“, F-050) landet in einem neuen,
-//     unerreichbaren Block, damit das IR gültig bleibt (der LLVM-Verifier
-//     prüft das vor der Objekterzeugung).
+//   - Jeder Block muss mit genau einem Abschlussbefehl enden. Der Erbauer
+//     merkt sich, ob der aktuelle Block bereits abgeschlossen ist; beginnt
+//     ein neuer Block ohne Abschlussbefehl im alten, wird automatisch ein
+//     unbedingter Sprung eingefügt. Nach einer Rückgabe erzeugter Code
+//     (z. B. Anweisungen nach „gibt ... zurück“, F-050) landet in einem
+//     neuen, unerreichbaren Block, damit der Zwischencode gültig bleibt
+//     („pruefeModul“ prüft das vor der Erzeugung des Maschinencodes).
 //
 // String-Konstanten:
-//   - Inhalt wird als UTF-8-Bytefolge in ein konstantes globales Array
-//     gelegt (ConstantDataArray). Länge in Bytes (nicht Zeichen) plus
-//     abschließendes Nullbyte.
+//   - Inhalt wird als UTF-8-Bytefolge in eine konstante globale Bytefolge
+//     gelegt. Länge in Bytes (nicht Zeichen) plus abschließendes Nullbyte.
 //   - Zusätzlich wird die Bytelänge separat an die Laufzeit übergeben,
 //     damit Strings mit eingebetteten Nullbytes nicht abgeschnitten werden.
 //   - Deduplizierung über eine Tabelle Inhalt → globaler Name.
 //
 // Gleitkommakonstanten:
-//   - Werden als APFloat bzw. ConstantFP aus dem exakten Bitmuster
-//     erzeugt (kein Umweg über Text), damit keine Rundung entsteht.
+//   - Werden mit ihrem exakten Bitmuster gespeichert (kein Umweg über
+//     Text), damit keine Rundung entsteht.
 //     Hinweis: Der Zahlenbereich der Sprache (REQ-SYN-01) geht über
-//     double hinaus; der passende LLVM-Typ wird mit der Typabbildung im
-//     LlvmIrGenerator festgelegt.
+//     double hinaus; die passende Darstellung wird mit der Typabbildung im
+//     ZwischencodeGenerator festgelegt.
+//
+// Textausgabe:
+//   - Eine Zeile je Befehl, Blocknamen als Marken, Strings mit Hex-Escapes
+//     für alle Bytes außerhalb von ASCII. Die Ausgabe ist deterministisch
+//     (gleiche Eingabe → gleicher Text), damit Tests Ausschnitte
+//     vergleichen können.
 //
 // ---------------------------------------------------------------------------
 // Randfälle und Fehlerbedingungen
 // ---------------------------------------------------------------------------
 //
-//   - Leere Funktion: erhält trotzdem einen Eintrittsblock mit „ret“.
+//   - Leere Funktion: erhält trotzdem einen Eintrittsblock mit Rückgabe.
 //   - Sehr lange Strings (Dateiinhalte als Literal) – keine Grenze.
 //   - Programmierfehler im Generator (Befehl außerhalb einer Funktion,
-//     Typen passen nicht) → Assertion im Debug-Build.
+//     Typen passen nicht) → Assertion im Debug-Build, sonst Fehler aus
+//     „pruefeModul“.
 //
 // ---------------------------------------------------------------------------
 // Abhängigkeiten von offenen Fragen

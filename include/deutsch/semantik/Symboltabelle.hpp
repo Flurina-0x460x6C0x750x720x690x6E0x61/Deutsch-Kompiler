@@ -55,7 +55,7 @@
  *  - semantik/Namensaufloesung: einziger Schreiber (Deklarationen).
  *  - semantik/Typpruefung: aktualisiert Typen (UNBEKANNT → inferiert).
  *  - semantik/Referenzanalyse: liest Alias-Beziehungen.
- *  - codegen: vergibt pro Symbol Speicherort (globale Variable, alloca)
+ *  - codegen: vergibt pro Symbol Speicherort (globale Variable, lokaler Slot)
  *    und gemangelten Namen (codegen/Namensmangling).
  *
  * ----------------------------------------------------------------------------

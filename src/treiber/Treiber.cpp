@@ -44,16 +44,18 @@
 //     SemantischesModell. Abbruchpunkt D.
 //
 // Phase 5 – Codegenerierung
-//   - LlvmIrGenerator baut das IR über die LLVM-API im Speicher auf (ein
-//     LLVM-Modul pro Programm oder pro Modul, F-007). Entwickleroption
-//     --llvm-ir: IR als Text ausgeben und beenden.
+//   - ZwischencodeGenerator baut den eigenen Zwischencode im Speicher auf
+//     (ein Zwischencode-Modul pro Programm oder pro Modul, F-007).
+//     Entwickleroption --zwischencode: Zwischencode als Text ausgeben und
+//     beenden.
 //
 // Phase 6 – Werkzeugkette
-//   - Werkzeugkette: Objektdatei mit den eingebundenen LLVM-Bibliotheken
-//     in ein temporäres Verzeichnis schreiben, mit `ld` und der
-//     Laufzeitbibliothek zur Ausgabedatei linken (Name F-001), temporäre
-//     Dateien danach löschen (außer --behalte-zwischendateien). Kein
-//     Aufruf von clang oder eines anderen C/C++-Compilers (NFR-01).
+//   - Werkzeugkette: Maschinencode mit dem eigenen Codegenerator für
+//     x86-64 als Objektmodul im Speicher erzeugen und mit dem eigenen
+//     Linker und der Laufzeitbibliothek zur Ausgabedatei linken (Name
+//     REQ-CLI-05). Es bleiben keine Zwischendateien zurück (REQ-MOD-09).
+//     Kein Aufruf eines externen Werkzeugs – weder `ld` noch ein
+//     C/C++-Compiler (NFR-01).
 //
 // Ende
 //   - Diagnosen ausgeben (DiagnoseSammler::ausgeben), Exit-Code bilden:

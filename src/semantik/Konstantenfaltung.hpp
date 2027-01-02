@@ -17,8 +17,8 @@
  *   - die Erkennung der Division durch die Konstante 0 (F-043),
  *   - die Bereitstellung der Werte von Frager/Gefragtem für die
  *     DialogAnalyse (REQ-SEM-01).
- *  Allgemeine Optimierung ist NICHT Ziel dieses Passes (das übernimmt
- *  LLVM); gefaltet wird nur, wo die Spezifikation es verlangt oder die
+ *  Allgemeine Optimierung ist NICHT Ziel dieses Passes (eigene
+ *  Optimierungen stehen, falls nötig, in codegen); gefaltet wird nur, wo die Spezifikation es verlangt oder die
  *  Diagnose es braucht.
  *
  *  Rolle in der Pipeline: nach Typpruefung, vor DialogAnalyse.

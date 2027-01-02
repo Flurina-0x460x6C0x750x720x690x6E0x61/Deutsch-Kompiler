@@ -49,7 +49,7 @@ endfunction()
 #   unit/semantik/TyppruefungTest.cpp            → semantik
 #   unit/semantik/KonstantenfaltungTest.cpp      → semantik
 #   unit/semantik/DialogAnalyseTest.cpp          → semantik
-#   unit/codegen/LlvmIrGeneratorTest.cpp         → codegen
+#   unit/codegen/CodegenTest.cpp                 → codegen
 #   unit/treiber/KommandozeileTest.cpp           → treiber
 
 add_subdirectory(integration)

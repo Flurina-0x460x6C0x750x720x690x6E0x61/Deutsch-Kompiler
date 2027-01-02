@@ -11,8 +11,8 @@
  *   Symbolnamen ab.
  *
  * Rolle in der Pipeline:
- *   Hilfsdienst des LlvmIrGenerator; wird auch von Tests verwendet, um
- *   erwartete Symbolnamen im IR zu prüfen.
+ *   Hilfsdienst des ZwischencodeGenerator; wird auch von Tests verwendet,
+ *   um erwartete Symbolnamen im Zwischencode zu prüfen.
  */
 
 // ---------------------------------------------------------------------------

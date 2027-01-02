@@ -53,9 +53,9 @@ Dateiprüfung, Syntaxfehler, Laufzeitfehler).
 Umsetzung geplant als kleines CMake-Skript (`cmake -P`) oder Python-freier
 Test-Treiber in C++, registriert über CTest (ein CTest-Eintrag je Testfall,
 damit Fehlschläge einzeln sichtbar sind). Außer dem gebauten Kompiler
-und dem Linker `ld` (NFR-01) wird nichts benötigt – insbesondere kein
-bestimmter C++-Compiler und kein `clang`. Fehlt `ld`, werden die Tests,
-die eine Binärdatei ausführen, als übersprungen gemeldet.
+wird nichts benötigt – insbesondere kein Linker `ld` und kein
+C++-Compiler, da der Kompiler Maschinencode und Binärdatei selbst erzeugt
+(NFR-01).
 
 Zufallsbeispiele (31–33) können nicht auf exakte Werte prüfen, da der
 erste Index von der Systemzeit abhängt und es keinen festen Seed gibt

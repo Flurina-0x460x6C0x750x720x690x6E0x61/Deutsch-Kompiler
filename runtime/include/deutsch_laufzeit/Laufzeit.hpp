@@ -10,7 +10,7 @@
  *   Deutsch-Programms aufgerufen werden. Die Bibliothek wird in C++20
  *   implementiert, exportiert aber ausschließlich eine C-Schnittstelle
  *   (Deklarationen in einem extern-"C"-Bereich), damit der generierte
- *   LLVM-IR-Code sie ohne C++-Namensmangling aufrufen kann.
+ *   Maschinencode sie ohne C++-Namensmangling aufrufen kann.
  *
  * Rolle in der Pipeline:
  *   Nicht Teil des Kompilers selbst, sondern Teil jedes erzeugten

@@ -18,11 +18,20 @@ Zum Bauen:
 - ein beliebiger C++-Compiler mit C++20-Unterstützung, z. B. GCC/G++ oder Clang
   (das Projekt hängt von keinem bestimmten Compiler ab; bisher getestet mit GCC 13)
 - CMake ≥ 3.20
-- LLVM-Entwicklungsbibliotheken (statisch, Versionsbereich siehe NFR-01 in `Spezifikationen.md`)
+
+Werkzeuge zum Bauen (C++-Compiler, Linker `ld`, CMake) dürfen beliebig lizenziert sein; sie
+werden nicht mit dem Kompiler mitgeliefert (NFR-01 in `Spezifikationen.md`).
 
 Zum Ausführen des Kompilers:
 
-- nur der Linker `ld` (Paket `binutils`); weder `clang` noch ein anderer C/C++-Compiler wird benötigt
+- nichts weiter: Der Kompiler erzeugt Maschinencode und Binärdatei selbst (eigener Codegenerator
+  für x86-64, eigener Linker für ELF). Weder `ld` noch LLVM noch ein C/C++-Compiler wird benötigt.
+
+## Lizenz
+
+Der Kompiler wird unter der MIT-Lizenz veröffentlicht. Der fertige Kompiler verwendet nur
+Werkzeuge und Bibliotheken, die selbst unter der MIT-Lizenz stehen; alles andere wird im Projekt
+selbst umgesetzt (NFR-01).
 
 ## Bauen
 

@@ -16,6 +16,9 @@
 #   codegen      → semantik, ast, diagnose
 #   treiber      → alle obigen
 #
+# Es wird keine fremde Bibliothek eingebunden (NFR-01, „Lizenz“): Zwischencode,
+# Maschinencode für x86-64 und Linker sind Teil der Komponente codegen.
+#
 # Öffentliche Header:  include/deutsch/<name>/
 # Interne Header:      src/<name>/  (nur innerhalb der Komponente sichtbar)
 # ==============================================================================
@@ -98,10 +101,12 @@ deutsch_komponente(semantik
 
 deutsch_komponente(codegen
     QUELLEN
-        codegen/LlvmIrGenerator.cpp
-        codegen/IrSchreiber.cpp
+        codegen/ZwischencodeGenerator.cpp
+        codegen/Zwischencode.cpp
         codegen/Namensmangling.cpp
         codegen/LaufzeitSchnittstelle.cpp
+        codegen/X86Codegenerator.cpp
+        codegen/ElfLinker.cpp
         codegen/Werkzeugkette.cpp
     ABHAENGIGKEITEN semantik ast diagnose)
 

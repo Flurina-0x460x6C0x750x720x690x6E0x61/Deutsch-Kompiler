@@ -10,7 +10,7 @@
  *  Verantwortung
  *  -------------
  *  Schnittstelle zur Traversierung des AST. Alle Semantik-Pässe, die
- *  AstAusgabe und der LLVM-IR-Generator traversieren den Baum über diese
+ *  AstAusgabe und der ZwischencodeGenerator traversieren den Baum über diese
  *  Schnittstelle.
  *
  *  Rolle in der Pipeline: Infrastruktur für alle Stufen nach dem Parser.
@@ -64,8 +64,8 @@
  *  - Ast.hpp: jede Knotenklasse implementiert die Annahme-Methode.
  *  - semantik/...: Pässe als Unterklassen von RekursiverBesucher bzw. dem
  *    ersetzungsfähigen Besucher.
- *  - codegen/LlvmIrGenerator: konstanter Besucher, der zu jedem Ausdruck
- *    einen IR-Wert erzeugt (Rückgabewert über Member-Variable, da
+ *  - codegen/ZwischencodeGenerator: konstanter Besucher, der zu jedem
+ *    Ausdruck einen Wert des Zwischencodes erzeugt (Rückgabewert über Member-Variable, da
  *    Besucher-Methoden keinen Rückgabewert haben, oder über eine
  *    Template-Variante mit Rückgabetyp – Entscheidung bei Implementierung).
  *  - ast/AstAusgabe: konstanter Besucher.

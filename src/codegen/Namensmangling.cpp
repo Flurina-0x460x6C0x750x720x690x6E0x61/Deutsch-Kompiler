@@ -17,7 +17,7 @@
 //     Unterstrich (z. B. ä → „_e4_“). Ein echter Unterstrich im Bezeichner
 //     (F-013: laut EBNF erlaubt) wird verdoppelt („__“), damit die
 //     Umschreibung umkehrbar und kollisionsfrei bleibt.
-//   - Für Lesbarkeit in Fehlermeldungen des Linkers kann ein
+//   - Für Lesbarkeit in Fehlermeldungen des eigenen Linkers kann ein
 //     Rückübersetzer (Demangler) für Diagnosen bereitgestellt werden.
 //
 // Längenpräfixe:

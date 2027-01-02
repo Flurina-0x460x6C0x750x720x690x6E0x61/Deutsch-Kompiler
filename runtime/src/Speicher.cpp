@@ -9,7 +9,7 @@
  *
  * Rolle in der Pipeline:
  *   Grundlage aller anderen Laufzeitmodule; der generierte Code ruft
- *   deu_behalte/deu_freigeben an den vom LlvmIrGenerator berechneten
+ *   deu_behalte/deu_freigeben an den vom ZwischencodeGenerator berechneten
  *   Stellen auf.
  */
 

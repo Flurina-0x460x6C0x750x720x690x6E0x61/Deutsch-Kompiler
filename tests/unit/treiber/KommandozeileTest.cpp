@@ -28,5 +28,5 @@
 //  10. Dateiname, der mit „-“ beginnt → als Option interpretiert; „--“
 //      als Trenner [V:F-002].
 //  11. Dateinamen mit Umlauten und Leerzeichen → unverändert übernommen.
-//  12. Spätere Optionen „-o“, „--ziel“, „--llvm-ir“ → noch nicht
+//  12. Spätere Optionen „-o“, „--ziel“, „--zwischencode“ → noch nicht
 //      unterstützt, Fehler „unbekannte Option“ [V:F-001].

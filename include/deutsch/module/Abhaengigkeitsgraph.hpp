@@ -55,7 +55,7 @@
 //
 // - module/Modulaufloesung liefert Knoten und Kanten.
 // - semantik/SemantischeAnalyse analysiert in topologischer Reihenfolge.
-// - codegen/LlvmIrGenerator erzeugt die Aufrufe der Modul-Initialisierer.
+// - codegen/ZwischencodeGenerator erzeugt die Aufrufe der Modul-Initialisierer.
 
 // =============================================================================
 // Abhängigkeiten von offenen Fragen

@@ -4,7 +4,7 @@
  *
  * Verantwortung:
  *   deu_programmstart und deu_programmende, die vom generierten „main“
- *   als erstes bzw. letztes aufgerufen werden (siehe LlvmIrGenerator.cpp).
+ *   als erstes bzw. letztes aufgerufen werden (siehe ZwischencodeGenerator.cpp).
  *
  * Rolle in der Pipeline:
  *   Klammert die Ausführung jedes Deutsch-Programms:

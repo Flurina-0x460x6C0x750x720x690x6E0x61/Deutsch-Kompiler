@@ -36,7 +36,7 @@
 //     deterministische topologische Sortierung relevant).
 //   - Vorbereitet, aber noch NICHT spezifiziert (F-001):
 //       ausgabedatei (-o), ziel (linux/windows), entwickleroptionen
-//       (--ast, --llvm-ir, --nur-pruefen, --behalte-zwischendateien),
+//       (--ast, --zwischencode, --nur-pruefen),
 //       Diagnoseeinstellungen (F-072: Warnungen abschalten, als Fehler).
 //     Diese Felder bekommen Standardwerte; Optionen dafür werden erst nach
 //     Klärung freigeschaltet, weil CLI-Flags laut REQ-VER-01 Teil der

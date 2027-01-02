@@ -14,8 +14,8 @@
  * Rolle in der Pipeline
  * ---------------------
  * Keine Pipeline-Phase; wird von treiber/Kommandozeile bzw. treiber/Treiber
- * für die Versionsausgabe gelesen. Kann zusätzlich als Kommentar in das
- * erzeugte LLVM-IR geschrieben werden (Nachvollziehbarkeit).
+ * für die Versionsausgabe gelesen. Kann zusätzlich als Kommentar in die
+ * Textform des Zwischencodes geschrieben werden (Nachvollziehbarkeit).
  */
 
 // =============================================================================

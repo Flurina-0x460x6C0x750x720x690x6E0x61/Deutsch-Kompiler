@@ -10,11 +10,11 @@ und werden dort mit IDs (`F-xxx`) referenziert.
 ## 1. Pipeline
 
 ```
- Kommandozeile ─► Vorprüfung ─► Lexer ─► Parser ─► Modulgraph ─► Semantik ─► LLVM-IR ─► LLVM-Backend/ld ─► Binärdatei
-  (treiber)      (vorpruefung)  (lexer)  (parser)   (module)     (semantik)  (codegen)  (codegen/Werkzeugkette)
-                                   ▲         │                                              ▲
-                                   └─────────┘                                              │
-                         Sub-Lexing von Blöcken "..." / '...'              Laufzeitbibliothek (runtime/)
+ Kommandozeile ─► Vorprüfung ─► Lexer ─► Parser ─► Modulgraph ─► Semantik ─► Zwischencode ─► Maschinencode ─► Linker ─► Binärdatei
+  (treiber)      (vorpruefung)  (lexer)  (parser)   (module)     (semantik)   (codegen)      (codegen/Werkzeugkette: x86-64, ELF)
+                                   ▲         │                                                                   ▲
+                                   └─────────┘                                                                   │
+                         Sub-Lexing von Blöcken "..." / '...'                                   Laufzeitbibliothek (runtime/)
 ```
 
 1. **Treiber** (`treiber/`): wertet die Kommandozeile aus (`deutsch <Hauptprogramm> <Bibliotheken…>`,
@@ -36,11 +36,12 @@ und werden dort mit IDs (`F-xxx`) referenziert.
    Pronomenauflösung → Namensauflösung (zweiphasig) → Typprüfung/-inferenz → Konstantenfaltung →
    Dialog-Analyse (REQ-SEM-01) → Referenzanalyse (REQ-SYN-03).
    Ergebnis ist das *semantische Modell* (attributierter AST + Symboltabellen).
-7. **Codegenerierung** (`codegen/`): baut das LLVM-IR über die LLVM-C++-API im Speicher auf,
-   optimiert es und erzeugt daraus mit den statisch eingebundenen LLVM-Bibliotheken eine
-   Objektdatei. Anschließend wird der System-Linker `ld` – das einzige externe Werkzeug unter
-   Linux (NFR-01) – aufgerufen; die **Laufzeitbibliothek** (`runtime/`) wird statisch dazugelinkt.
-   Es wird weder `clang` noch ein anderer C/C++-Compiler aufgerufen.
+7. **Codegenerierung** (`codegen/`): baut aus dem semantischen Modell den eigenen **Zwischencode**
+   im Speicher auf (`ZwischencodeGenerator`, `Zwischencode`). Die **Werkzeugkette** erzeugt daraus
+   mit dem eigenen Codegenerator Maschinencode für x86-64 (`X86Codegenerator`) und verbindet ihn
+   mit dem eigenen Linker (`ElfLinker`) und der **Laufzeitbibliothek** (`runtime/`) zu einer
+   statisch gelinkten ELF-Datei. Der fertige Kompiler ruft kein externes Werkzeug auf und bindet
+   keine fremde Bibliothek ein – weder LLVM noch `ld` noch einen C/C++-Compiler (NFR-01).
 
 Querschnittlich: **Quelle** (`quelle/` – Dateiinhalt, Positionen, UTF-8) und **Diagnose**
 (`diagnose/` – Fehler/Warnungen mit Datei, Zeile, Spalte; zentraler Meldungskatalog).
@@ -54,10 +55,12 @@ Querschnittlich: **Quelle** (`quelle/` – Dateiinhalt, Positionen, UTF-8) und *
 | Pronomen werden als Token geliefert, nicht verworfen | EBNF benötigt sie an mehreren Stellen, sonst „wie Whitespace“ überspringbar | F-016 |
 | Zitate als rohe Token + Sub-Parser | `"…"` ist je nach Kontext String oder Block | F-021, F-022 |
 | Handgeschriebener Parser statt Generator | Natürlichsprachliche Phrasen, kontextabhängige Tokenbedeutung, gute deutsche Fehlermeldungen | F-035 |
-| Kein eigenes Zwischenformat zwischen AST und LLVM-IR | Sprache ist klein; attributierter AST genügt – vermeidet Überentwicklung | – |
-| LLVM-C++-API, LLVM-Bibliotheken statisch eingebunden; nur `ld` als externes Werkzeug | Eigenständiger Kompiler ohne Zwischenschritt über eine andere Sprache; Benutzer müssen nichts nachinstallieren | NFR-01, FF-044 |
+| Ein einfacher eigener Zwischencode (Drei-Adress-Code) zwischen AST und Maschinencode | Trennt die Sprachsemantik von der Befehlskodierung für x86-64; als Text prüfbar | NFR-01 |
+| Eigener Codegenerator für x86-64 und eigener Linker für ELF statt LLVM und `ld` | Der fertige Kompiler darf nur Werkzeuge und Bibliotheken unter der MIT-Lizenz verwenden; LLVM/LLD (Apache-2.0) und GNU `ld` (GPL) scheiden aus, die Funktion wird selbst umgesetzt. Benutzer müssen nichts nachinstallieren | NFR-01 |
+| Codegenerator und Linker decken nur ab, was der Kompiler braucht | Erste Fassung ohne Optimierung und mit einfacher Registerzuteilung; der Linker verarbeitet nur eigene Objektmodule und die eigene Laufzeitbibliothek | NFR-01 |
+| Externe Werkzeuge nur zum Bauen | C++-Compiler, `ld` und CMake dürfen beim Bauen des Kompilers unabhängig von ihrer Lizenz verwendet werden; mitgeliefert werden sie nicht | NFR-01 |
 | Kein bestimmter C++-Compiler vorausgesetzt | Kompiler und Laufzeit verwenden nur Standard-C++20 (keine Compiler-Erweiterungen, keine compilerspezifischen Builtins ohne Ersatz); die erzeugten Programme hängen nicht vom C++-Compiler ab, mit dem der Kompiler gebaut wurde | NFR-01 |
-| Laufzeitbibliothek mit C-ABI (`deu_…`), Referenzzählung, ohne libc | Einfache Aufrufe aus generiertem IR; deterministische Freigabe; unabhängig von glibc/musl und vom C++-Compiler | F-059, NFR-01 |
+| Laufzeitbibliothek mit C-ABI (`deu_…`), Referenzzählung, ohne libc | Einfache Aufrufe aus generiertem Code; deterministische Freigabe; unabhängig von glibc/musl und vom C++-Compiler | F-059, NFR-01 |
 | Header (`.hpp`) mit Include-Guards statt C++20-Modulen | Deklarationen (`.hpp`) und Definitionen (`.cpp`) sind schon am Dateinamen unterscheidbar; funktioniert mit jedem C++20-Compiler und jedem CMake-Generator | – |
 | Eigenes Mini-Testframework | Keine externen Abhängigkeiten | – |
 | Alle Meldungstexte zentral im Meldungskatalog | Spezifizierte Texte an einer Stelle, eindeutige Codes | F-010, F-072, F-073 |
@@ -86,16 +89,19 @@ Benötigt werden:
 
 - ein beliebiger C++-Compiler mit C++20-Unterstützung (z. B. GCC oder Clang; es gibt keine
   Abhängigkeit von einem bestimmten Compiler, NFR-01),
-- CMake ≥ 3.20,
-- die LLVM-Entwicklungsbibliotheken als statische Bibliotheken (Versionsbereich siehe NFR-01).
-  Unter Linux verwenden GCC und Clang dieselbe C++-ABI, daher können die LLVM-Bibliotheken mit
-  einem anderen Compiler gebaut worden sein als der Kompiler selbst.
+- CMake ≥ 3.20.
+
+Weitere Bibliotheken werden nicht benötigt. Die Werkzeuge zum Bauen (C++-Compiler, Linker `ld`,
+CMake) dürfen beliebig lizenziert sein, da sie nicht Teil des fertigen Kompilers sind (NFR-01).
+Für veröffentlichte Binärdateien wird der Kompiler vollständig statisch gelinkt, mit musl (MIT)
+als C-Standardbibliothek (NFR-01).
 
 Die Laufzeitbibliothek wird mit demselben Compiler gebaut wie der Kompiler. Sie verwendet weder
 libc noch libstdc++ (NFR-01) und wird deshalb ohne Standardbibliothek übersetzt; die dafür nötigen
 Schalter setzt CMake je nach erkanntem Compiler.
 
-Zum Ausführen des fertigen Kompilers wird nur der Linker `ld` benötigt, kein C++-Compiler.
+Zum Ausführen des fertigen Kompilers wird nichts weiter benötigt – weder ein Linker noch ein
+C++-Compiler.
 
 ### Header-Dateien
 

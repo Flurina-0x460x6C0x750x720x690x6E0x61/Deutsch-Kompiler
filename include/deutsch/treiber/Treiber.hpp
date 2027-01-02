@@ -20,9 +20,9 @@
  *     → Lexen + Parsen je Datei (AST pro Modul)
  *     → Modulauflösung + Abhängigkeitsgraph (REQ-FILE-03)
  *     → Semantische Analyse (in topologischer Reihenfolge)
- *     → Codegenerierung (LLVM-IR)
- *     → Werkzeugkette (LLVM-Backend im Kompiler, Linker ld → native
- *       Binärdatei, NFR-01)
+ *     → Codegenerierung (eigener Zwischencode)
+ *     → Werkzeugkette (eigener Codegenerator für x86-64, eigener Linker
+ *       für ELF → native Binärdatei, NFR-01)
  */
 
 // =============================================================================
@@ -32,7 +32,8 @@
 // Aufzählung ExitCode (Vorschlag, F-010)
 //   - Erfolg = 0, Kompilierfehler = 1, Aufruffehler = 2,
 //     interner Fehler = 3 (Ausnahme/Programmierfehler im Kompiler),
-//     Werkzeugfehler = 4 (Linker ld fehlt oder schlägt fehl).
+//     Werkzeugfehler = 4 (Laufzeitbibliothek fehlt, Linken oder Schreiben
+//     der Ausgabedatei schlägt fehl).
 //     (Diese Aufteilung ist durch die Exit-Codes aus NFR-04 überholt.)
 //
 // Klasse Treiber
@@ -43,8 +44,8 @@
 //   - Für Tests und Entwickleroptionen (F-001 (c)) zusätzlich einzelne
 //     Phasenmethoden, die bis zu einer bestimmten Phase laufen und das
 //     Zwischenergebnis zurückgeben (z. B. nurBisParser → AST-Ausgabe,
-//     nurBisCodegen → LLVM-IR-Text). Integrationstests verwenden diese,
-//     um ohne Linkeraufruf testen zu können.
+//     nurBisCodegen → Zwischencode-Text). Integrationstests verwenden
+//     diese, um ohne Linken testen zu können.
 //
 // Freie Funktion fuehreAus(Argumentliste, Ausgabeströme) → ExitCode
 //   - Bequeme Gesamtschnittstelle für main.cpp: Kommandozeile auswerten,
