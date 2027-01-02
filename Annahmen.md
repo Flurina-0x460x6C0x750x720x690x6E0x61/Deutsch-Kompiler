@@ -92,13 +92,16 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 - Ein Einzelwert für eine bestehende Liste ist im Singular ein Typfehler; bei `übergibt` und im Plural wird er angehängt.
 - Bei Rekursion zählt `<N - 1>`, das nur im Argument steht, nicht als Veränderung der Variable.
 - `FEHLER_EINZELWERT_FUER_STRUKTUR` nennt den Strukturnamen.
-- Felder einer Struktur ohne Angabe behalten mit Warnung den Standardwert; ein Namensfeld erhält den Namen der Variable.
 - `länger` und `kürzer` zwischen Text und Zahl vergleichen Textlängen.
 - Texte über 1 MiB werden erst zur Laufzeit gebildet, nicht schon beim Kompilieren.
 - Automatische Parameternamen überspringen Namen, die in derselben Funktion schon vergeben sind.
 - Bei `den Wert` in Strukturen zählen die Felder, deren Art zum gesuchten Wert passt, sonst alle.
 - Arrays mit mehr als 2^63 / 64 Feldern ergeben `FEHLER_ARRAYGROESSE`.
-- Dieselbe Deklaration noch einmal ändert den Wert nicht.
+- Dieselbe Deklaration noch einmal ändert den Wert nicht, auch nicht bei Listen.
+- Passt der Typ einer Variable nicht zu einem Referenzparameter, wird ihr Wert beim Aufruf umgewandelt und das Ergebnis
+  nach dem Aufruf in den Typ der Variable zurückverwandelt. Ein Wert, der keine Variable ist, wird als Kopie übergeben.
+- `das Ergebnis` nach einer Rechnung auf oberster Ebene ist verwendbar; die Einschränkung aus REQ-SYN-14 gilt nur für
+  Ergebnisse, die in einer Funktion berechnet wurden.
 - Eine Listen-, Struktur- oder Arraydefinition im Block für eine Top-Level-Variable gilt als erneute Definition.
 - Je Variable gibt es nur eine automatische Schrittweite.
 - Bei `die zwei` aus mehreren Sätzen zählt je Satz die zuerst genannte Variable.
@@ -110,7 +113,6 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 
 - Ob ein Betrag unter dem kleinsten normalisierten Wert liegt, entscheidet der gerundete Betrag.
 - Kommazahlen werden mit höchstens 71 gültigen Ziffern ausgegeben, auch bei Beträgen unter 1. Verglichen wird exakt.
-- Wird ein Text eine Kommazahl mal wiederholt, zählt die gerundete Anzahl: `"Ich"` mal `-0,3` ergibt `""`.
 - Gibt ein Zahl-String mit Leerraum an, wie oft ein Text wiederholt wird, zählt sein Leerraum nicht mit.
 - Trifft ein Zahl-String mit Leerraum bei Subtraktion oder Division auf einen Text, der kein Zahl-String ist, gilt
   dieser Text für den Leerraum wie eine Zahl.

@@ -13,6 +13,7 @@
  */
 #include <signal.h>
 #include <sys/mman.h>
+#include <sys/auxv.h>
 #include <sys/wait.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -34,9 +35,6 @@
 #include "../../../include/deutsch/diagnose/Fehlercodes.hpp"
 #include "../../../include/deutsch/diagnose/Fehlermeldungen.hpp"
 #include "deutsch_laufzeit/Laufzeit.hpp"
-
-/** @brief Oberes Ende des Stapels (glibc). */
-extern "C" void* __libc_stack_end;
 
 namespace lz {
 
@@ -195,9 +193,14 @@ inline std::string holeUndSchliesse(int fd) {
     return alles;
 }
 
+/** @brief Adresse oberhalb aller Stapelrahmen; der Kernel legt dort die Zufallsbytes für AT_RANDOM ab. @return Adresse, nie nullptr. */
+inline const void* stapelanfang() {
+    return reinterpret_cast<const void*>(::getauxval(AT_RANDOM));
+}
+
 /** @brief Hauptteil des Kindprozesses: bereitet die Laufzeit vor, führt den Fall aus und beendet das Programm. @param funktion Fall. */
 [[noreturn]] inline void fuehreKindAus(const std::function<void()>& funktion) {
-    deu_initialisiere(__libc_stack_end, programmpfad().c_str());
+    deu_initialisiere(stapelanfang(), programmpfad().c_str());
     funktion();
     deu_programmende();
 }
