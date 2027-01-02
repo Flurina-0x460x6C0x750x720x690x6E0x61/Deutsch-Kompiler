@@ -234,6 +234,8 @@ bool Schreiber::schreibeRechnungUndDialog(const Anweisung& a, std::size_t tiefe)
         angabe(r.op);
         schalter("alsTexte", r.alsTexte);
         angabe("anzahl", r.anzahl.value_or(""));
+        angabe("davor", r.davor.empty() ? std::string() : alsListe(r.davor));
+        angabe("danach", r.danach.empty() ? std::string() : alsListe(r.danach));
         return true;
     }
     case AnweisungsArt::DURCH_ERGEBNIS: {

@@ -128,7 +128,10 @@ void deu_datei_schreiben(const void* name, const void* inhalt, std::int64_t anha
     }
     const bool geschrieben = schreibeAlles(static_cast<int>(datei), text.text, text.laenge) &&
                              schreibeAlles(static_cast<int>(datei), "\n", 1);
-    const bool geschlossen = rufeSystem(Aufruf::CLOSE, datei) >= 0;
+    // Auch bei einer Unterbrechung durch ein Signal (EINTR) ist die Datei unter Linux geschlossen.
+    constexpr long UNTERBROCHEN = -4;
+    const long ergebnis = rufeSystem(Aufruf::CLOSE, datei);
+    const bool geschlossen = ergebnis >= 0 || ergebnis == UNTERBROCHEN;
     // Annahme: Für einen Schreibfehler nach dem Öffnen (z. B. voller Datenträger)
     // nennt die Spezifikation keinen Text; gemeldet wird "konnte nicht angelegt werden".
     if (!geschrieben || !geschlossen || !existiert(pfad)) {

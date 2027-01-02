@@ -283,17 +283,30 @@ void endenWert(const Satz& s, std::size_t i, std::size_t g, Enden& aus) {
     }
 }
 
+/** @brief Sucht das Ende von "diese [zwei] Zahlen" bzw. "diese [zwei] Texte" (EBNF parameter_ref, text_ref). @param s Satz. @param i Anfang. @param g Grenze. @return Ende oder 0, wenn die Form dort nicht steht. */
+std::size_t endeDiese(const Satz& s, std::size_t i, std::size_t g) {
+    if (i >= g || !istWort(s, i, "diese")) {
+        return 0;
+    }
+    const std::size_t nomen = i + 1 < g && istZahl(s, i + 1) ? i + 2 : i + 1;
+    return nomen < g && (istWort(s, nomen, "Zahlen") || istWort(s, nomen, "Texte")) ? nomen + 1 : 0;
+}
+
 /**
  * @brief Sucht Enden einer Aufzählung.
  * @param s Satz. @param i Anfang. @param g Grenze. @param mitFuer Glieder dürfen "für F.P" tragen. @param einzeln Ein einzelnes Glied genügt.
- * @param freieTrennung "und" darf mehrfach und das Komma auch zuletzt stehen.
+ * @param freieTrennung "und" darf mehrfach und das Komma auch zuletzt stehen; Glieder dürfen "diese zwei Zahlen" sein.
  * @param aus Erhält die Enden.
  */
 void endenAufzaehlung(const Satz& s, std::size_t i, std::size_t g, bool mitFuer, bool einzeln, bool freieTrennung, Enden& aus) {
     if (i >= g) {
         return;
     }
-    for (std::size_t ende : enden(s, Teilart::WERT, i, g)) {
+    Enden glied = enden(s, Teilart::WERT, i, g);
+    if (const std::size_t ende = endeDiese(s, i, g); freieTrennung && ende != 0) {
+        glied.push_back(ende);
+    }
+    for (std::size_t ende : glied) {
         if (mitFuer && ende + 1 < g && istWort(s, ende, "für") && istName(s, ende + 1)) {
             ende += 2;
         }
@@ -367,8 +380,9 @@ void endenRechnung(const Satz& s, std::size_t i, std::size_t g, Enden& aus) {
 
 /** @brief Zerlegt eine Aufzählung ab einer Stelle. @param s Satz. @param i Anfang. @param g Ende der Aufzählung. @param aus Erhält die Glieder. @return true, wenn der Rest vollständig zerlegt ist. */
 bool gliedere(const Satz& s, std::size_t i, std::size_t g, std::vector<Aufzaehlungsglied>& aus) {
-    for (const std::size_t wertende : enden(s, Teilart::WERT, i, g)) {
-        Aufzaehlungsglied glied{{i, wertende}, 0};
+    const std::size_t diese = endeDiese(s, i, g);
+    for (const std::size_t wertende : diese != 0 ? Enden{diese} : enden(s, Teilart::WERT, i, g)) {
+        Aufzaehlungsglied glied{{i, wertende}, 0, diese != 0};
         std::size_t ende = wertende;
         if (ende + 1 < g && istWort(s, ende, "für")) {
             glied.fuer = ende + 1;

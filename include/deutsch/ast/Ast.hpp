@@ -323,6 +323,8 @@ struct WerteRechnung : Anweisung {
     Rechenart op{};                     ///< SUMME oder PRODUKT.
     bool alsTexte = false;              ///< "Texte" statt "Zahlen".
     std::optional<std::string> anzahl;  ///< Angegebene Anzahl als Ziffern.
+    std::vector<AusdruckPtr> davor;     ///< Nur SUMME mit "Zahlen": weitere Werte vor "diese … Zahlen" ("zählt A und diese zwei Zahlen zusammen").
+    std::vector<AusdruckPtr> danach;    ///< Ebenso weitere Werte dahinter.
     /** @brief Legt den Knoten an. @param s Stelle. */
     explicit WerteRechnung(Quellposition s) : Anweisung(AnweisungsArt::WERTE_RECHNUNG, s) {}
 };

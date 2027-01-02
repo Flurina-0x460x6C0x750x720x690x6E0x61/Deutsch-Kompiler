@@ -174,6 +174,17 @@ void Satzbau::parseSatz(Bereich b, Anweisungen& aus) {
         fehlerknoten();
         return;
     }
+    // "WennAnna" zerlegt der Lexer in zwei Wörter; ohne Leerzeichen ist das kein gültiger Text (REQ-LEX-02a).
+    const auto istWortartig = [&](std::size_t i) { return satz_[i].art == TokenArt::WORT_GROSS || satz_[i].art == TokenArt::WORT_KLEIN; };
+    const auto endetWieWort = [&](std::size_t i) {
+        const TokenArt a = satz_[i].art;
+        return istWortartig(i) || a == TokenArt::ZAHL || a == TokenArt::EINHEIT || a == TokenArt::ZITAT || a == TokenArt::DATEINAME;
+    };
+    for (std::size_t i = b.anfang + 1; i < b.ende; ++i) {
+        if (!satz_[i].leerraumDavor && endetWieWort(i - 1) && (istWortartig(i) || satz_[i].art == TokenArt::ZITAT)) {
+            meldeSyntax(stelle(i), "Vor '" + satz_[i].original + "' fehlt ein Leerzeichen.");
+        }
+    }
     const std::size_t letzte = satz_[b.ende].art == TokenArt::PUNKT ? b.ende : b.ende - 1;
     for (std::size_t i = b.anfang + 1; i <= letzte; ++i) {
         if (satz_[i].zeileDavor) {

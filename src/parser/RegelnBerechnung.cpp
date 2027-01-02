@@ -2,7 +2,7 @@
  * @file RegelnBerechnung.cpp
  * @brief Berechnungen und Zufallszahlen (EBNF Abschnitt 3, Synonyme.md Abschnitt 3).
  */
-#include <optional>
+#include <algorithm>
 
 #include "Satzbau.hpp"
 
@@ -50,11 +50,45 @@ bool berechnung(Satzbau& b, const Treffer& t, int op, ast::Anweisungen& aus) {
     return true;
 }
 
-/** @brief Baut "zählt A, B und C zusammen". @param b Satzbau. @param t Treffer: s Subjekt, l Werte. @param aus Ziel. @return false bei weniger als zwei Werten. */
+/**
+ * @brief Baut die Mischform "zählt A und diese zwei Zahlen zusammen" (EBNF function_arith).
+ * @param b Satzbau. @param t Treffer: s Subjekt. @param werte Glieder, darunter mindestens ein "diese … Zahlen". @param aus Ziel.
+ */
+void mischform(Satzbau& b, const Treffer& t, const std::vector<Aufzaehlungsglied>& werte, ast::Anweisungen& aus) {
+    if (!b.kontext().inFunktion) {
+        b.melde(FEHLER_ANWEISUNG_NUR_IN_FUNKTION, b.anweisungsanfang());
+    }
+    auto& r = neu<ast::WerteRechnung>(b, aus);
+    r.ziel = b.subjekt(t['s']);
+    r.op = Rechenart::SUMME;
+    bool gefunden = false;
+    for (const Aufzaehlungsglied& g : werte) {
+        if (!g.istDiese) {
+            (gefunden ? r.danach : r.davor).push_back(b.wert(g.wert));
+            continue;
+        }
+        if (b.wort(g.wert) == "Texte") {
+            b.meldeSyntax(b.stelle(g.wert.anfang), "'diese … Texte' kann nicht mit weiteren Werten zusammengezählt werden.");
+        } else if (gefunden) {
+            b.meldeSyntax(b.stelle(g.wert.anfang), "'diese … Zahlen' darf in einem Satz nur einmal stehen, weil damit schon alle Werte gemeint sind.");
+        }
+        gefunden = true;
+        if (g.wert.laenge() == 3) {
+            r.anzahl = b.zahl(g.wert.anfang + 1)->text;
+        }
+    }
+    zusaetze(b, t, aus);
+}
+
+/** @brief Baut "zählt A, B und C zusammen", auch mit "diese … Zahlen" darunter. @param b Satzbau. @param t Treffer: s Subjekt, l Werte. @param aus Ziel. @return false bei weniger als zwei Werten. */
 bool zusammen(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) {
     const std::vector<Aufzaehlungsglied> werte = zerlegeAufzaehlung(b.satz(), t['l']);
     if (werte.size() < 2) {
         return false;
+    }
+    if (std::any_of(werte.begin(), werte.end(), [](const Aufzaehlungsglied& g) { return g.istDiese; })) {
+        mischform(b, t, werte, aus);
+        return true;
     }
     auto& r = neu<ast::Berechnung>(b, aus);
     r.ziel = b.subjekt(t['s']);

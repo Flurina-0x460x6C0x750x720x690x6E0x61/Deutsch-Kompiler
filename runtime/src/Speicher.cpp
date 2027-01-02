@@ -211,8 +211,10 @@ __attribute__((noinline)) void sammle() {
                      : "r"(register_)
                      : "memory");
     durchsuche(register_, register_ + 6);
-    durchsuche(static_cast<const std::uint64_t*>(__builtin_frame_address(0)),
-               static_cast<const std::uint64_t*>(stapelende));
+    // Ab dem Stapelzeiger, damit auch die vom Funktionsanfang gesicherten Register erfasst sind.
+    const std::uint64_t* stapelzeiger = nullptr;
+    __asm__ volatile("movq %%rsp, %0" : "=r"(stapelzeiger));
+    durchsuche(stapelzeiger, static_cast<const std::uint64_t*>(stapelende));
     durchsuche(static_cast<const std::uint64_t*>(deu_programmbeschreibung.globaleAnfang),
                static_cast<const std::uint64_t*>(deu_programmbeschreibung.globaleEnde));
     while (markiertiefe > 0) {

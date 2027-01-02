@@ -49,7 +49,7 @@ enum class Teilart {
     ARTIKEL,        ///< ART: Artikel.
     ARGUMENTE,      ///< R: EBNF argument_list.
     WERTELISTE,     ///< LL: EBNF list_literal.
-    SUMMANDEN,      ///< LU: Werte, durch Komma oder "und" getrennt, auch mit mehreren "und".
+    SUMMANDEN,      ///< LU: Werte, durch Komma oder "und" getrennt, auch mit mehreren "und" und mit "diese zwei Zahlen".
     FELDANGABE,     ///< RF: EBNF field_ref.
     ELEMENT,        ///< EL: EBNF element_ref.
     LISTENNAME,     ///< X: Pronomen oder Name.
@@ -122,6 +122,7 @@ std::vector<Rechenglied> zerlegeRechnung(const Satz& s, Bereich bereich);
 struct Aufzaehlungsglied {
     Bereich wert;             ///< Wert.
     std::size_t fuer = 0;     ///< Index des Namens nach "für" oder 0.
+    bool istDiese = false;    ///< "diese [zwei] Zahlen" oder "diese [zwei] Texte" statt eines Werts (nur LU).
 };
 /** @brief Zerlegt eine Aufzählung (R, LL oder LU) in ihre Werte. @param s Satz. @param bereich Bereich eines Treffers. @return Glieder in geschriebener Reihenfolge; leer, wenn der Bereich keine Aufzählung ist. */
 std::vector<Aufzaehlungsglied> zerlegeAufzaehlung(const Satz& s, Bereich bereich);

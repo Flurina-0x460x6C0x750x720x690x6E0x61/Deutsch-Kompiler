@@ -42,6 +42,17 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 - Zahlwörter sind überall erlaubt, wo eine Zahl stehen darf.
 - Zusätzlich zur EBNF angenommen, weil der Text der Spezifikation sie vorsieht: `Anna sagt 5.`, `ruft: "…"`,
   `flüstert: "…"`, `gibt aus: "…"`, Bezeichner bei `fügt der Liste … hinzu`, `Paul ist eine Person.`.
+- Zwischen zwei Wörtern sowie zwischen einem Wort, einer Zahl oder Einheit und einem Anführungszeichen muss ein
+  Leerzeichen stehen (`WennAnna`, `um"x"` sind Syntaxfehler).
+- Trennbare Verben gelten in beiden Stellungen: `reicht weiter Anna ihre Liste` und `reicht Anna ihre Liste weiter`,
+  ebenso `teilt mit`, `führt vor`, `wird genannt`, `wird bezeichnet als`.
+- Elemente und Felder werden nur mit den Formen der EBNF zugewiesen (`Das Feld Alter der Struktur Paul ist 5.`);
+  `Pauls Alter ist 5.` ist ungültig.
+- `tuscheln` und `leise sprechen` gelten auch bei einem einzelnen Subjekt, weil Synonyme.md sie als Grundformen nennt.
+- Nach `heißt` ohne Klammern ist jede andere Operation als `+` oder `plus` ein Syntaxfehler.
+- Im Verlustteil von `befördert … und verliert dabei …` gelten auch die Synonyme von `verliert`.
+- Eine Funktion besitzt höchstens 1000 Parameter.
+- Fehlt an einem Zeilenende der Punkt, wird nur der Zeilenumbruch gemeldet; die Zeilen werden danach einzeln gelesen.
 - Umgestellte Satzstellung (`Solange …, sagt Anna …`) gilt wie nach `Wenn …,` auch nach `Solange …,`.
 - Zu den Pronomen zählen auch `ihre`, `ihrer`, `seine` und `seiner`; die EBNF nennt sie nicht, die Phrasen verwenden
   sie (`… ihre Liste`).
@@ -78,6 +89,8 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 - Beim Addieren zweier Zahl-Strings steht auf jeder Seite zuerst der Leerraum des linken Operanden.
 - Wird der Leerraum eines Zahl-Strings eine Kommazahl mal wiederholt, wird die Anzahl ohne eigene Warnung gerundet;
   bei einer negativen Zahl entfällt der Leerraum ohne Fehler.
+- Beim Rechnen und Vergleichen wird ein Zahl-String zuerst in seinem eigenen Typ gelesen: `"1e99"` plus `0,5` ist ein
+  Ganzzahl-Überlauf, die direkte Zuweisung von `"1e99"` an eine Kommazahl dagegen gültig.
 - Zahl-Strings mit mehreren Kommas (`"1,2,4"`) sind keine Zahl-Literale und zählen als Byte-Summe.
 
 ## Laufzeit
@@ -89,7 +102,8 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 - Eine mit `zeigt` erzeugte Referenz auf eine lokale Liste behält deren Objekt, statt am Ende des Gültigkeitsbereichs
   eine Kopie zu erhalten. Das Verhalten ist gleich, weil die lokale Variable danach nicht mehr erreichbar ist.
 - stdout wird gepuffert und vor jeder Laufzeitmeldung und vor jeder Eingabe geleert, an einem Terminal nach jeder
-  Ausgabe. Lässt sich stdout nicht beschreiben, läuft das Programm ohne Meldung weiter.
+  Ausgabe. Lässt sich stdout nicht beschreiben, läuft das Programm ohne Meldung weiter; eine vom
+  Leser geschlossene Pipe (`programm | head -1`) beendet es wie unter Linux üblich.
 - Nach jeder Eingabe wird der Rest des Eingabepuffers auch bei Pipes und umgeleiteten Dateien verworfen (REQ-SYN-18).
   Bei einer Datei ist das der ganze Rest, bei einer Pipe alles, was ohne Warten lesbar ist.
 - CRLF gilt bei Eingaben als ein Zeilenumbruch. Ungültiges UTF-8 in einer Eingabe wird unverändert übernommen.
