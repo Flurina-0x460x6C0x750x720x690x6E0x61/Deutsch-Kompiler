@@ -11563,3 +11563,44 @@ Antwort:
 ================================================================================
  Ende der Follow-up-Fragen (Iteration 26) – 2 offen
 ================================================================================
+
+
+################################################################################
+#  FOLLOW-UP-FRAGEN (Iteration 27 – Abklärungen zu den Sonderfällen, Teil 11)
+################################################################################
+
+Diese Frage ergibt sich aus dem Einarbeiten der Antworten auf FF-289 und FF-290
+(Iteration 26) in Spezifikationen.md, Synonyme.md und
+include/deutsch/diagnose/Fehlermeldungen.hpp. Eingearbeitet ist die bei der
+Frage genannte Lesart. Ohne Rückfrage eingearbeitet ist FF-290: Fehlt das
+schließende Zeichen hinter ignoriertem Text, gilt der übliche Fehler für ein
+nicht geschlossenes Anführungszeichen; die Anweisungen dürfen mit `und` in einem
+Satz stehen (nach `und` mit kleinem Artikel, EBNF `program_end`,
+`function_end`), der Rest des Satzes hinter ihnen wird ignoriert. Das Makro
+`FEHLER_HAUPTPROGRAMM_DOPPELT_UEBERGEBEN` heißt jetzt
+`FEHLER_HAUPTPROGRAMM_MEHRFACH_UEBERGEBEN`; der alte Name wurde im Quelltext
+nirgends verwendet.
+
+Aufbau der Frage: Bezug, Problem, Frage(n), Optionen.
+
+--------------------------------------------------------------------------------
+FF-291  Mehrfach übergebenes Hauptprogramm: Schreibweise von `<Anzahl>`
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-289 (2); REQ-MOD-07, NFR-03, Fehlermeldungen.hpp
+Problem:    Der Text lautet jetzt `[FEHLER]: <Datei>: Das Hauptprogramm konnte
+            nicht aufgelöst werden, da es dem Kompiler <Anzahl> mal übergeben
+            wurde.` Die Antwort nennt nicht, wie `<Anzahl>` geschrieben wird.
+            Eingearbeitet ist dieselbe Schreibweise wie bei den Bibliotheken:
+            als Zahlwort bis „zwölf“, darüber in Ziffern, getrennt von „mal“ (`…
+            zwei mal übergeben wurde.`, `… 13 mal übergeben wurde.`). Der Text
+            gilt auch bei genau zwei Übergaben; „doppelt“ kommt nicht mehr vor.
+Frage(n):   Wie wird `<Anzahl>` im Text für das Hauptprogramm geschrieben?
+Optionen:   (a) Zahlwort bis „zwölf“, darüber Ziffern (eingearbeitet).
+            (b) Immer in Ziffern (`2 mal`, `3 mal`).
+Antwort:
+Option (a)
+
+================================================================================
+ Ende der Follow-up-Fragen (Iteration 27) – 1 offen
+================================================================================

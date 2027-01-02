@@ -92,10 +92,12 @@
 #define FEHLER_MEHRERE_BIBLIOTHEKEN_GLEICHER_NAME "[FEHLER]: Es wurden dem Kompiler mit <Datei 1>, <Datei 2>, <Datei 3> ... und <Datei n> <Anzahl> Bibliotheken mit dem gleichen Namen übergeben."
 
 // Ohne Zeile und Spalte: Der Fehler entsteht beim Aufruf des Kompilers und
-// nicht im Programmcode; als <Datei> steht der absolute Pfad des doppelt
+// nicht im Programmcode; als <Datei> steht der absolute Pfad des mehrfach
 // übergebenen Hauptprogramms. Ohne Namen in Anführungszeichen, weil das
-// Hauptprogramm nicht als Bibliothek gemeldet wird (REQ-MOD-07, NFR-03).
-#define FEHLER_HAUPTPROGRAMM_DOPPELT_UEBERGEBEN "[FEHLER]: <Datei>: Das Hauptprogramm konnte nicht aufgelöst werden, da es dem Kompiler doppelt übergeben wurde."
+// Hauptprogramm nicht als Bibliothek gemeldet wird. <Anzahl> ist die Zahl
+// der Übergaben als Zahlwort bis zwölf, darüber in Ziffern (REQ-MOD-07,
+// NFR-03).
+#define FEHLER_HAUPTPROGRAMM_MEHRFACH_UEBERGEBEN "[FEHLER]: <Datei>: Das Hauptprogramm konnte nicht aufgelöst werden, da es dem Kompiler <Anzahl> mal übergeben wurde."
 
 // Gilt, wenn die doppelt übergebene Bibliothek irgendwo eingebunden wird;
 // die Stelle ist die der Einbindung. <Anzahl> ist die Zahl der übergebenen
