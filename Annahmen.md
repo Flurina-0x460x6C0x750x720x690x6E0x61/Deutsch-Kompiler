@@ -86,6 +86,25 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
   beider Listen in dieser Reihenfolge aneinander. `zeigen … diese Liste` ist mit zwei Subjekten ein Fehler, weil ein Name
   nur auf eine Liste verweisen kann. Ebenso haben Definition, Parameter und Rückgabe einer Funktion nur ein Subjekt.
 - Ein Strukturname darf nicht zugleich Variable oder Funktion derselben Datei sein.
+- Hat ein Text mit unbekanntem Inhalt bei `ist` keinen Zieltyp, entsteht eine Kommazahl (`double`).
+- `das Ergebnis` auf oberster Ebene meint nur Rechnungen derselben Ebene. Ob die Rechnung überhaupt ausgeführt wurde, wird
+  bei Bedarf zur Laufzeit geprüft, nicht nur bei der Rückgabe.
+- Ein Einzelwert für eine bestehende Liste ist im Singular ein Typfehler; bei `übergibt` und im Plural wird er angehängt.
+- Bei Rekursion zählt `<N - 1>`, das nur im Argument steht, nicht als Veränderung der Variable.
+- `FEHLER_EINZELWERT_FUER_STRUKTUR` nennt den Strukturnamen.
+- Felder einer Struktur ohne Angabe behalten mit Warnung den Standardwert; ein Namensfeld erhält den Namen der Variable.
+- `länger` und `kürzer` zwischen Text und Zahl vergleichen Textlängen.
+- Texte über 1 MiB werden erst zur Laufzeit gebildet, nicht schon beim Kompilieren.
+- Automatische Parameternamen überspringen Namen, die in derselben Funktion schon vergeben sind.
+- Bei `den Wert` in Strukturen zählen die Felder, deren Art zum gesuchten Wert passt, sonst alle.
+- Arrays mit mehr als 2^63 / 64 Feldern ergeben `FEHLER_ARRAYGROESSE`.
+- Dieselbe Deklaration noch einmal ändert den Wert nicht.
+- Eine Listen-, Struktur- oder Arraydefinition im Block für eine Top-Level-Variable gilt als erneute Definition.
+- Je Variable gibt es nur eine automatische Schrittweite.
+- Bei `die zwei` aus mehreren Sätzen zählt je Satz die zuerst genannte Variable.
+- Listenmeldungen bei `übergibt` nennen den Empfänger.
+- Geben zwei Variablen ihre Listen weiter, ersetzt das Ergebnis den alten Inhalt. Ist keine davon eine Liste, werden ihre
+  Werte an eine bestehende Liste angehängt.
 
 ## Rechnen
 

@@ -245,12 +245,14 @@ std::string subtrahiereBetrag(const std::string& a, const std::string& b) {
 
 } // namespace
 
+/** @brief Erzeugt eine Ganzzahl. @param wert Zahl. @return Konstante. */
 Konst konstAus(std::int64_t wert) {
     Konst k;
     k.ganz = deu::ganzzahlAus(wert);
     return k;
 }
 
+/** @brief Erzeugt einen Text. @param text Inhalt. @return Konstante. */
 Konst konstAus(std::string text) {
     Konst k;
     k.art = Wertart::TEXT;
@@ -258,12 +260,14 @@ Konst konstAus(std::string text) {
     return k;
 }
 
+/** @brief Liefert den Standardwert einer Art (REQ-SYN-01). @param art Art. @return 0, 0,0 oder "". */
 Konst standardwert(Wertart art) {
     Konst k;
     k.art = art;
     return k;
 }
 
+/** @brief Prüft auf gleiche Art und gleichen Wert. @param a Wert. @param b Wert. @return true bei Gleichheit. */
 bool gleich(const Konst& a, const Konst& b) {
     if (a.art != b.art) {
         return false;
@@ -276,6 +280,7 @@ bool gleich(const Konst& a, const Konst& b) {
     return a.text == b.text;
 }
 
+/** @brief Stellt einen Wert dezimal bzw. als Text dar. @param wert Wert. @return Text wie bei einer Ausgabe. */
 std::string alsText(const Konst& wert) {
     switch (wert.art) {
     case Wertart::GANZZAHL: return zahltext(wert.ganz);
@@ -285,6 +290,12 @@ std::string alsText(const Konst& wert) {
     return wert.text;
 }
 
+/**
+ * @brief Rechnet zwei Konstanten nach REQ-SYN-14.
+ * @param op Operation. @param a Linker Operand. @param b Rechter Operand.
+ * @param ziel Art des Speicherziels; das Ergebnis wird nicht in sie umgewandelt.
+ * @return Ergebnis mit allen Anlässen für Warnungen.
+ */
 Konstantenrechnung rechneKonst(deu::Rechenart op, const Konst& a, const Konst& b, deu::Zielart ziel) {
     if (op == deu::Rechenart::PRODUKT && wirdZuLang(a, b, ziel)) {
         return nurAnlaesse(a, b);
@@ -310,21 +321,25 @@ Konstantenrechnung rechneKonst(deu::Rechenart op, const Konst& a, const Konst& b
     return e;
 }
 
+/** @brief Wandelt eine Konstante um (REQ-SYN-02). @param wert Wert. @param ziel Zielart. @return Ergebnis mit Warnungsanlässen. */
 Konstantenumwandlung wandleKonst(const Konst& wert, Wertart ziel) {
     Textspeicher speicher;
     return ausUmwandlung(deu::wandleUm(alsWert(wert), ziel, speicher.geber()));
 }
 
+/** @brief Wandelt einen Text in seine Zahl um (REQ-SYN-02). @param text Konstante der Art TEXT. @return Ganzzahl oder Kommazahl. */
 Konstantenumwandlung zahlAusText(const Konst& text) {
     Textspeicher speicher;
     return ausUmwandlung(deu::alsZahl(alsWert(text), speicher.geber()));
 }
 
+/** @brief Prüft auf einen Zahl-String (REQ-SYN-02). @param text Text. @return true bei einem Zahl-String. */
 bool istZahlString(std::string_view text) {
     const deu::Textart art = deu::analysiere(text.data(), text.size()).art;
     return art == deu::Textart::GANZZAHL || art == deu::Textart::KOMMAZAHL;
 }
 
+/** @brief Vergleicht zwei Zahlen. @param a Zahl. @param b Zahl. @return -1, 0 oder 1. */
 int vergleicheZahlen(const Konst& a, const Konst& b) {
     if (a.art == Wertart::GANZZAHL && b.art == Wertart::GANZZAHL) {
         return deu::vergleiche(a.ganz, b.ganz);
@@ -333,6 +348,7 @@ int vergleicheZahlen(const Konst& a, const Konst& b) {
                            b.art == Wertart::GANZZAHL ? deu::alsKommazahl(b.ganz) : b.komma);
 }
 
+/** @brief Liest eine Position. @param wert Konstante. @return Zahl, wenn sie eine Ganzzahl in 64 Bit ist. */
 std::optional<std::int64_t> alsIndex(const Konst& wert) {
     std::int64_t zahl = 0;
     if (wert.art != Wertart::GANZZAHL || !deu::alsMaschinenzahl(wert.ganz, zahl)) {
@@ -341,6 +357,11 @@ std::optional<std::int64_t> alsIndex(const Konst& wert) {
     return zahl;
 }
 
+/**
+ * @brief Prüft exakt dezimal, ob zwei Zahl-Literale mindestens 0,2 auseinanderliegen (REQ-SEM-03).
+ * @param von Literal der Untergrenze. @param bis Literal der Obergrenze.
+ * @return true, wenn bis - von >= 0,2.
+ */
 bool istBreitGenug(std::string_view von, std::string_view bis) {
     Dezimalzahl a = zerlege(von);
     Dezimalzahl b = zerlege(bis);
