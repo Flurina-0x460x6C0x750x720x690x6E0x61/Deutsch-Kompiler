@@ -136,10 +136,18 @@ template <class Liste> bool enthaelt(const Liste& liste, std::string_view wort) 
 
 } // namespace
 
+/** @brief Prüft auf einen Artikel der EBNF, auch mit großem Anfang. @param wort Wort. @return true bei einem Artikel. */
 bool istArtikel(std::string_view wort) { return enthaelt(ARTIKEL, quelle::mitKleinemAnfang(wort)); }
 
+/** @brief Prüft auf ein Pronomen der EBNF, auch mit großem Anfang. @param wort Wort. @return true bei einem Pronomen. */
 bool istPronomen(std::string_view wort) { return enthaelt(PRONOMEN, quelle::mitKleinemAnfang(wort)); }
 
+/**
+ * @brief Liefert die Wortart eines reservierten Worts.
+ * @param wort Wort wie im Quelltext (mit großem Anfangsbuchstaben).
+ * @return Wortart oder nullopt, wenn das Wort als Name erlaubt ist. Ein Wertnomen
+ *         zählt immer als WERTNOMEN, auch wenn es zusätzlich in einer Phrase steht.
+ */
 std::optional<Wortart> reservierteWortart(std::string_view wort) {
     if (wertnomenKategorie(wort)) {
         return Wortart::WERTNOMEN;
@@ -159,6 +167,7 @@ std::optional<Wortart> reservierteWortart(std::string_view wort) {
     return std::nullopt;
 }
 
+/** @brief Liefert die Kategorie eines Wertnomens. @param wort Wort. @return Kategorie oder nullopt. */
 std::optional<WertnomenKategorie> wertnomenKategorie(std::string_view wort) {
     if (enthaelt(WERTNOMEN_ZAHL, wort)) {
         return WertnomenKategorie::NUR_ZAHLEN;
@@ -172,11 +181,13 @@ std::optional<WertnomenKategorie> wertnomenKategorie(std::string_view wort) {
     return std::nullopt;
 }
 
+/** @brief Liefert die Grundform eines Wertnomens (REQ-SYN-10). @param wort Wertnomen. @return Nominativ Singular ("Namen" → "Name"), sonst das Wort selbst. */
 std::string grundform(std::string_view wort) {
     // "Namen" ist die einzige gebeugte Form in Synonyme.md, Abschnitt 8.
     return std::string(wort == "Namen" ? "Name"sv : wort);
 }
 
+/** @brief Liefert den Wert eines Zahlworts. @param wort "eins" bis "zwölf". @return 1 bis 12 oder nullopt. */
 std::optional<int> zahlwortwert(std::string_view wort) {
     const auto stelle = std::find(ZAHLWOERTER.begin(), ZAHLWOERTER.end(), wort);
     if (stelle == ZAHLWOERTER.end()) {
@@ -185,6 +196,11 @@ std::optional<int> zahlwortwert(std::string_view wort) {
     return static_cast<int>(stelle - ZAHLWOERTER.begin()) + 1;
 }
 
+/**
+ * @brief Liefert den Wert einer Ordinalzahl in jeder Flexionsform (REQ-LEX-09).
+ * @param wort "erste" bis "zwölften" oder ab 13 Ziffern mit "te", "ten", "ter", "tes".
+ * @return Ziffernfolge ("3", "13") oder nullopt.
+ */
 std::optional<std::string> ordinalwert(std::string_view wort) {
     for (std::size_t i = 0; i < ORDINALSTAEMME.size(); ++i) {
         if (wort.starts_with(ORDINALSTAEMME[i]) && enthaelt(FLEXIONEN, wort.substr(ORDINALSTAEMME[i].size()))) {
@@ -205,6 +221,7 @@ std::optional<std::string> ordinalwert(std::string_view wort) {
     return std::string(zahl);
 }
 
+/** @brief Prüft auf eine Währungsangabe (Synonyme.md, Abschnitt 10). @param text Symbol der Kategorie Sc oder ISO-4217-Kürzel. @return true bei einer Währung. */
 bool istWaehrung(std::string_view text) {
     if (text.size() == 3 && text.find(' ') == std::string_view::npos && ISO_4217.find(text) != std::string_view::npos) {
         return true;
@@ -213,18 +230,22 @@ bool istWaehrung(std::string_view text) {
     return zeichen.laenge != 0 && zeichen.laenge == text.size() && istWaehrungssymbol(zeichen.wert);
 }
 
+/** @brief Prüft auf ein Währungssymbol. @param zeichen Codepoint. @return true bei Unicode-Kategorie Sc (Unicode 15.0). */
 bool istWaehrungssymbol(char32_t zeichen) {
     return std::any_of(WAEHRUNGSSYMBOLE.begin(), WAEHRUNGSSYMBOLE.end(),
                        [zeichen](const Bereich& b) { return zeichen >= b.von && zeichen <= b.bis; });
 }
 
+/** @brief Prüft auf eine Einheit (REQ-SYN-17). @param text Text. @return true bei km, m, g, kilo, Kilo, Jahr, Jahre oder einer Währung. */
 bool istEinheit(std::string_view text) {
     constexpr std::array EINHEITEN = {"km"sv, "m"sv, "g"sv, "kilo"sv, "Kilo"sv, "Jahr"sv, "Jahre"sv};
     return enthaelt(EINHEITEN, text) || istWaehrung(text);
 }
 
+/** @brief Gibt an, ob eine Einheit den Typ double festlegt (REQ-SYN-02). @param einheit Einheit. @return true außer bei Jahr und Jahre. */
 bool einheitErgibtKommazahl(std::string_view einheit) { return einheit != "Jahr" && einheit != "Jahre"; }
 
+/** @brief Liefert die Operation eines Frageworts (Synonyme.md, Abschnitt 9). @param wort Wort der Frage, Groß- und Kleinschreibung des Anfangs egal. @return Operation oder nullopt. */
 std::optional<Frageoperation> fragewortOperation(std::string_view wort) {
     const std::string klein = quelle::mitKleinemAnfang(wort);
     for (const Fragewort& fragewort : FRAGEWOERTER) {
@@ -235,6 +256,7 @@ std::optional<Frageoperation> fragewortOperation(std::string_view wort) {
     return std::nullopt;
 }
 
+/** @brief Schreibt eine Anzahl als Zahlwort. @param anzahl Anzahl ab 0. @return "zwei" bis "zwölf", sonst (auch 0 und 1) Ziffern bzw. "eins" bei 1. */
 std::string anzahlAlsWort(std::size_t anzahl) {
     if (anzahl == 0 || anzahl > ZAHLWOERTER.size()) {
         return std::to_string(anzahl);

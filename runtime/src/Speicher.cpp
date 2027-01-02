@@ -318,6 +318,7 @@ void* nimmFreies(Kette& kette) {
 
 } // namespace
 
+/** @brief Fordert Speicher vom Kernel an, den der Collector nicht verwaltet. @param bytes Größe. @return Mit 0 gefüllter Speicher oder nullptr. */
 void* belegeSeiten(std::size_t bytes) {
     // Lesen und Schreiben; privat, ohne Datei, erst bei Benutzung belegt. Ohne MAP_NORESERVE, damit der Kernel
     // offensichtlich zu große Mengen ablehnt, statt das Programm später beim Beschreiben abzubrechen.
@@ -325,10 +326,12 @@ void* belegeSeiten(std::size_t bytes) {
     return ort < 0 && ort > -4096 ? nullptr : reinterpret_cast<void*>(ort);
 }
 
+/** @brief Merkt die höchste Stapeladresse und erlaubt damit das Sammeln. @param stapelanfang Adresse. */
 void setzeStapelanfang(const void* stapelanfang) {
     stapelende = reinterpret_cast<const void*>(reinterpret_cast<std::uintptr_t>(stapelanfang) / 8 * 8);
 }
 
+/** @brief Belegt ein mit 0 gefülltes Objekt; kann vorher nicht erreichbare Objekte freigeben. Kein Speicher: Laufzeitfehler. @param bytes Größe. @param art Inhalt. @return Objekt mit Ausrichtung 16, nie nullptr. */
 void* belege(std::size_t bytes, Objektart art) {
     if (bytes > HOECHSTGROESSE) {
         keinSpeicher();

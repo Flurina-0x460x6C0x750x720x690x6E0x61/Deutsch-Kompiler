@@ -150,6 +150,14 @@ void meldeKeineZahl(Textsicht eingabe, const Wert& wert) {
 
 using namespace deu::laufzeit;
 
+/**
+ * @brief Liest genau eine Zeile von stdin (REQ-SYN-18) samt aller dort geforderten Hinweise, Warnungen und Fehler.
+ *
+ * Alles hinter dieser Zeile, was schon im Eingabepuffer steht, wird verworfen,
+ * auch bei Pipes und umgeleiteten Dateien (bei einer Datei also der ganze
+ * Rest). Hinweise erscheinen auf stdout, Warnungen und Fehler auf stderr.
+ * @param ziel Zielslot. @param art Typ der Variable. @param zahlenabfrage 1, wenn nach einer Zahl gefragt wurde, sonst 0.
+ */
 void deu_eingabe(void* ziel, std::int64_t art, std::int64_t zahlenabfrage) {
     leereAusgabe();
     const auto typ = static_cast<deu::Wertart>(art);

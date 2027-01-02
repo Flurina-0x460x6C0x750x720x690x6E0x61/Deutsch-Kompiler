@@ -244,8 +244,11 @@ Kommazahl ausFestkomma(Ganzzahl bruch) {
 
 } // namespace
 
+/** @brief Wählt einen zufälligen Index (Wert mod Länge, REQ-SEM-03). @param laenge Anzahl, größer als 0. @return Index von 0 bis laenge - 1. */
 std::int64_t zufallsindex(std::int64_t laenge) {
     std::int64_t index = 0;
+
+/** @brief Wandelt in eine Maschinenzahl um. @param a Zahl. @param ziel Ergebnis. @return false, wenn a nicht in 64 Bit passt (Ziel unverändert). */
     alsMaschinenzahl(waehleGanzzahl(Ganzzahl{}, ganzzahlAus(laenge - 1)), index);
     return index;
 }
@@ -254,11 +257,13 @@ std::int64_t zufallsindex(std::int64_t laenge) {
 
 using namespace deu::laufzeit;
 
+/** @brief Liefert eine Zufallszahl im geschlossenen Bereich (REQ-SEM-03). @param ziel Zielslot. @param von Kleinster Wert. @param bis Größter Wert. */
 void deu_zufall_ganzzahl(void* ziel, const void* von, const void* bis) {
     const Slot zahl = waehleGanzzahl(*static_cast<const Slot*>(von), *static_cast<const Slot*>(bis));
     *static_cast<Slot*>(ziel) = zahl;
 }
 
+/** @brief Liefert eine zufällige Kommazahl zwischen zwei Grenzen nach dem Verfahren aus REQ-SEM-03. @param ziel Zielslot. @param untergrenze Text mit dem Zahl-Literal. @param obergrenze Text mit dem Zahl-Literal. */
 void deu_zufall_kommazahl(void* ziel, const void* untergrenze, const void* obergrenze) {
     const deu::Ganzzahl ganzes = eins();
     const deu::Ganzzahl einheit = deu::ganzzahlAus(1);

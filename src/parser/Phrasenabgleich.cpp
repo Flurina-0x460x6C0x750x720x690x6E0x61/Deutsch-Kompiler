@@ -433,6 +433,7 @@ std::vector<Muster> uebersetzeAlle(std::initializer_list<std::string_view> texte
 
 } // namespace
 
+/** @brief Übersetzt ein Muster. @param text Muster in der oben beschriebenen Schreibweise. @return Alle Varianten der wahlfreien Teile, die längsten zuerst. */
 std::vector<Muster> uebersetze(std::string_view text) {
     std::vector<std::string_view> teile;
     while (!text.empty()) {
@@ -446,6 +447,7 @@ std::vector<Muster> uebersetze(std::string_view text) {
     return uebersetzeFolge(teile, i);
 }
 
+/** @brief Stellt das finite Verb vor das Subjekt (Inversion, z. B. "sagt Anna ihren Wert"). @param muster Muster, das mit dem Subjekt beginnt. @return Umgestelltes Muster oder ein leeres, wenn an zweiter Stelle kein finites Verb steht. */
 Muster umgestellt(const Muster& muster) {
     if (muster.size() < 2 || muster[0].art != Musterteil::Art::FANG || !muster[1].finit) {
         return {};
@@ -455,6 +457,13 @@ Muster umgestellt(const Muster& muster) {
     return neu;
 }
 
+/**
+ * @brief Gleicht einen Bereich vollständig mit einem Muster ab.
+ * @param s Satz. @param bereich Bereich, der genau passen muss. @param muster Muster. @param treffer Erhält die Satzteile.
+ * @param mitPronomen Pronomen, die das Muster nicht nennt, werden übersprungen (REQ-LEX-02).
+ * @param weitester Wird auf das hinterste erreichte Token erhöht (für Fehlermeldungen); darf nullptr sein.
+ * @return true bei einem Treffer.
+ */
 bool passt(const Satz& s, Bereich bereich, const Muster& muster, Treffer& treffer, std::size_t* weitester, bool mitPronomen) {
     if (bereich.laenge() == 0) {
         return false;
@@ -469,6 +478,7 @@ bool passt(const Satz& s, Bereich bereich, const Muster& muster, Treffer& treffe
     });
 }
 
+/** @brief Sucht die schließende Klammer eines Platzhalters. @param s Satz. @param auf Index der öffnenden. @param grenze Ende der Suche. @return Index der schließenden oder grenze. */
 std::size_t platzhalterende(const Satz& s, std::size_t auf, std::size_t grenze) {
     const TokenArt zu = s[auf].art == TokenArt::SPITZ_AUF ? TokenArt::SPITZ_ZU : TokenArt::ECKIG_ZU;
     std::size_t i = auf + 1;
@@ -478,12 +488,14 @@ std::size_t platzhalterende(const Satz& s, std::size_t auf, std::size_t grenze) 
     return i;
 }
 
+/** @brief Prüft auf ein Rechenzeichen oder Rechenwort (EBNF calc_op). @param s Satz. @param i Index. @return true bei einer Operation. */
 bool istRechenzeichen(const Satz& s, std::size_t i) {
     const TokenArt a = s[i].art;
     return a == TokenArt::PLUS || a == TokenArt::MINUS || a == TokenArt::STERN || a == TokenArt::SCHRAEGSTRICH ||
            istWort(s, i, "plus") || istWort(s, i, "minus") || istWort(s, i, "mal") || istWort(s, i, "durch");
 }
 
+/** @brief Zerlegt eine Aufzählung (R, LL oder LU) in ihre Werte. @param s Satz. @param bereich Bereich eines Treffers. @param summanden true bei LU: In Funktionskörpern darf das Trennzeichen fehlen. @return Glieder in geschriebener Reihenfolge; leer, wenn der Bereich keine Aufzählung ist. */
 std::vector<Aufzaehlungsglied> zerlegeAufzaehlung(const Satz& s, Bereich bereich, bool summanden) {
     std::vector<Aufzaehlungsglied> glieder;
     std::vector<bool> erfolglos(bereich.ende, false);
@@ -491,6 +503,7 @@ std::vector<Aufzaehlungsglied> zerlegeAufzaehlung(const Satz& s, Bereich bereich
     return glieder;
 }
 
+/** @brief Zerlegt eine Rechnung in Glieder. @param s Satz. @param bereich Bereich. @return Glieder in geschriebener Reihenfolge; leer, wenn der Bereich keine Folge von Werten und Rechenzeichen ist. */
 std::vector<Rechenglied> zerlegeRechnung(const Satz& s, Bereich bereich) {
     std::vector<Rechenglied> glieder;
     std::size_t pos = bereich.anfang;
@@ -525,6 +538,7 @@ std::vector<Rechenglied> zerlegeRechnung(const Satz& s, Bereich bereich) {
     return {};
 }
 
+/** @brief Muster eines zusammengesetzten Satzteils (RF oder EL). @param art FELDANGABE oder ELEMENT. @return Muster. */
 const std::vector<Muster>& untermuster(Teilart art) {
     static const std::vector<Muster> FELDANGABE =
         uebersetzeAlle({"{O:f} Feld in|von der {O:z} Zeile", "Feld {L:f} in|von der {O:z} Zeile", "Feld {L:f} in|von der Zeile {L:z}",
@@ -535,6 +549,11 @@ const std::vector<Muster>& untermuster(Teilart art) {
     return art == Teilart::FELDANGABE ? FELDANGABE : ELEMENT;
 }
 
+/**
+ * @brief Bestimmt, wo ein Satzteil enden kann.
+ * @param s Satz. @param art Art. @param anfang Erstes Token. @param grenze Hinter dem letzten erlaubten Token.
+ * @return Mögliche Enden, die längsten zuerst.
+ */
 std::vector<std::size_t> enden(const Satz& s, Teilart art, std::size_t i, std::size_t g) {
     Enden aus;
     if (i >= g) {

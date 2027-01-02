@@ -34,7 +34,8 @@ std::string_view eingebetteteLaufzeit();
  * @brief Schreibt das Programm und macht es ausführbar.
  *
  * Schreibt zuerst eine Zwischendatei im Zielordner und benennt sie um; bei
- * einem Fehler bleibt keine Zwischendatei zurück (NFR-01).
+ * einem Fehler bleibt keine Zwischendatei zurück (NFR-01). SIGINT, SIGTERM
+ * und SIGHUP wirken erst danach.
  * @param pfad Zieldatei.
  * @param inhalt Bytes der ELF-Datei.
  * @return true bei Erfolg.

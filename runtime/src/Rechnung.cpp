@@ -371,7 +371,52 @@ Rechenfehler bestimmeLeerraum(Rechenart art, const Operand& a, const Operand& b,
 
 } // namespace
 
-/** @copydoc rechne */
+/**
+ * @brief Rechnet zwei Werte nach allen Regeln von REQ-SYN-14.
+ *
+ * Umgesetzt sind: Zahl mit Zahl (Quotient immer KOMMAZAHL), Aneinanderhängen
+ * bei lauter Texten samt Ausnahme für Zahl-Strings mit Leerraum, Umwandeln von
+ * Texten bei Subtraktion und Division, Wiederholen von Texten beim
+ * Multiplizieren und das Mitrechnen von Leerraum, wenn das Ziel TEXT ist.
+ * Das Ergebnis wird NICHT in die Zielart umgewandelt, wenn es eine Zahl ist;
+ * die Zielart steuert nur, ob Leerraum mitgerechnet wird (bei TEXT ist das
+ * Ergebnis dann ein Text mit Leerraum). Ohne Leerraum bleibt eine Zahl eine Zahl.
+ *
+ * Zahl mit Zahl: Sobald ein Operand KOMMAZAHL ist, ist es auch das Ergebnis, auch ein glattes (2 + 3,0 = 5,0).
+ *
+ * SUMME: Zwei Texte werden aneinandergehängt, auch zwei Zahl-Strings ("22" und "3" ergeben "223"). Nur wenn
+ * beide Zahl-Strings sind und mindestens einer Leerraum am Rand hat, wird gerechnet (" 5 " und "3" ergeben 8).
+ * Ist ein Operand eine Zahl, wird der Text umgewandelt ("Anna" und 2 ergeben 384).
+ *
+ * PRODUKT: Ein Zahl-String zählt als Zahl ("22" mal 3 ergibt 66). Jeder andere Text, auch "" und reiner
+ * Leerraum, wird so oft wiederholt, wie der andere Operand angibt. Sind beide solche Texte, gibt die Zahl des
+ * linken die Anzahl an, und der rechte wird wiederholt ("Anna" mal "Paul": 382-mal "Paul"). Eine KOMMAZAHL
+ * wird als Anzahl zur geraden Zahl gerundet; ob sie negativ ist, entscheidet der Wert vor dem Runden (-0,3 mal ist
+ * NEGATIVE_WIEDERHOLUNG, -0,0 mal ergibt "").
+ *
+ * Leerraum beim Ziel TEXT (v und h: Zeichen vor und hinter der Zahl, je Seite für sich; die Zeichen selbst bleiben):
+ * - ein Zahl-String und eine Zahl: v und h des Zahl-Strings bleiben, auch wenn die Zahl links steht; beim PRODUKT
+ *   werden sie so oft wiederholt, wie die Zahl angibt (gerundet; bei einer negativen entfallen sie ohne Fehler).
+ *   Ein Text, der kein Zahl-String ist, zählt bei DIFFERENZ und QUOTIENT hier wie eine Zahl.
+ * - zwei Zahl-Strings, SUMME: v und h beider, auf jeder Seite zuerst der Leerraum des linken.
+ * - zwei Zahl-Strings, DIFFERENZ: links minus rechts, mindestens 0; es entfallen die Zeichen direkt an der Zahl.
+ * - zwei Zahl-Strings, PRODUKT: Zur rechten Zahl kommt zuerst die Byte-Summe ihres Leerraums ("5" mal " 3 " = 5 * 67);
+ *   so oft wird der Leerraum des linken wiederholt.
+ * - zwei Zahl-Strings, QUOTIENT: v und h des linken.
+ * Bleibt auf beiden Seiten kein Leerraum, ist das Ergebnis eine Zahl.
+ *
+ * Große Wiederholungen: Die verlangte Textlänge wird auf SIZE_MAX / 2 begrenzt und so an den Speichergeber
+ * gegeben; er darf dann nicht zurückkehren. Eine KOMMAZAHL als Anzahl außerhalb des Wertebereichs der Ganzzahlen
+ * ergibt GANZZAHL_AUSSERHALB, auch beim Wiederholen von Leerraum. "" ergibt bei jeder gültigen Anzahl "".
+ *
+ * Umwandlung der Operanden: Jeder Zahl-String wird unabhängig vom anderen Operanden und vom Ziel in seinen eigenen
+ * Typ umgewandelt. Liegt er schon dabei außerhalb, ist das der Fehler dieses Typs ("1e99" plus 0,5 ergibt
+ * GANZZAHL_AUSSERHALB). links bzw. rechts ist dann für diesen Operanden schon gesetzt; scheitert der linke, wird
+ * der rechte nicht mehr umgewandelt.
+ * @param art Operation. @param links Linker Operand. @param rechts Rechter Operand.
+ * @param ziel Art des Speicherziels. @param speicher Speicher für Textergebnisse.
+ * @return Ergebnis, Warnungsanlässe und Fehler.
+ */
 Rechenergebnis rechne(Rechenart art, const Wert& links, const Wert& rechts, Zielart ziel, Speichergeber speicher) {
     Rechenergebnis e;
     const bool zweiTexte = links.art == Wertart::TEXT && rechts.art == Wertart::TEXT;
@@ -432,7 +477,15 @@ Rechenergebnis rechne(Rechenart art, const Wert& links, const Wert& rechts, Ziel
     return e;
 }
 
-/** @copydoc wandleUm */
+/**
+ * @brief Wandelt einen Wert nach REQ-SYN-02 in eine andere Art um.
+ *
+ * Bei Zahl-Strings richtet sich der Wertebereich nach dem Ziel: "1e99" ergibt als KOMMAZAHL 1e99 (text ALS_ZAHL,
+ * nicht gerundet), als GANZZAHL den Fehler GANZZAHL_AUSSERHALB. "2,5" ergibt als GANZZAHL 2 mit text ALS_ZAHL und
+ * gerundet, also zwei Warnungsanlässen. text und gerundet sind auch bei einem Fehler gesetzt.
+ * @param wert Ausgangswert. @param ziel Gewünschte Art. @param speicher Speicher für Textergebnisse.
+ * @return Umgewandelter Wert und Warnungsanlässe; bei gleicher Art unverändert und ohne Anlass.
+ */
 Umwandlungsergebnis wandleUm(const Wert& wert, Wertart ziel, Speichergeber speicher) {
     Umwandlungsergebnis e;
     e.wert = wert;
@@ -469,7 +522,11 @@ Umwandlungsergebnis wandleUm(const Wert& wert, Wertart ziel, Speichergeber speic
     return e;
 }
 
-/** @copydoc alsZahl */
+/**
+ * @brief Liefert die natürliche Zahl eines Texts: GANZZAHL oder KOMMAZAHL (REQ-SYN-02).
+ * @param text Wert der Art TEXT. @param speicher Wird nur durchgereicht.
+ * @return Zahl-Strings in ihrem Typ, Leerraum als 0, sonst die Byte-Summe als GANZZAHL.
+ */
 Umwandlungsergebnis alsZahl(const Wert& text, Speichergeber /*speicher*/) {
     Umwandlungsergebnis e;
     Operand o;

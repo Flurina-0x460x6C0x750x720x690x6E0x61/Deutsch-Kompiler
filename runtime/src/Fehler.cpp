@@ -52,6 +52,7 @@ const Einsatz* findeEinsatz(const char* text, const Einsatz* einsaetze, std::siz
 
 } // namespace
 
+/** @brief Gibt eine Meldung mit Zeilenumbruch aus, vorher alle gepufferten Ausgaben. @param kanal 1 (stdout) oder 2 (stderr). @param vorlage Makro aus Fehlermeldungen.hpp. @param einsaetze Werte der Platzhalter. @param anzahl Anzahl der Werte. */
 void melde(int kanal, const char* vorlage, const Einsatz* einsaetze, std::size_t anzahl) {
     leereAusgabe();
     Sammelpuffer puffer{};
@@ -72,17 +73,20 @@ void melde(int kanal, const char* vorlage, const Einsatz* einsaetze, std::size_t
     puffer.leere();
 }
 
+/** @brief Beendet den Prozess ohne weitere Ausgabe. @param exitcode Exit-Code. */
 void beende(int exitcode) {
     for (;;) {
         rufeSystem(Aufruf::EXIT_GROUP, exitcode);
     }
 }
 
+/** @brief Gibt einen Laufzeitfehler auf stderr aus und beendet das Programm. @param exitcode Exit-Code. @param vorlage Makro. @param einsaetze Werte der Platzhalter. @param anzahl Anzahl der Werte. */
 void brichAb(int exitcode, const char* vorlage, const Einsatz* einsaetze, std::size_t anzahl) {
     melde(2, vorlage, einsaetze, anzahl);
     beende(exitcode);
 }
 
+/** @brief Gibt den zu einem Rechenfehler gehörenden Laufzeitfehler aus. @param fehler Fehler, nicht KEINER. */
 void brichRechnungAb(Rechenfehler fehler) {
     switch (fehler) {
     case Rechenfehler::GANZZAHL_AUSSERHALB:
@@ -102,16 +106,26 @@ void brichRechnungAb(Rechenfehler fehler) {
 
 using namespace deu::laufzeit;
 
+/**
+ * @brief Bereitet die Laufzeit vor; ruft der Programmstart auf, in Unit-Tests der Test selbst.
+ * @param stapelanfang Höchste Stapeladresse, ab der abwärts nach Objektzeigern gesucht wird.
+ * @param programmpfad Absoluter Pfad des laufenden Programms, endet mit Nullbyte; relative Dateipfade gelten ab seinem Ordner.
+ */
 void deu_initialisiere(const void* stapelanfang, const char* programmpfad) {
     setzeStapelanfang(stapelanfang);
     setzeProgrammpfad(programmpfad);
 }
 
+/** @brief Beendet das Programm mit Exit-Code 0 und gibt vorher gepufferte Ausgaben aus. */
 void deu_programmende() {
     leereAusgabe();
     beende(EXITCODE_ERFOLG);
 }
 
+/**
+ * @brief Löst einen Laufzeitfehler aus (REQ-SEM-06).
+ * @param fehler Wert aus DeuFehler. @param anzeige Slot mit einem Text für <Wert> oder nullptr.
+ */
 void deu_laufzeitfehler(std::int64_t fehler, const void* anzeige) {
     if (fehler == static_cast<std::int64_t>(DeuFehler::WERT_NICHT_IN_STRUKTUR)) {
         const Einsatz einsatz{"Wert", anzeige == nullptr ? Textsicht{"", 0} : textIn(anzeige)};

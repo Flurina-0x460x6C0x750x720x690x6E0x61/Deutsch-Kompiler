@@ -377,6 +377,7 @@ constexpr Regel REGELN[] = {
 
 } // namespace
 
+/** @brief Regeln für Zuweisungen, Deklarationen, Strukturen und Arrays. @return Regeln. */
 std::span<const Regel> regelnZuweisungen() { return REGELN; }
 
 } // namespace deutsch::parser

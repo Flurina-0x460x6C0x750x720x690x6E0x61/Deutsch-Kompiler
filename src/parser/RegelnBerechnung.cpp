@@ -176,6 +176,7 @@ constexpr Regel REGELN[] = {
 
 } // namespace
 
+/** @brief Regeln für Berechnungen und Zufallszahlen. @return Regeln. */
 std::span<const Regel> regelnBerechnungen() { return REGELN; }
 
 } // namespace deutsch::parser

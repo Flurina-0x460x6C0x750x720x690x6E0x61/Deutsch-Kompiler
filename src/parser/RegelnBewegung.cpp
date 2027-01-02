@@ -101,6 +101,7 @@ constexpr Regel REGELN[] = {
 
 } // namespace
 
+/** @brief Regeln für Bewegung, Schleifensteuerung und Dateien. @return Regeln. */
 std::span<const Regel> regelnBewegung() { return REGELN; }
 
 } // namespace deutsch::parser

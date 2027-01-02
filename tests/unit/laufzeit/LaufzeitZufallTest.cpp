@@ -16,6 +16,7 @@ deu::Ganzzahl ganzzahlen[EINTRAEGE];
 deu::Kommazahl brueche[EINTRAEGE];
 } // namespace
 
+/** @brief Leeres Hauptprogramm; die Laufzeit verlangt es beim Linken. */
 void deu_hauptprogramm() {}
 extern const DeuProgramm deu_programmbeschreibung = {nullptr, nullptr, ganzzahlen, brueche};
 

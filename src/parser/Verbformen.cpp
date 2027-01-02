@@ -56,6 +56,11 @@ constexpr Verb VERBEN[] = {
 
 } // namespace
 
+/**
+ * @brief Liefert die 3. Person Plural eines Verbs.
+ * @param singular Verb in der 3. Person Singular, wie es in Synonyme.md steht.
+ * @return Pluralform ("sagt" → "sagen"); leer bei einem unbekannten Verb.
+ */
 std::string_view pluralform(std::string_view singular) {
     const auto* treffer = std::find_if(std::begin(VERBEN), std::end(VERBEN), [&](const Verb& v) { return v.singular == singular; });
     return treffer == std::end(VERBEN) ? std::string_view{} : treffer->plural;

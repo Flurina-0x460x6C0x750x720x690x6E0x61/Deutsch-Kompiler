@@ -356,6 +356,7 @@ constexpr Regel REGELN[] = {
 
 } // namespace
 
+/** @brief Regeln für Import, Einstiegspunkt, Programm- und Funktionsende sowie Funktionen. @return Regeln. */
 std::span<const Regel> regelnFunktionen() { return REGELN; }
 
 } // namespace deutsch::parser

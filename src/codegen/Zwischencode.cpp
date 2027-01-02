@@ -118,7 +118,14 @@ std::string text(const Befehl& b) {
 
 } // namespace
 
-/** @copydoc pruefe */
+/**
+ * @brief Prüft die Regeln des Zwischencodes.
+ *
+ * Geprüft werden Nummern von Slots, Konstanten, Funktionen und Marken, die
+ * Anzahl der Operanden, der Platz von SPRUNG_WENN und das Funktionsende.
+ * @param modul Modul.
+ * @return Leer, wenn alles stimmt, sonst eine Beschreibung des ersten Verstoßes.
+ */
 std::string pruefe(const ZcModul& modul) {
     if (modul.funktionen.empty()) return "kein Hauptprogramm";
     for (std::size_t i = 0; i < modul.funktionen.size(); ++i) {
@@ -128,7 +135,11 @@ std::string pruefe(const ZcModul& modul) {
     return {};
 }
 
-/** @copydoc alsText */
+/**
+ * @brief Stellt ein Modul als stabilen Text dar (für Tests).
+ * @param modul Modul.
+ * @return Je Befehl eine Zeile.
+ */
 std::string alsText(const ZcModul& modul) {
     std::string aus = "globale " + std::to_string(modul.globale) + "\n";
     for (std::size_t i = 0; i < modul.konstanten.size(); ++i) {

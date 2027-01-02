@@ -92,6 +92,7 @@ Bereich ohneKomma(const Satz& s, Bereich b) {
 
 } // namespace
 
+/** @brief Parst einen Vergleich oder eine Klammer. @param b Bereich. @return Bedingung oder nullptr. */
 ast::BedingungPtr Satzbau::vergleich(Bereich b) {
     if (b.laenge() < 2) {
         return nullptr;
@@ -128,6 +129,7 @@ ast::BedingungPtr Satzbau::vergleich(Bereich b) {
     return nullptr;
 }
 
+/** @brief Parst eine Bedingung aus mit "und" verbundenen Teilen. @param b Bereich. @return Bedingung oder nullptr. */
 ast::BedingungPtr Satzbau::undBedingung(Bereich b) {
     // "A und B gleich groß sind" enthält selbst ein "und": Ein Teil endet beim ersten "und", bis zu dem er ein Vergleich ist.
     BedingungPtr ergebnis;
@@ -146,6 +148,7 @@ ast::BedingungPtr Satzbau::undBedingung(Bereich b) {
     }
 }
 
+/** @brief Baut eine Bedingung. @param b Bereich. @return Bedingung oder nullptr, wenn der Bereich keine ist. */
 ast::BedingungPtr Satzbau::bedingung(Bereich b) {
     BedingungPtr ergebnis;
     while (true) {

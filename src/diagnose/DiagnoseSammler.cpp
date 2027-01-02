@@ -76,6 +76,11 @@ void DiagnoseSammler::meldeAuchGleiche(std::string_view vorlage, quelle::Quellpo
  * @param argumente Alle Platzhalter, auch <Datei>.
  */
 void DiagnoseSammler::meldeOhneStelle(std::string_view vorlage, const Argumente& argumente) {
+
+/**
+ * @brief Nimmt eine fertige Meldung auf (z. B. vorgemerkte Meldungen des Lexers).
+ * @param diagnose Meldung; ein schon vorhandener gleicher Text wird ignoriert.
+ */
     nimmAuf({schwereVon(vorlage), vorlage, fehlercodeVon(vorlage), std::nullopt, setzeEin(vorlage, argumente)});
 }
 

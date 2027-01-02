@@ -22,11 +22,13 @@ int fehlschlaegeImFall = 0;
 
 } // namespace
 
+/** @brief Meldet einen Testfall an. @param name Name des Falls. @param funktion Testfunktion. @return Immer true. */
 bool registriere(std::string name, std::function<void()> funktion) {
     faelle().emplace_back(std::move(name), std::move(funktion));
     return true;
 }
 
+/** @brief Vermerkt einen Fehlschlag im laufenden Fall und gibt ihn aus. @param datei Quelldatei. @param zeile Zeile. @param text Beschreibung. */
 void fehlschlag(const char* datei, int zeile, const std::string& text) {
     ++fehlschlaegeImFall;
     std::cout << "    " << datei << ":" << zeile << ": " << text << "\n";

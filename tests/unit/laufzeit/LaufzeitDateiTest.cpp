@@ -10,6 +10,7 @@
 
 using namespace lz;
 
+/** @brief Leeres Hauptprogramm; die Laufzeit verlangt es beim Linken. */
 void deu_hauptprogramm() {}
 extern const DeuProgramm deu_programmbeschreibung = {nullptr, nullptr, nullptr, nullptr};
 

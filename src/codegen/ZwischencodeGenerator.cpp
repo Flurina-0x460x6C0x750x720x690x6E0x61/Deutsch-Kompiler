@@ -669,7 +669,15 @@ private:
 
 } // namespace
 
-/** @copydoc erzeugeZwischencode */
+/**
+ * @brief Übersetzt das Hauptprogramm und alle davon erreichbaren Funktionen.
+ *
+ * Namen werden nicht übernommen (REQ-MOD-05). Nie aufgerufene Funktionen
+ * fehlen im Ergebnis.
+ * @param modell Fehlerfreies Modell.
+ * @return Zwischencode; Funktion 0 ist das Hauptprogramm.
+ * @throws std::runtime_error wenn das Modell dem Vertrag in Modell.hpp widerspricht.
+ */
 ZcModul erzeugeZwischencode(const semantik::Modell& modell) {
     Programmbau programm(modell);
     for (std::size_t i = 0; const semantik::Funktion* quelle = programm.quelle(i); ++i) {

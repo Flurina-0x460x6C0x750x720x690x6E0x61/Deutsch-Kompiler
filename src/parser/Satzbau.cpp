@@ -82,12 +82,15 @@ bool beendet(const ast::Anweisung& a) { return a.art == AnweisungsArt::PROGRAMME
 
 } // namespace
 
+/** @brief Merkt eine Meldung vor. @param vorlage Makro aus Fehlermeldungen.hpp. @param wo Stelle. @param argumente Platzhalter. */
 void Satzbau::melde(std::string_view vorlage, quelle::Quellposition wo, const diagnose::Argumente& argumente) {
     meldungen_.push_back(sammler_.erzeuge(vorlage, wo, argumente));
 }
 
+/** @brief Merkt einen Syntaxfehler vor. @param wo Stelle. @param grund Satz, der den Grund nennt. */
 void Satzbau::meldeSyntax(quelle::Quellposition wo, const std::string& grund) { melde(FEHLER_SYNTAX, wo, {{"Grund", grund}}); }
 
+/** @brief Sucht ein Wort in der laufenden Anweisung. @param wort Wort. @return true, wenn es vorkommt. */
 bool Satzbau::enthaelt(std::string_view wort) const {
     for (std::size_t i = anweisung_.anfang; i < anweisung_.ende; ++i) {
         if (istWort(satz_, i, wort)) {
@@ -97,6 +100,7 @@ bool Satzbau::enthaelt(std::string_view wort) const {
     return false;
 }
 
+/** @brief Liefert die Stelle eines Worts in der laufenden Anweisung. @param wort Wort. @return Stelle oder der Anfang der Anweisung. */
 quelle::Quellposition Satzbau::stelleVon(std::string_view wort) const {
     for (std::size_t i = anweisung_.anfang; i < anweisung_.ende; ++i) {
         if (istWort(satz_, i, wort)) {
@@ -106,6 +110,7 @@ quelle::Quellposition Satzbau::stelleVon(std::string_view wort) const {
     return anweisungsanfang();
 }
 
+/** @brief Parst einen ganzen Block. @param text Inhalt. @param anfang Stelle des ersten Zeichens. @return Anweisungen. */
 Blockergebnis Satzbau::parse(std::string_view text, quelle::Quellposition anfang) {
     lexer::Lexergebnis gelext = lexer::lexe(text, anfang, sammler_);
     Blockergebnis ergebnis;
@@ -146,6 +151,7 @@ Blockergebnis Satzbau::parse(std::string_view text, quelle::Quellposition anfang
     return ergebnis;
 }
 
+/** @brief Parst ein Zitat als Block. @param i Index des Zitats. @param kontext Umgebung. @return Anweisungen. */
 ast::Anweisungen Satzbau::block(std::size_t i, Kontext kontext) {
     Satzbau innen(sammler_, kontext);
     Blockergebnis ergebnis = innen.parse(satz_[i].text, satz_[i].inhaltsanfang);
@@ -153,6 +159,7 @@ ast::Anweisungen Satzbau::block(std::size_t i, Kontext kontext) {
     return std::move(ergebnis.anweisungen);
 }
 
+/** @brief Parst einen Satz und merkt Meldungen vor. @param b Bereich ohne Punkt. @param aus Erhält die Anweisungen. */
 void Satzbau::parseSatz(Bereich b, Anweisungen& aus) {
     satz_.satzanfang = b.anfang;
     const auto fehlerknoten = [&] {
@@ -214,6 +221,7 @@ void Satzbau::parseSatz(Bereich b, Anweisungen& aus) {
     }
 }
 
+/** @brief Parst einen Satz mit Zeilenumbruch darin möglichst weit, ohne Folgemeldungen. @param b Bereich. @param aus Erhält die Anweisungen. */
 void Satzbau::rette(Bereich b, Anweisungen& aus) {
     // Oft fehlt nur der Punkt am Zeilenende. Damit spätere Sätze keine Folgefehler auslösen, wird erst der
     // ganze Satz und dann jede Zeile einzeln gelesen; was nicht passt, wird ein FEHLER-Knoten ohne Meldung.
@@ -243,6 +251,7 @@ void Satzbau::rette(Bereich b, Anweisungen& aus) {
     }
 }
 
+/** @brief Meldet eine nicht geschlossene Klammer. @param b Bereich. @return true, wenn eine gefunden wurde. */
 bool Satzbau::pruefeKlammern(Bereich b) {
     static constexpr std::pair<TokenArt, TokenArt> PAARE[] = {{TokenArt::SPITZ_AUF, TokenArt::SPITZ_ZU},
                                                               {TokenArt::ECKIG_AUF, TokenArt::ECKIG_ZU},
@@ -265,6 +274,11 @@ bool Satzbau::pruefeKlammern(Bereich b) {
     return gefunden;
 }
 
+/**
+ * @brief Führt einen Versuch erst streng und dann nachsichtig durch; scheitert beides, entsteht ein Syntaxfehler.
+ * @param b Bereich für die Meldung. @param versuch Liefert true bei Erfolg.
+ * @return true bei Erfolg.
+ */
 bool Satzbau::versuche(Bereich b, const std::function<bool()>& versuch) {
     const std::size_t marke = meldungen_.size();
     weitester_ = b.anfang;
@@ -286,6 +300,7 @@ bool Satzbau::versuche(Bereich b, const std::function<bool()>& versuch) {
     return false;
 }
 
+/** @brief Merkt den Syntaxfehler zum hintersten erreichten Token vor. @param b Bereich. */
 void Satzbau::meldeUnpassend(Bereich b) {
     for (std::size_t i = b.anfang + 1; i < b.ende; ++i) {
         if (satz_[i].art == TokenArt::ZITAT && satz_[i - 1].art == TokenArt::DOPPELPUNKT && !satz_[i].leerraumDavor) {
@@ -306,6 +321,7 @@ void Satzbau::meldeUnpassend(Bereich b) {
     }
 }
 
+/** @brief Parst einen Satz ohne Prüfung der Zeilen. @param b Bereich. @param aus Erhält die Anweisungen. @return true, wenn der Satz gültig aufgebaut ist. */
 bool Satzbau::parseInhalt(Bereich b, Anweisungen& aus) {
     // "Wenn ist 5.": Steht das Verb direkt dahinter, ist das Wort der Name vor dem Verb (REQ-LEX-01a) und als Name verboten.
     const bool alsName = satz_[b.anfang].art == TokenArt::WORT_GROSS && b.laenge() > 1 && regelwerk().verben.contains(satz_[b.anfang + 1].text);
@@ -323,6 +339,7 @@ bool Satzbau::parseInhalt(Bereich b, Anweisungen& aus) {
     });
 }
 
+/** @brief Sucht ein Komma, das eine Bedingung beendet. @param b Bereich ab der Bedingung. @return Index oder b.ende. */
 std::size_t Satzbau::bedingungsende(Bereich b) const {
     int tiefe = 0;
     for (std::size_t i = b.anfang; i < b.ende; ++i) {
@@ -334,8 +351,15 @@ std::size_t Satzbau::bedingungsende(Bereich b) const {
     return b.ende;
 }
 
+/** @brief Parst eine Bedingung und meldet Fehler. @param b Bereich. @return Bedingung oder nullptr nach einer Meldung. */
 ast::BedingungPtr Satzbau::verlangeBedingung(Bereich b) {
     ast::BedingungPtr ergebnis;
+
+/**
+ * @brief Führt einen Versuch erst streng und dann nachsichtig durch; scheitert beides, entsteht ein Syntaxfehler.
+ * @param b Bereich für die Meldung. @param versuch Liefert true bei Erfolg.
+ * @return true bei Erfolg.
+ */
     versuche(b, [&] {
         ergebnis = bedingung(b);
         return ergebnis != nullptr;
@@ -343,6 +367,7 @@ ast::BedingungPtr Satzbau::verlangeBedingung(Bereich b) {
     return ergebnis;
 }
 
+/** @brief Parst "Wenn …". @param b Bereich. @param aus Erhält die Anweisung. @return true bei gültigem Aufbau. */
 bool Satzbau::parseWenn(Bereich b, Anweisungen& aus) {
     auto wenn = std::make_unique<ast::Wenn>(stelle(b.anfang));
     const Bereich nachWort{nachWenn(satz_, b.anfang, b.ende), b.ende};
@@ -402,6 +427,7 @@ bool Satzbau::parseWenn(Bereich b, Anweisungen& aus) {
     return gut;
 }
 
+/** @brief Parst "Solange …, Körper" oder "Körper, solange …". @param b Bereich. @param solange Index von "solange". @param aus Erhält die Anweisung. @return true bei gültigem Aufbau. */
 bool Satzbau::parseSchleife(Bereich b, std::size_t solange, Anweisungen& aus) {
     auto schleife = std::make_unique<ast::Schleife>(stelle(b.anfang));
     schleife->kopfgeprueft = solange == b.anfang;
@@ -447,6 +473,7 @@ bool Satzbau::parseSchleife(Bereich b, std::size_t solange, Anweisungen& aus) {
     return gut;
 }
 
+/** @brief Parst einen Block oder eine einzelne Aktion. @param b Bereich. @param inSchleife Die Aktion ist ein Schleifenkörper. @param aus Erhält die Anweisungen. @return true bei gültigem Aufbau. */
 bool Satzbau::parseAktion(Bereich b, bool inSchleife, Anweisungen& aus) {
     const Kontext aussen = kontext_;
     const Kontext innen{false, aussen.inFunktion, inSchleife};
@@ -481,6 +508,7 @@ bool Satzbau::parseAktion(Bereich b, bool inSchleife, Anweisungen& aus) {
     return gut;
 }
 
+/** @brief Parst mit "und" verbundene Anweisungen. @param b Bereich. @param aus Erhält die Anweisungen. @return true bei einem Treffer. */
 bool Satzbau::parseFolge(Bereich b, Anweisungen& aus) {
     if (parseEinfach(b, false, aus)) {
         return true;
@@ -502,6 +530,7 @@ bool Satzbau::parseFolge(Bereich b, Anweisungen& aus) {
     return false;
 }
 
+/** @brief Parst genau eine Anweisung über die Regeln. @param b Bereich. @param alsAktion Einzelne Aktion: Inversion ist erlaubt, dafür nicht jede Anweisung. @param aus Erhält die Anweisungen. @return true bei einem Treffer. */
 bool Satzbau::parseEinfach(Bereich b, bool alsAktion, Anweisungen& aus) {
     if (b.laenge() == 0) {
         return false;

@@ -161,6 +161,7 @@ constexpr Regel REGELN[] = {
 
 } // namespace
 
+/** @brief Regeln für Listen. @return Regeln. */
 std::span<const Regel> regelnListen() { return REGELN; }
 
 } // namespace deutsch::parser

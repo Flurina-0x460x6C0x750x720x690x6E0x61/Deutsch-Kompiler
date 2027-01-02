@@ -118,6 +118,7 @@ struct TempOrdner {
         if (mkdtemp(muster.data()) == nullptr) throw std::runtime_error("Temporärer Ordner nicht anlegbar");
         pfad = std::filesystem::canonical(muster);
     }
+    /** @brief Löscht den Ordner samt Inhalt. */
     ~TempOrdner() {
         std::error_code fehler;
         std::filesystem::remove_all(pfad, fehler);

@@ -157,6 +157,7 @@ void gibUmgewandeltAus(const char* text, std::size_t laenge, bool alsGross) {
 
 } // namespace
 
+/** @brief Schreibt alle Bytes sofort in einen Dateideskriptor. @param kanal Dateideskriptor. @param bytes Bytes. @param anzahl Anzahl. @return false bei einem Schreibfehler. */
 bool schreibeAlles(int kanal, const char* bytes, std::size_t anzahl) {
     while (anzahl > 0) {
         const long geschrieben = rufeSystem(Aufruf::WRITE, kanal, alsArgument(bytes), static_cast<long>(anzahl));
@@ -182,6 +183,7 @@ bool schreibeAlles(int kanal, const char* bytes, std::size_t anzahl) {
     return true;
 }
 
+/** @brief Gibt alle gepufferten Ausgaben auf stdout aus. */
 void leereAusgabe() {
     // Annahme: Lässt sich stdout nicht beschreiben, läuft das Programm ohne Meldung weiter.
     const std::size_t anzahl = gefuellt;
@@ -193,6 +195,7 @@ void leereAusgabe() {
 
 using namespace deu::laufzeit;
 
+/** @brief Gibt einen Wert mit Zeilenumbruch auf stdout aus (REQ-SYN-18). @param wert Slot. @param art Art. @param modus Wert aus DeuModus. */
 void deu_ausgabe(const void* wert, std::int64_t art, std::int64_t modus) {
     const Textsicht text = darstellung(wertIn(wert, static_cast<deu::Wertart>(art)));
     if (modus == static_cast<std::int64_t>(DeuModus::NORMAL)) {

@@ -137,6 +137,7 @@ private:
     std::string text_;
 };
 
+/** @brief Schreibt Angaben zu Zuweisungen, Strukturen und Arrays. @param a Anweisung. @param tiefe Einrückungstiefe. @return false, wenn die Art nicht dazugehört. */
 bool Schreiber::schreibeZuweisung(const Anweisung& a, std::size_t tiefe) {
     switch (a.art) {
     case AnweisungsArt::MODUL_IMPORT:
@@ -216,6 +217,7 @@ bool Schreiber::schreibeZuweisung(const Anweisung& a, std::size_t tiefe) {
     }
 }
 
+/** @brief Schreibt Angaben zu Berechnungen, Ausgaben und Dialog. @param a Anweisung. @param tiefe Einrückungstiefe. @return false, wenn die Art nicht dazugehört. */
 bool Schreiber::schreibeRechnungUndDialog(const Anweisung& a, std::size_t tiefe) {
     switch (a.art) {
     case AnweisungsArt::BERECHNUNG: {
@@ -298,6 +300,7 @@ bool Schreiber::schreibeRechnungUndDialog(const Anweisung& a, std::size_t tiefe)
     }
 }
 
+/** @brief Schreibt Angaben zu Kontrollstrukturen und Funktionen. @param a Anweisung. @param tiefe Einrückungstiefe. @return false, wenn die Art nicht dazugehört. */
 bool Schreiber::schreibeAblauf(const Anweisung& a, std::size_t tiefe) {
     switch (a.art) {
     case AnweisungsArt::WENN:
@@ -366,6 +369,7 @@ bool Schreiber::schreibeAblauf(const Anweisung& a, std::size_t tiefe) {
     }
 }
 
+/** @brief Schreibt Angaben zu Listen, Bewegung und Dateien. @param a Anweisung. @param tiefe Einrückungstiefe. */
 void Schreiber::schreibeListen(const Anweisung& a, std::size_t tiefe) {
     switch (a.art) {
     case AnweisungsArt::LISTE_ANLEGEN:
@@ -479,6 +483,7 @@ void Schreiber::schreibeListen(const Anweisung& a, std::size_t tiefe) {
     }
 }
 
+/** @brief Schreibt eine Anweisung samt Kindern. @param a Anweisung. @param tiefe Einrückungstiefe. */
 void Schreiber::schreibe(const Anweisung& a, std::size_t tiefe) {
     if (!schreibeZuweisung(a, tiefe) && !schreibeRechnungUndDialog(a, tiefe) && !schreibeAblauf(a, tiefe)) {
         schreibeListen(a, tiefe);
@@ -487,6 +492,7 @@ void Schreiber::schreibe(const Anweisung& a, std::size_t tiefe) {
 
 } // namespace
 
+/** @brief Stellt einen Ausdruck in einer Zeile dar, z. B. "(Emma + 2)". @param a Ausdruck. @return Text. */
 std::string alsText(const Ausdruck& a) {
     switch (a.art) {
     case AusdrucksArt::ZAHL:
@@ -531,6 +537,7 @@ std::string alsText(const Ausdruck& a) {
     return "FEHLER";
 }
 
+/** @brief Stellt eine Bedingung in einer Zeile dar. @param b Bedingung. @return Text. */
 std::string alsText(const Bedingung& b) {
     if (b.art != BedingungsArt::VERGLEICH) {
         return "(" + (b.a ? alsText(*b.a) : "-") + (b.art == BedingungsArt::UND ? " und " : " oder ") + (b.b ? alsText(*b.b) : "-") + ")";
@@ -541,6 +548,14 @@ std::string alsText(const Bedingung& b) {
     return aus + (b.nachLaenge ? " [Länge]" : "") + (b.mitAls ? " [als]" : "") + " " + oderStrich(b.rechts.get()) + ")";
 }
 
+/**
+ * @brief Stellt ein Programm als eingerückten Text dar.
+ *
+ * Je Anweisung eine Zeile, Kinder mit zwei Leerzeichen eingerückt; stabil für
+ * Vergleiche in Tests. Enthält alle Daten der Knoten, aber keine Stellen.
+ * @param programm Programm.
+ * @return Text mit Zeilenumbruch am Ende jeder Zeile; leer ohne Anweisungen.
+ */
 std::string alsText(const Programm& programm) {
     Schreiber s;
     s.schreibe(programm.anweisungen, 0);

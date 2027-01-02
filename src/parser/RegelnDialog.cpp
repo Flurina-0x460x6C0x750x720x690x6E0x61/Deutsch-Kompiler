@@ -144,6 +144,7 @@ constexpr Regel REGELN[] = {
 
 } // namespace
 
+/** @brief Regeln für Ausgabe, Eingabe und Dialog. @return Regeln. */
 std::span<const Regel> regelnDialog() { return REGELN; }
 
 } // namespace deutsch::parser

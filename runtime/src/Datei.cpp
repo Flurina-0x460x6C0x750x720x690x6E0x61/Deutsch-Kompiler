@@ -92,6 +92,7 @@ bool istUtf8(const char* text, std::size_t laenge) {
 
 } // namespace
 
+/** @brief Merkt den Ordner des Programms für relative Pfade. @param programmpfad Absoluter Pfad des Programms mit Nullbyte am Ende. */
 void setzeProgrammpfad(const char* programmpfad) {
     const std::size_t laenge = laengeVon(programmpfad);
     std::size_t ende = laenge;
@@ -111,6 +112,7 @@ void setzeProgrammpfad(const char* programmpfad) {
 
 using namespace deu::laufzeit;
 
+/** @brief Schreibt einen Text mit abschließendem Zeilenumbruch in eine Datei (REQ-SYN-06); fehlende Dateien und Ordner werden angelegt. @param name Text mit dem Pfad; relative Pfade gelten ab dem Ordner des Programms. @param inhalt Text. @param anhaengen 1 anhängen, 0 überschreiben. Fehler: Exit-Code 3. */
 void deu_datei_schreiben(const void* name, const void* inhalt, std::int64_t anhaengen) {
     const Textsicht dateiname = textIn(name);
     const Textsicht text = textIn(inhalt);
@@ -139,6 +141,7 @@ void deu_datei_schreiben(const void* name, const void* inhalt, std::int64_t anha
     }
 }
 
+/** @brief Liest eine Datei vollständig (REQ-SYN-06); Fehler: Exit-Code 3. @param ziel Zielslot (Text). @param name Text mit dem Pfad. */
 void deu_datei_lesen(void* ziel, const void* name) {
     const Textsicht dateiname = textIn(name);
     const long datei = oeffne(loeseAuf(dateiname), 0);

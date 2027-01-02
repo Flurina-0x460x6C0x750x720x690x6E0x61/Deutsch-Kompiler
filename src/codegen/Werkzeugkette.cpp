@@ -5,6 +5,7 @@
 #include "deutsch/codegen/Werkzeugkette.hpp"
 
 #include <cerrno>
+#include <csignal>
 #include <cstdio>
 #include <exception>
 #include <fcntl.h>
@@ -29,9 +30,37 @@ bool schreibeAlles(int datei, std::string_view inhalt) {
     return true;
 }
 
+/** @brief Hält Signale zum Beenden auf, bis das Objekt zerstört wird; danach werden sie zugestellt. */
+class Signalsperre {
+public:
+    /** @brief Hält SIGINT, SIGTERM und SIGHUP für diesen Thread auf. */
+    Signalsperre() {
+        sigset_t signale;
+        sigemptyset(&signale);
+        sigaddset(&signale, SIGINT);
+        sigaddset(&signale, SIGTERM);
+        sigaddset(&signale, SIGHUP);
+        ::pthread_sigmask(SIG_BLOCK, &signale, &vorher_);
+    }
+    /** @brief Stellt die vorherige Einstellung wieder her. */
+    ~Signalsperre() { ::pthread_sigmask(SIG_SETMASK, &vorher_, nullptr); }
+    Signalsperre(const Signalsperre&) = delete;
+    Signalsperre& operator=(const Signalsperre&) = delete;
+
+private:
+    sigset_t vorher_{};
+};
+
 } // namespace
 
-/** @copydoc erzeugeProgramm */
+/**
+ * @brief Erzeugt das ausführbare Programm im Speicher.
+ * @param modell Fehlerfreies Modell.
+ * @param werte Werte-Arrays; leer, wenn modell.brauchtWerteArrays false ist.
+ * @param laufzeit Inhalt der Laufzeitbibliothek (ar-Archiv mit ELF-Objektdateien).
+ * @param fehler Erhält bei einem internen Fehler eine Beschreibung.
+ * @return Statisch gelinkte ELF-Datei für x86-64-Linux; leer bei einem internen Fehler.
+ */
 std::string erzeugeProgramm(const semantik::Modell& modell, const WerteArrays& werte, std::string_view laufzeit,
                             std::string& fehler) {
     fehler.clear();
@@ -46,8 +75,18 @@ std::string erzeugeProgramm(const semantik::Modell& modell, const WerteArrays& w
     }
 }
 
-/** @copydoc schreibeProgramm */
+/**
+ * @brief Schreibt das Programm und macht es ausführbar.
+ *
+ * Schreibt zuerst eine Zwischendatei im Zielordner und benennt sie um; bei
+ * einem Fehler bleibt keine Zwischendatei zurück (NFR-01). SIGINT, SIGTERM
+ * und SIGHUP wirken erst danach.
+ * @param pfad Zieldatei.
+ * @param inhalt Bytes der ELF-Datei.
+ * @return true bei Erfolg.
+ */
 bool schreibeProgramm(const std::string& pfad, std::string_view inhalt) {
+    const Signalsperre sperre;   // Ein Abbruch mitten im Schreiben ließe die Zwischendatei liegen.
     const std::size_t ordnerende = pfad.rfind('/');
     const std::string ordner = ordnerende == std::string::npos ? "" : pfad.substr(0, ordnerende + 1);
     const std::string stamm = ordner + ".deutsch-" + std::to_string(::getpid()) + "-";

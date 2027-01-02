@@ -53,6 +53,7 @@ std::size_t zaehleZeichen(Textsicht sicht) {
 
 } // namespace
 
+/** @brief Legt ein Textobjekt ohne Inhalt an. @param laenge Anzahl der Bytes. @return Objekt mit gesetzter Länge und Nullbytes als Inhalt. */
 DeuText* neuerText(std::size_t laenge) {
     // Ein Byte mehr, damit auch ein Zeiger hinter den Text im Objekt liegt.
     auto* text = static_cast<DeuText*>(belege(TEXTKOPF + laenge + 1, Objektart::OHNE_ZEIGER));
@@ -60,6 +61,7 @@ DeuText* neuerText(std::size_t laenge) {
     return text;
 }
 
+/** @brief Legt ein Textobjekt mit einer Kopie an. @param sicht Bytes. @return Textobjekt; beim leeren Text immer dasselbe unveränderliche Objekt. */
 const DeuText* textAus(Textsicht sicht) {
     if (sicht.laenge == 0) {
         return &LEERER_TEXT;
@@ -69,15 +71,18 @@ const DeuText* textAus(Textsicht sicht) {
     return text;
 }
 
+/** @brief Liefert den Inhalt eines Textslots. @param slot Slot mit einem Text. @return Bytes. */
 Textsicht textIn(const void* slot) {
     const auto* text = objektIn<const DeuText>(slot);
     return {reinterpret_cast<const char*>(text) + TEXTKOPF, static_cast<std::size_t>(text->laenge)};
 }
 
+/** @brief Speichert einen Objektzeiger in einem Slot; die übrigen Worte werden 0. @param slot Zielslot. @param objekt Objekt. */
 void setzeObjekt(void* slot, const void* objekt) {
     *static_cast<Slot*>(slot) = {{reinterpret_cast<std::uintptr_t>(objekt), 0, 0, 0}};
 }
 
+/** @brief Liest einen Slot als Wert für Rechnung.hpp. @param slot Slot. @param art Art. @return Wert; ein Text verweist auf das Objekt im Slot. */
 Wert wertIn(const void* slot, Wertart art) {
     Wert wert;
     wert.art = art;
@@ -98,6 +103,7 @@ Wert wertIn(const void* slot, Wertart art) {
     return wert;
 }
 
+/** @brief Speichert einen Wert in einem Slot. @param slot Zielslot. @param wert Wert; Texte werden nur kopiert, wenn sie nicht schon ein eigenes Objekt sind. */
 void speichere(void* slot, const Wert& wert) {
     switch (wert.art) {
     case Wertart::GANZZAHL:
@@ -117,9 +123,12 @@ void speichere(void* slot, const Wert& wert) {
         setzeObjekt(slot, text);
         return;
     }
+
+/** @brief Speichert einen Objektzeiger in einem Slot; die übrigen Worte werden 0. @param slot Zielslot. @param objekt Objekt. */
     setzeObjekt(slot, textAus({wert.text, wert.laenge}));
 }
 
+/** @brief Setzt einen Slot auf den Standardwert seiner Art ("", 0 oder 0,0). @param slot Zielslot. @param art Art. */
 void setzeStandardwert(void* slot, Wertart art) {
     // Alle Bits 0 bedeuten 0 und 0,0.
     *static_cast<Slot*>(slot) = {};
@@ -128,11 +137,13 @@ void setzeStandardwert(void* slot, Wertart art) {
     }
 }
 
+/** @brief Liefert einen Speichergeber, der Textobjekte anlegt. @return Speichergeber für rechne, wandleUm und alsZahl. */
 Speichergeber textspeicher() {
     zuletztAngelegt = nullptr;   // Die alte Adresse kann inzwischen einem anderen Text gehören.
     return {holeText, nullptr};
 }
 
+/** @brief Stellt einen Wert wie bei einer Ausgabe als Text dar. @param wert Wert. @return Text; bei Zahlen in einem gemeinsamen Puffer, gültig bis zum nächsten Aufruf. */
 Textsicht darstellung(const Wert& wert) {
     switch (wert.art) {
     case Wertart::GANZZAHL:
@@ -145,6 +156,7 @@ Textsicht darstellung(const Wert& wert) {
     return {wert.text, wert.laenge};
 }
 
+/** @brief Prüft zwei Slots gleicher Art auf Gleichheit. @param a Slot. @param b Slot. @param art Art. @return true bei gleichem Wert. */
 bool slotsGleich(const void* a, const void* b, Wertart art) {
     const Wert x = wertIn(a, art);
     const Wert y = wertIn(b, art);
@@ -159,6 +171,7 @@ bool slotsGleich(const void* a, const void* b, Wertart art) {
     return x.laenge == y.laenge && (x.laenge == 0 || __builtin_memcmp(x.text, y.text, x.laenge) == 0);
 }
 
+/** @brief Liefert n Slots als Text "1, 2 und 3". @param ziel Zielslot. @param daten Erster Slot. @param anzahl Anzahl. @param art Elementart. */
 void slotsAlsText(void* ziel, const Slot* daten, std::int64_t anzahl, Wertart art) {
     std::size_t laenge = 0;
     for (std::int64_t i = 0; i < anzahl; ++i) {
@@ -184,6 +197,7 @@ void slotsAlsText(void* ziel, const Slot* daten, std::int64_t anzahl, Wertart ar
     setzeObjekt(ziel, text);
 }
 
+/** @brief Prüft eine Position und bricht außerhalb von 1 bis laenge ab. @param position Slot mit einer Ganzzahl. @param laenge Anzahl der Elemente. @param istListe true für Listenindex, false für Arrayindex. @return Index ab 0. */
 std::int64_t pruefePosition(const void* position, std::int64_t laenge, bool istListe) {
     const Ganzzahl& zahl = *static_cast<const Ganzzahl*>(position);
     std::int64_t wert = 0;
@@ -199,6 +213,7 @@ std::int64_t pruefePosition(const void* position, std::int64_t laenge, bool istL
             istListe ? LAUFZEITFEHLER_LISTENINDEX_AUSSERHALB : LAUFZEITFEHLER_ARRAYINDEX_AUSSERHALB, einsaetze, 2);
 }
 
+/** @brief Gibt die Laufzeitwarnung zu einer Textumwandlung aus (REQ-SYN-02). @param umwandlung Art; bei KEINE geschieht nichts. */
 void warneText(Textumwandlung umwandlung) {
     if (umwandlung == Textumwandlung::ALS_ZAHL) {
         melde(2, WARNUNG_LAUFZEIT_STRING_IN_ZAHL);
@@ -207,6 +222,7 @@ void warneText(Textumwandlung umwandlung) {
     }
 }
 
+/** @brief Gibt die Laufzeitwarnung zum Runden in eine Ganzzahl aus (REQ-SYN-02). @param vorher Kommazahl. @param nachher Gespeicherter Wert. */
 void warneRundung(const Kommazahl& vorher, const Ganzzahl& nachher) {
     char ganz[GANZZAHL_TEXT_MAX];
     Wert wert;
@@ -221,8 +237,16 @@ void warneRundung(const Kommazahl& vorher, const Ganzzahl& nachher) {
 
 using namespace deu::laufzeit;
 
+/** @brief Kopiert einen Slot. @param ziel Zielslot. @param quelle Quellslot. */
 void deu_kopiere_slot(void* ziel, const void* quelle) { *static_cast<Slot*>(ziel) = *static_cast<const Slot*>(quelle); }
 
+/**
+ * @brief Rechnet nach REQ-SYN-14 und speichert das Ergebnis in der Zielart.
+ * @param ziel Zielslot. @param zielart GANZZAHL, KOMMAZAHL oder TEXT. @param rechenart Operation.
+ * @param links Linker Slot. @param linksart Art links. @param rechts Rechter Slot. @param rechtsart Art rechts.
+ * @param warnen Bitmaske; RUNDUNG gilt für das Speichern in GANZZAHL und für die Anzahl einer Textwiederholung.
+ * Laufzeitfehler: Division durch 0 und negative Wiederholung (Exit-Code 8), Überlauf (Exit-Code 7).
+ */
 void deu_rechne(void* ziel, std::int64_t zielart, std::int64_t rechenart, const void* links, std::int64_t linksart,
                 const void* rechts, std::int64_t rechtsart, std::int64_t warnen) {
     const deu::Wert a = wertIn(links, static_cast<deu::Wertart>(linksart));
@@ -264,6 +288,7 @@ void deu_rechne(void* ziel, std::int64_t zielart, std::int64_t rechenart, const 
     deu_wandle_um(ziel, zielart, &zwischen, static_cast<std::int64_t>(ergebnis.wert.art), warnenErgebnis);
 }
 
+/** @brief Negiert eine Zahl. @param ziel Zielslot. @param a Zahl. @param art GANZZAHL oder KOMMAZAHL. Überlauf: Exit-Code 7. */
 void deu_negiere(void* ziel, const void* a, std::int64_t art) {
     deu::Wert wert = wertIn(a, static_cast<deu::Wertart>(art));
     if (wert.art == deu::Wertart::GANZZAHL) {
@@ -276,6 +301,13 @@ void deu_negiere(void* ziel, const void* a, std::int64_t art) {
     speichere(ziel, wert);
 }
 
+/**
+ * @brief Wandelt einen Wert um (REQ-SYN-02).
+ * @param ziel Zielslot. @param zielart Gewünschte Art. @param quelle Quellslot. @param quellart Art der Quelle.
+ * @param warnen DEU_WARNE_LINKS für Text → Zahl, DEU_WARNE_RUNDUNG für Kommazahl → Ganzzahl.
+ * Außerhalb des Wertebereichs: Meldung wie beim Ergebnis einer Rechnung (Exit-Code 7); der Text mit der
+ * Zahl gilt nur für eingegebene Zahlen (REQ-SYN-01).
+ */
 void deu_wandle_um(void* ziel, std::int64_t zielart, const void* quelle, std::int64_t quellart, std::int64_t warnen) {
     if (zielart == quellart) {
         deu_kopiere_slot(ziel, quelle);
@@ -295,6 +327,11 @@ void deu_wandle_um(void* ziel, std::int64_t zielart, const void* quelle, std::in
     speichere(ziel, ergebnis.wert);
 }
 
+/**
+ * @brief Vergleicht zwei Werte als Zahlen; Texte werden umgewandelt (REQ-SYN-15).
+ * @param a Links. @param arta Art links. @param b Rechts. @param artb Art rechts. @param warnen Bitmaske.
+ * @return -1, 0 oder 1.
+ */
 std::int64_t deu_vergleiche(const void* a, std::int64_t arta, const void* b, std::int64_t artb, std::int64_t warnen) {
     const deu::Wert x = alsVergleichszahl(a, static_cast<deu::Wertart>(arta), (warnen & DEU_WARNE_LINKS) != 0);
     const deu::Wert y = alsVergleichszahl(b, static_cast<deu::Wertart>(artb), (warnen & DEU_WARNE_RECHTS) != 0);
@@ -305,14 +342,17 @@ std::int64_t deu_vergleiche(const void* a, std::int64_t arta, const void* b, std
                            y.art == deu::Wertart::GANZZAHL ? deu::alsKommazahl(y.ganz) : y.komma);
 }
 
+/** @brief Prüft zwei Texte auf Zeichen für Zeichen gleichen Inhalt. @param a Text. @param b Text. @return 1 bei Gleichheit, sonst 0. */
 std::int64_t deu_text_gleich(const void* a, const void* b) { return slotsGleich(a, b, deu::Wertart::TEXT) ? 1 : 0; }
 
+/** @brief Vergleicht die Längen zweier Texte in Zeichen (Codepoints) ("länger"/"kürzer"). @param a Text. @param b Text. @return -1, 0 oder 1. */
 std::int64_t deu_text_vergleiche_laenge(const void* a, const void* b) {
     const std::size_t x = zaehleZeichen(textIn(a));
     const std::size_t y = zaehleZeichen(textIn(b));
     return x < y ? -1 : x > y ? 1 : 0;
 }
 
+/** @brief Hängt zwei Texte aneinander. @param ziel Zielslot. @param a Text. @param b Text. */
 void deu_text_verkette(void* ziel, const void* a, const void* b) {
     const Textsicht x = textIn(a);
     const Textsicht y = textIn(b);

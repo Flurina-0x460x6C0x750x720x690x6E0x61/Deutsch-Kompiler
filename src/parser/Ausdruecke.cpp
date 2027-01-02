@@ -51,6 +51,7 @@ std::optional<char32_t> escapeZeichen(char32_t z) {
 
 } // namespace
 
+/** @brief Baut einen Namen und meldet verbotene oder kleingeschriebene. @param i Index des Namens. @param rolle Verwendung. @return Name. */
 ast::Name Satzbau::name(std::size_t i, Rolle rolle) {
     const Token& t = satz_[i];
     ast::Name n{t.text, t.anfang};
@@ -72,6 +73,7 @@ ast::Name Satzbau::name(std::size_t i, Rolle rolle) {
     return n;
 }
 
+/** @brief Baut einen Feldnamen und meldet verbotene. @param b Bereich. @param struktur Strukturname für die Meldung. @return Name. */
 ast::Name Satzbau::feldname(Bereich b, const std::string& struktur) {
     const Token& t = satz_[b.ende - 1];
     const auto wortart = lexer::reservierteWortart(t.text);
@@ -84,6 +86,7 @@ ast::Name Satzbau::feldname(Bereich b, const std::string& struktur) {
     return {t.text, t.anfang};
 }
 
+/** @brief Baut einen Parameternamen aus einem Zitat. @param i Index des Zitats. @return Name; leer nach einer Meldung. */
 ast::Name Satzbau::parametername(std::size_t i) {
     const Token& t = satz_[i];
     if (!hatBezeichnerform(t.text)) {
@@ -103,6 +106,7 @@ ast::Name Satzbau::parametername(std::size_t i) {
     return {t.text, t.inhaltsanfang};
 }
 
+/** @brief Baut eine Zahl. @param i Index. @param negativ Kehrt das Vorzeichen um ("minus 3"). @return Ausdruck. */
 std::unique_ptr<ast::ZahlAusdruck> Satzbau::zahl(std::size_t i, bool negativ) {
     const Token& t = satz_[i];
     auto z = std::make_unique<ast::ZahlAusdruck>(t.anfang);
@@ -117,6 +121,7 @@ std::unique_ptr<ast::ZahlAusdruck> Satzbau::zahl(std::size_t i, bool negativ) {
     return z;
 }
 
+/** @brief Liefert die Operation eines Rechenzeichens. @param glied Glied der Rechnung. @return Operation. */
 ast::Rechenart Satzbau::rechenart(const Rechenglied& glied) const {
     const TokenArt a = satz_[glied.zeichen].art;
     if (glied.minusInZahl || a == TokenArt::MINUS || istWort(satz_, glied.zeichen, "minus")) {
@@ -128,6 +133,7 @@ ast::Rechenart Satzbau::rechenart(const Rechenglied& glied) const {
     return a == TokenArt::SCHRAEGSTRICH || istWort(satz_, glied.zeichen, "durch") ? Rechenart::QUOTIENT : Rechenart::SUMME;
 }
 
+/** @brief Baut den Operanden eines Rechenglieds. @param glied Glied. @return Ausdruck. */
 ast::AusdruckPtr Satzbau::operand(const Rechenglied& glied) {
     if (!glied.minusInZahl) {
         return wert(glied.operand);
@@ -138,6 +144,7 @@ ast::AusdruckPtr Satzbau::operand(const Rechenglied& glied) {
     return z;
 }
 
+/** @brief Baut eine Rechnung; Punkt vor Strich, sonst von links nach rechts (REQ-SYN-14). @param b Bereich. @return Ausdruck. */
 ast::AusdruckPtr Satzbau::rechnung(Bereich b) {
     AusdruckPtr summe;                     // Schon fertige Summanden.
     Rechenart strich = Rechenart::SUMME;   // Verbindet summe und produkt.
@@ -163,6 +170,7 @@ ast::AusdruckPtr Satzbau::rechnung(Bereich b) {
     return summe ? verbinde(strich, std::move(summe), std::move(produkt)) : std::move(produkt);
 }
 
+/** @brief Baut einen Wert (EBNF value, operand). @param b Bereich eines Treffers. @return Ausdruck. */
 ast::AusdruckPtr Satzbau::wert(Bereich b) {
     const Token& t = satz_[b.anfang];
     if (istWort(satz_, b.anfang, "dies")) {
@@ -227,6 +235,7 @@ ast::AusdruckPtr Satzbau::wert(Bereich b) {
     return f;
 }
 
+/** @brief Baut einen String mit Escape-Sequenzen und Platzhaltern. @param i Index des Zitats. @return Ausdruck. */
 std::unique_ptr<ast::TextAusdruck> Satzbau::text(std::size_t i) {
     // Kopie, weil das Auswerten eines Platzhalters satz_ vorübergehend austauscht.
     const Token t = satz_[i];
@@ -307,6 +316,7 @@ std::unique_ptr<ast::TextAusdruck> Satzbau::text(std::size_t i) {
     return ergebnis;
 }
 
+/** @brief Wandelt eine Ordinalzahl oder Position um. @param b Bereich. @return ZAHL oder NAME; nullptr bei leerem Bereich. */
 ast::AusdruckPtr Satzbau::position(Bereich b) {
     if (b.laenge() == 0) {
         return nullptr;
@@ -320,6 +330,7 @@ ast::AusdruckPtr Satzbau::position(Bereich b) {
     return wert(b);
 }
 
+/** @brief Baut den Zugriff auf ein Array-Feld. @param b Bereich einer Feldangabe (RF). @param array Array. @return ELEMENT. */
 std::unique_ptr<ast::ElementAusdruck> Satzbau::arrayfeld(Bereich b, ast::Name array) {
     auto e = std::make_unique<ast::ElementAusdruck>(stelle(b.anfang), ast::ElementArt::ARRAY);
     e->behaelter = std::move(array);
@@ -334,6 +345,7 @@ std::unique_ptr<ast::ElementAusdruck> Satzbau::arrayfeld(Bereich b, ast::Name ar
     return e;
 }
 
+/** @brief Baut einen Elementzugriff oder Feldzugriff. @param b Bereich. @return ELEMENT oder FELD. */
 ast::AusdruckPtr Satzbau::element(Bereich b) {
     for (const Muster& m : untermuster(Teilart::ELEMENT)) {
         Treffer t;
@@ -359,6 +371,7 @@ ast::AusdruckPtr Satzbau::element(Bereich b) {
     return wert(b);
 }
 
+/** @brief Baut ein Subjekt. @param b Bereich. @return Subjekt. */
 ast::Subjekt Satzbau::subjekt(Bereich b) {
     ast::Subjekt s;
     s.stelle = stelle(b.anfang);
@@ -391,6 +404,11 @@ ast::Subjekt Satzbau::subjekt(Bereich b) {
     return s;
 }
 
+/**
+ * @brief Baut ein Subjekt, für das der AST einen einzelnen Namen und jede andere Form getrennt führt (REQ-LEX-09).
+ * @param b Bereich eines Subjekts. @param einzeln Erhält den Namen; bleibt sonst leer.
+ * @param andere Erhält ein Pronomen oder ein Plural-Subjekt ("X und Y", "die zwei", "beide"); bleibt bei einem Namen leer.
+ */
 void Satzbau::nameOderSubjekt(Bereich b, ast::Name& einzeln, std::optional<ast::Subjekt>& andere) {
     ast::Subjekt s = subjekt(b);
     if (s.art == ast::SubjektArt::NAME) {
@@ -400,6 +418,11 @@ void Satzbau::nameOderSubjekt(Bereich b, ast::Name& einzeln, std::optional<ast::
     }
 }
 
+/**
+ * @brief Meldet ein Plural-Subjekt bei einer Anweisung, die nur ein einzelnes Subjekt haben kann, und legt dann einen FEHLER-Knoten an.
+ * @param b Bereich des Subjekts. @param grund Satz, der den Grund nennt. @param aus Erhält den Knoten.
+ * @return true, wenn das Subjekt im Plural steht.
+ */
 bool Satzbau::lehnePluralAb(Bereich b, const std::string& grund, ast::Anweisungen& aus) {
     if (!istPlural(satz_, b)) {
         return false;

@@ -12,6 +12,7 @@ namespace {
 Slot globale[8];
 } // namespace
 
+/** @brief Leeres Hauptprogramm; die Laufzeit verlangt es beim Linken. */
 void deu_hauptprogramm() {}
 extern const DeuProgramm deu_programmbeschreibung = {globale, globale + 8, nullptr, nullptr};
 

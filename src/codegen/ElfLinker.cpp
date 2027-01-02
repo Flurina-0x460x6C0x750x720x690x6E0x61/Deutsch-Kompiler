@@ -360,7 +360,12 @@ std::uint64_t archivzahl(std::string_view text) {
 
 } // namespace
 
-/** @copydoc leseArchiv */
+/**
+ * @brief Zerlegt ein ar-Archiv (GNU-Format, auch mit langen Namen).
+ * @param archiv Bytes des Archivs; müssen länger leben als das Ergebnis.
+ * @return Enthaltene Dateien ohne Symbol- und Namenstabelle.
+ * @throws std::runtime_error bei einem beschädigten Archiv.
+ */
 std::vector<Archivteil> leseArchiv(std::string_view archiv) {
     constexpr std::string_view KENNUNG = "!<arch>\n";
     constexpr std::uint64_t TEILKOPF = 60;
@@ -392,7 +397,13 @@ std::vector<Archivteil> leseArchiv(std::string_view archiv) {
     return teile;
 }
 
-/** @copydoc leseObjektdatei */
+/**
+ * @brief Liest eine relozierbare ELF-Datei (ET_REL, x86-64).
+ * @param bytes Inhalt der Datei.
+ * @return Objektmodul; nicht geladene Abschnitte, Hinweise und Entwindungstabellen fehlen.
+ * @throws std::runtime_error bei einer beschädigten Datei oder nicht unterstütztem Inhalt (Thread-lokale Daten,
+ *         Konstruktoren).
+ */
 Objektmodul leseObjektdatei(std::string_view bytes) {
     constexpr std::uint64_t ABSCHNITTSKOPF = 64;
     constexpr std::uint64_t SYMBOLEINTRAG = 24;
@@ -470,7 +481,17 @@ Objektmodul leseObjektdatei(std::string_view bytes) {
     return modul;
 }
 
-/** @copydoc linke */
+/**
+ * @brief Verbindet das Programm mit den benötigten Teilen der Laufzeitbibliothek.
+ *
+ * Das Ergebnis ist eine statische ELF-Datei mit fester Ladeadresse, getrennten
+ * Segmenten (lesen, ausführen, schreiben) und nicht ausführbarem Stapel, ohne
+ * Abschnittstabelle, Symbole und Namen (REQ-MOD-05, REQ-SEM-06).
+ * @param programm Erzeugtes Programm.
+ * @param laufzeit ar-Archiv der Laufzeitbibliothek; muss _start definieren.
+ * @return Bytes der ausführbaren Datei.
+ * @throws std::runtime_error bei fehlenden oder doppelten Symbolen und nicht unterstützten Relokationen.
+ */
 std::string linke(Objektmodul programm, std::string_view laufzeit) {
     const std::string einsprung = "_start";
     Linker linker;

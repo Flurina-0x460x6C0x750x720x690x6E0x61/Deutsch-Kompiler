@@ -20,6 +20,7 @@ bool istKleinesWort(const Satz& s, std::size_t i) {
 
 } // namespace
 
+/** @brief Prüft, ob ein Token ein bestimmtes Wort ist; am Satzanfang zählt der große Anfangsbuchstabe nicht (REQ-LEX-01a). @param s Satz. @param i Index. @param wort Wort wie in der Phrase. @return true bei Gleichheit. */
 bool istWort(const Satz& s, std::size_t i, std::string_view wort) {
     const Token& t = s[i];
     if (t.art != TokenArt::WORT_KLEIN && t.art != TokenArt::WORT_GROSS) {
@@ -28,17 +29,21 @@ bool istWort(const Satz& s, std::size_t i, std::string_view wort) {
     return t.text == wort || (i == s.satzanfang && quelle::mitKleinemAnfang(t.text) == wort);
 }
 
+/** @brief Liefert ein Wort in der Schreibweise der Phrasen. @param s Satz. @param i Index. @return Text, am Satzanfang mit kleinem Anfangsbuchstaben. */
 std::string phrasenwort(const Satz& s, std::size_t i) {
     return i == s.satzanfang ? quelle::mitKleinemAnfang(s[i].text) : std::string(s[i].text);
 }
 
+/** @brief Prüft auf einen Artikel. @param s Satz. @param i Index. @return true bei einem Artikel. */
 bool istArtikel(const Satz& s, std::size_t i) { return istKleinesWort(s, i) && lexer::istArtikel(phrasenwort(s, i)); }
 
+/** @brief Prüft auf ein Pronomen, auch in den Beugungsformen "ihre", "seine", "ihn" … (REQ-LEX-02). @param s Satz. @param i Index. @return true bei einem Pronomen. */
 bool istPronomen(const Satz& s, std::size_t i) {
     return istPersonalpronomen(s, i) || istBesitzpronomen(s, i) ||
            (istKleinesWort(s, i) && lexer::istPronomen(phrasenwort(s, i))) || istWort(s, i, "ihn") || istWort(s, i, "ihm");
 }
 
+/** @brief Prüft auf ein besitzanzeigendes Pronomen ("ihren", "sein" …). @param s Satz. @param i Index. @return true, wenn es eines ist. */
 bool istBesitzpronomen(const Satz& s, std::size_t i) {
     // Annahme: REQ-LEX-02 nennt die Pronomen nur beispielhaft; "ihre", "seine" usw. gehören dazu ("Anna sagt ihre Größe").
     static constexpr std::array<std::string_view, 12> FORMEN = {"ihr",  "ihre",  "ihren",  "ihrem",  "ihres",  "ihrer",
@@ -46,10 +51,12 @@ bool istBesitzpronomen(const Satz& s, std::size_t i) {
     return istKleinesWort(s, i) && std::find(FORMEN.begin(), FORMEN.end(), phrasenwort(s, i)) != FORMEN.end();
 }
 
+/** @brief Prüft auf ein Pronomen, das allein Subjekt sein kann ("er", "sie", "es"). @param s Satz. @param i Index. @return true, wenn es eines ist. */
 bool istPersonalpronomen(const Satz& s, std::size_t i) {
     return istWort(s, i, "er") || istWort(s, i, "sie") || istWort(s, i, "es");
 }
 
+/** @brief Prüft auf einen Bezeichner (REQ-LEX-01) ohne Beachtung reservierter Wörter. @param text Text. @return true bei einem gültigen Aufbau. */
 bool hatBezeichnerform(std::string_view text) {
     std::size_t stelle = 0;
     while (stelle < text.size()) {
@@ -65,6 +72,7 @@ bool hatBezeichnerform(std::string_view text) {
     return !text.empty();
 }
 
+/** @brief Prüft, ob an der Stelle ein Name stehen kann, auch ein qualifizierter (REQ-MOD-05). @param s Satz. @param i Index. @return true bei einem Namen. */
 bool istName(const Satz& s, std::size_t i) {
     const Token& t = s[i];
     if (t.art == TokenArt::DATEINAME) {
@@ -86,6 +94,7 @@ bool istName(const Satz& s, std::size_t i) {
     return s.nachsichtig && i == s.satzanfang && t.art == TokenArt::WORT_KLEIN && !istArtikel(s, i) && !istPronomen(s, i);
 }
 
+/** @brief Prüft, ob an der Stelle ein Feldname stehen kann; Wertnomen sind erlaubt (REQ-LEX-01). @param s Satz. @param i Index. @return true bei einem Feldnamen. */
 bool istFeldname(const Satz& s, std::size_t i) {
     const Token& t = s[i];
     if (t.art != TokenArt::WORT_GROSS) {
@@ -95,11 +104,13 @@ bool istFeldname(const Satz& s, std::size_t i) {
     return s.nachsichtig || !wortart || *wortart == lexer::Wortart::WERTNOMEN;
 }
 
+/** @brief Prüft auf ein Zahl-Literal oder Zahlwort. @param s Satz. @param i Index. @return true bei einer Zahl. */
 bool istZahl(const Satz& s, std::size_t i) {
     return s[i].art == TokenArt::ZAHL ||
            ((s[i].art == TokenArt::WORT_KLEIN || i == s.satzanfang) && lexer::zahlwortwert(phrasenwort(s, i)).has_value());
 }
 
+/** @brief Prüft, ob ein Subjekt im Plural steht ("X und Y", "die zwei", "beide"). @param s Satz. @param b Bereich des Subjekts. @return true im Plural. */
 bool istPlural(const Satz& s, Bereich b) {
     if (istWort(s, b.anfang, "beide")) {
         return true;
