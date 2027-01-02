@@ -116,6 +116,13 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 - Rechnet jemand anderes als die gefragte Person (`Lena rechnet es aus`), gilt die letzte Frage; das Ergebnis erhält, wer
   rechnet.
 - Listen und Arrays sind keine Funktionsparameter, weil die EBNF (`param_type`) dafür keine Form kennt.
+- Ein Referenzparameter wird nur zurückgeschrieben, wenn die Funktion ihn ändern kann; sonst würde bei abweichendem Typ
+  aus `2,5` schon durch bloßes Lesen `2`.
+- Nach einer Verzweigung, deren Ausgang nicht feststeht, kommen die Fragen beider Zweige infrage; es zählt die im
+  Quelltext zuletzt geschriebene passende Frage.
+- Bei Listen mit unbekanntem Inhalt erscheint für Ganzzahl → Kommazahl und Zahl → Text eine Warnung für die ganze Liste,
+  für Text → Zahl und Kommazahl → Ganzzahl eine Warnung je Element.
+- Hängt es erst zur Laufzeit davon ab, welches Strukturfeld gefunden wird, gilt der gemeinsame Typ der passenden Felder.
 
 ## Rechnen
 

@@ -452,8 +452,11 @@ Wert Analyse::wandleListe(Wert liste, Wertart art, const std::string& name, bool
     if (still) {
         // Die Warnung ist schon gemeldet.
     } else if (art == Wertart::TEXT || (art == Wertart::KOMMAZAHL && liste.typ.element == Wertart::GANZZAHL)) {
+        // Der Inhalt steht nicht fest; genannt wird der Standardwert der Elemente.
+        Wert element = unbekannterWert(liste.stelle);
+        element.typ = einzelwert(liste.typ.element);
         melde(WARNUNG_LISTENWERT_UMGEWANDELT, liste.stelle,
-              {{"Wert", anzeige(alsText(kopiere(liste)))}, {"Listenname", name}, {"Typ", typwort}});
+              {{"Wert", anzeige(element)}, {"Listenname", name}, {"Typ", typwort}});
     } else {
         warnen = (liste.typ.element == Wertart::TEXT ? DEU_WARNE_LINKS : 0) | (art == Wertart::GANZZAHL ? DEU_WARNE_RUNDUNG : 0);
     }
