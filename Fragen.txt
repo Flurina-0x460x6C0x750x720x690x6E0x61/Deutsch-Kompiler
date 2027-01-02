@@ -11180,3 +11180,283 @@ Antwort:
 ================================================================================
  Ende der Follow-up-Fragen (Iteration 24) – 8 offen
 ================================================================================
+
+
+################################################################################
+#  FOLLOW-UP-FRAGEN (Iteration 25 – Abklärungen zu den Sonderfällen, Teil 9)
+################################################################################
+
+Diese Fragen ergeben sich aus dem Einarbeiten der Antworten auf FF-275 bis
+FF-282 (Iteration 24) in Spezifikationen.md, Synonyme.md,
+include/deutsch/diagnose/Fehlermeldungen.hpp und
+include/deutsch/diagnose/Fehlercodes.hpp; sie gehören damit weiter zu den
+Abklärungen der Sonderfälle aus Sonderfälle.txt. Sie betreffen Antworten, die
+ausgelegt werden mussten, und Folgefälle, die durch die Antworten entstanden
+sind. Eingearbeitet ist jeweils die bei der Frage genannte Lesart. Die
+betroffenen Stellen sind in Spezifikationen.md und Synonyme.md nicht markiert,
+weil diese Dateien keine Verweise auf Fragen.txt enthalten; der Bezug jeder
+Frage nennt die Antwort und die Regel. Ohne Rückfrage eingearbeitet sind FF-275
+(die Fehlerfamilie heißt jetzt „Bibliotheken“, in Fehlercodes.hpp
+`FEHLERCODE_BIBLIOTHEKEN_ANFANG`, `FEHLERCODE_BIBLIOTHEKEN_ENDE` und
+`EXITCODE_BIBLIOTHEKEN`; die alten Namen wurden im Quelltext nirgends
+verwendet), FF-279 (keine Änderung nötig) und FF-281 (Ganzzahl oder Kommazahl
+nach REQ-LEX-03, samt den Äquivalenten der Beispiele 31–33).
+
+Gliederung:
+  FF-283              Bibliotheken
+  FF-284 bis FF-286   Typen, Rechnen, Warnungen
+  FF-287 bis FF-288   Programmende, Funktionsende
+
+Aufbau jeder Frage: Bezug, Problem, Frage(n), Optionen (falls hilfreich).
+
+--------------------------------------------------------------------------------
+FF-283  Mehr als zwei gleichnamige Bibliotheken: Wortlaut
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-276 (3); REQ-MOD-07, NFR-03, Fehlermeldungen.hpp
+Problem:    Eingearbeitet ist für mehr als zwei Dateien mit demselben
+            Bibliotheknamen eine einzige Meldung: `[FEHLER]: Es wurden dem
+            Kompiler mit <Datei 1>, <Datei 2>, <Datei 3> ... und <Datei n>
+            <Anzahl> Bibliotheken mit dem gleichen Namen übergeben.` Im Text für
+            zwei Dateien steht das Wort „zwei“; bei drei oder mehr Dateien wäre
+            es falsch. Eingearbeitet ist deshalb `<Anzahl>`: die Zahl der
+            Dateien als Zahlwort bis „zwölf“, darüber in Ziffern (wie bei `diese
+            … Zahlen`).
+            Der Text an der Einbindung („… da die Bibliothek mit zwei
+            unterschiedlichen Pfaden dem Kompiler übergeben wurde.“) ist
+            unverändert geblieben, auch wenn die Bibliothek mehr als zweimal
+            oder zweimal mit demselben Pfad übergeben wurde.
+Frage(n):   1. Was steht bei mehr als zwei Dateien anstelle von „zwei“?
+            2. Bleibt der Text an der Einbindung bei mehr als zwei Dateien und
+            bei gleichem Pfad unverändert?
+Optionen:   Zu 1: (a) Die Anzahl als Zahlwort bis „zwölf“, darüber in Ziffern
+            (eingearbeitet).
+            (b) Die Anzahl immer in Ziffern.
+            (c) Das Wort „mehrere“.
+            Zu 2: (a) Ja, unverändert (eingearbeitet).
+            (b) Nein (bitte Wortlaut).
+Antwort:
+1) Option (a)
+2) Option (a), sofern die Anzahl geupdatet wird, und nicht überall `zwei` steht, sondern die tatsächliche Anzahl der übergebenen Bibliotheken mit dem gleichen Namen übereinstimmt.
+
+--------------------------------------------------------------------------------
+FF-284  Byte-Summe des Leerraums beim zweiten Operanden: Geltung
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-277; REQ-SYN-14, REQ-SYN-02
+Problem:    Eingearbeitet ist Option (a): Bei der Multiplikation zweier
+            Zahl-Strings wird die Byte-Summe des Leerraums des zweiten Operanden
+            zu dessen Zahl gezählt (`" 3 "` zählt als 67; `"5"` mal `" 3 "` →
+            `"335"`; `" 5 "` mal `" 3 "` → 335 mit 67 Leerzeichen je Seite; ein
+            Tabulator zählt 9). Die Zusatzfrage aus FF-277, ob das auch gilt,
+            wenn das Ergebnis in einer Zahl gespeichert wird, ist unbeantwortet.
+            Eingearbeitet ist: nur bei einem Text als Ziel; in einer Zahl
+            gespeichert bleibt `" 5 "` mal `" 3 "` die Zahl 15, weil dort der
+            Leerraum nach der allgemeinen Regel nicht zählt.
+            Offen ist auch, ob die Regel gilt, wenn der erste Operand kein
+            Zahl-String ist (`"ab"` mal `" 3 "`) oder eine Zahl (`5` mal `" 3
+            "`). Eingearbeitet ist: nein, nur bei zwei Zahl-Strings; `"ab"` mal
+            `" 3 "` ergibt `"ababab"`, `5` mal `" 3 "` ergibt wie bisher
+            `"     15     "` (der Leerraum je Seite fünfmal).
+Frage(n):   1. Was ergibt `" 5 "` mal `" 3 "`, wenn das Ergebnis in einer Zahl
+            gespeichert wird?
+            2. Wie oft wird `"ab"` bei `"ab"` mal `" 3 "` wiederholt?
+            3. Was ergibt `5` mal `" 3 "` in einem Text gespeichert?
+Optionen:   Zu 1: (a) 15 (eingearbeitet). (b) 335.
+            Zu 2: (a) 3-mal (eingearbeitet). (b) 67-mal.
+            Zu 3: (a) 15 mit fünffachem Leerraum je Seite (eingearbeitet). (b)
+            335 (5 mal 67), bitte mit Angabe des Leerraums.
+Antwort:
+1) Option (a)
+2) Option (a)
+3) Option (a)
+
+--------------------------------------------------------------------------------
+FF-285  Rundungswarnung: Beschreibung des Elements
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-278 (1); REQ-SYN-02, REQ-SYN-12, REQ-SYN-13,
+            Fehlermeldungen.hpp
+Problem:    Für Elemente und Felder steht für `<Variablenname>` jetzt eine
+            Beschreibung. Die Antwort nennt die Beispiele `Position 2 der Liste
+            Flurina` und `Feld Alter von Paul`. Eingearbeitet ist: Liste
+            `Position <Position> der Liste <Name>`, Array `Position <Position>
+            des Arrays <Name>`, zweidimensionales Array `Position <Position> in
+            der Zeile <Zeile> des Arrays <Name>`, Strukturfeld `Feld <Feldname>
+            von <Name>`. Die Beschreibung lautet immer so, auch wenn in der
+            Anweisung eine andere Schreibweise steht (`Das zweite Feld vom Regal
+            …`). Steht die Position beim Kompilieren nicht fest oder wird ohne
+            Position gespeichert (Hinzufügen zu einer Liste), entfällt sie:
+            `Liste <Name>` bzw. `Array <Name>`.
+            Die Warnung lautet damit z. B. „… in die Ganzzahlvariable 'Position
+            2 der Liste Flurina' zu speichern.“
+Frage(n):   1. Stimmen die Formen für Arrays und zweidimensionale Arrays?
+            2. Was steht, wenn die Position beim Kompilieren nicht feststeht?
+            3. Bleibt das Wort „Ganzzahlvariable“ vor der Beschreibung stehen?
+Optionen:   Zu 2: (a) Die Beschreibung ohne Position (eingearbeitet).
+            (b) Der Name der Variable, die die Position angibt (`Position Emma
+            der Liste Flurina`).
+            Zu 3: (a) Ja (eingearbeitet). (b) Nein (bitte Wortlaut).
+Antwort:
+1) Ja
+2) Option (a), sowohl bei einer nicht feststehenden Position, als auch beim Speichern ohne Position (Hinzufügen zu einer Liste). Steht bei einem zweidimensionalen Array nur die Position oder nur die Zeile nicht fest, sollten beide Angaben entfallen, und es steht nur `Array <Name>`. Ist der Wert der Variable, die die Position angibt, beim Kompilieren deterministisch ermittelbar, steht die Position fest und sollte als Zahl angezeigt werden.
+3) Option (a)
+
+--------------------------------------------------------------------------------
+FF-286  Umwandlungswarnungen: Laufzeit und Wertnomen
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-280 (1), (2); REQ-SYN-02, REQ-SYN-10, REQ-SYN-13,
+            REQ-SEM-06, Fehlermeldungen.hpp
+Problem:    (1) Für `WARNUNG_STRING_IN_ZAHL_BYTE_SUMME` und
+            `WARNUNG_STRING_IN_ZAHL` gibt es jetzt Gegenstücke zur Laufzeit
+            (`WARNUNG_LAUFZEIT_STRING_IN_ZAHL_BYTE_SUMME`,
+            `WARNUNG_LAUFZEIT_STRING_IN_ZAHL`) mit demselben Text ohne Datei,
+            Zeile und Spalte, auf stderr. Wann sie erscheinen, musste festgelegt
+            werden: Steht der Inhalt des Strings beim Kompilieren nicht fest (z.
+            B. nach einer Eingabe), gibt der Kompiler keine der beiden Warnungen
+            aus, und das erzeugte Programm gibt bei der Umwandlung die passende
+            aus. Das gilt überall, wo ein String in eine Zahl umgewandelt wird,
+            nicht nur bei der Suche.
+            (2) Die beiden Warnungen für Wertnomen sind wörtlich eingearbeitet.
+            Festgelegt werden musste: `<Wertnomen>` ist das Wertnomen so, wie es
+            in der Anweisung steht, ohne Artikel oder Possessivpronomen
+            (`Flurina sagt ihren Namen.` → `Namen`). `<Wert>` ist der Wert vor
+            der Umwandlung; steht er beim Kompilieren nicht fest, steht dort der
+            Standardwert des Typs (wie bei „heißt“). Bei der Umwandlung von Text
+            nach Zahl erscheint nur die Warnung für das Wertnomen, nicht
+            zusätzlich die Warnung „String wird implizit in eine Zahl
+            konvertiert …“. Beim Suchen (REQ-SYN-13) gelten weiter die dortigen
+            Warnungen und nicht die für Wertnomen.
+Frage(n):   1. Gibt der Kompiler keine Warnung aus, wenn der Inhalt des Strings
+            erst zur Laufzeit feststeht, und erscheint sie dann bei jeder
+            Umwandlung zur Laufzeit (in einer Schleife also mehrfach)?
+            2. Steht für `<Wertnomen>` die Form aus der Anweisung oder die
+            Grundform (`Namen` oder `Name`)?
+            3. Erscheint bei Text nach Zahl zusätzlich die Warnung aus
+            REQ-SYN-02?
+            4. Braucht die Warnung für Wertnomen ein Gegenstück zur Laufzeit,
+            wenn der Wert beim Kompilieren nicht feststeht?
+Optionen:   Zu 1: (a) Ja, nur zur Laufzeit und bei jeder Umwandlung
+            (eingearbeitet).
+            (b) Der Kompiler warnt zusätzlich einmal (bitte Wortlaut).
+            Zu 2: (a) Die Form aus der Anweisung (eingearbeitet). (b) Die
+            Grundform.
+            Zu 3: (a) Nein, nur die Warnung für das Wertnomen (eingearbeitet).
+            (b) Ja, beide.
+            Zu 4: (a) Nein, der Kompiler warnt mit dem Standardwert
+            (eingearbeitet). (b) Ja (bitte Wortlaut).
+Antwort:
+1) Option (a)
+2) Option (b)
+3) Option (a)
+4) Option (a)
+
+--------------------------------------------------------------------------------
+FF-287  Programmende und Funktionsende: Folgefälle
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-282 (1), (2), (4); REQ-SEM-07, REQ-SEM-03, REQ-SYN-07,
+            EBNF `program_end`, `function_end`
+Problem:    REQ-SEM-07 heißt jetzt „Programmende und Funktionsende“.
+            Eingearbeitet ist: `Das Programm endet hier.` darf außerhalb von
+            Funktionen auch im Block einer Verzweigung oder Schleife stehen und
+            beendet das Programm dort mit dem Exit-Code 0; als fester Endpunkt
+            zählt nur eine Anweisung auf oberster Ebene. Der Text hinter dem
+            festen Endpunkt wird weder geprüft noch kompiliert noch ausgeführt.
+            `Die Funktion endet hier.` beendet den Aufruf und gibt den
+            Standardwert des Rückgabetyps zurück. Dabei musste Folgendes
+            festgelegt werden:
+            (1) Pflicht: „Es sollten grundsätzlich die gleichen Antworten
+            gelten“ könnte heißen, dass jede Funktion einen festen Endpunkt
+            braucht. Eingearbeitet ist: `Die Funktion endet hier.` ist keine
+            Pflicht; eine Funktion endet wie bisher mit einer Rückgabe oder am
+            Ende ihres Körpers. Die Beispiele mit Funktionen sind deshalb
+            unverändert.
+            (2) Vertauschte Anweisungen: `Das Programm endet hier.` in einem
+            Funktionskörper und `Die Funktion endet hier.` außerhalb sind je ein
+            Fehler (Exit-Code 6). Ein Wortlaut fehlt; in Fehlermeldungen.hpp
+            steht dafür noch nichts.
+            (3) Ignorieren: Ignoriert wird nur der Text hinter dem festen
+            Endpunkt auf oberster Ebene des Hauptprogramms und der Rest eines
+            Funktionskörpers hinter `Die Funktion endet hier.` direkt im Körper.
+            Funktionen, Strukturen, Variablen, ein Marker oder Einbindungen
+            dahinter existieren nicht; die Prüfungen der ganzen Datei
+            (Dateiendung, Codierung) bleiben. Steht die Anweisung in einem
+            Block, werden die Anweisungen dahinter im selben Block geprüft und
+            kompiliert, aber nie ausgeführt.
+            (4) Bibliotheken: Dort hat `Das Programm endet hier.` keine Wirkung;
+            der Text dahinter wird in der Bibliothek normal geprüft und
+            weitergegeben. Dieselbe Datei verhält sich damit als Hauptprogramm
+            (Text dahinter ignoriert) und als Bibliothek (Text dahinter gilt)
+            unterschiedlich.
+            (5) Rückgabe: Der Rückgabetyp ergibt sich nur aus den Rückgaben
+            (`gibt … zurück`); hat die Funktion keine, ist er `void`. Gibt die
+            Funktion sonst eine Struktur zurück, erhält jedes Feld den
+            Standardwert seines Typs.
+Frage(n):   1. Braucht jede Funktion die Anweisung `Die Funktion endet hier.`
+            (mit welchem Fehlertext, wenn sie fehlt)?
+            2. Wie lauten die Fehler für die vertauschten Anweisungen?
+            3. Wird in einer Bibliothek der Text hinter `Das Programm endet
+            hier.` ebenfalls ignoriert?
+            4. Werden Anweisungen, die in einem Block hinter der Anweisung
+            stehen, ebenfalls ignoriert?
+            5. Was gibt `Die Funktion endet hier.` zurück, wenn die Funktion
+            sonst eine Struktur zurückgibt?
+Optionen:   Zu 1: (a) Nein, keine Pflicht (eingearbeitet).
+            (b) Ja, jede Funktion braucht sie direkt im Körper (dann werden alle
+            Beispiele mit Funktionen angepasst).
+            Zu 2: Vorschlag: „Die Anweisung 'Das Programm endet hier.' darf
+            nicht in einer Funktion stehen. In einer Funktion lautet sie 'Die
+            Funktion endet hier.'.“ und „Die Anweisung 'Die Funktion endet
+            hier.' darf nur in einer Funktion stehen.“
+            Zu 3: (a) Nein, in der Bibliothek gilt der Text dahinter
+            (eingearbeitet).
+            (b) Ja, er wird auch dort ignoriert und nicht weitergegeben.
+            Zu 4: (a) Nein, sie werden geprüft und kompiliert, aber nie
+            ausgeführt (eingearbeitet).
+            (b) Ja, der Rest des Blocks wird ignoriert.
+            Zu 5: (a) Eine Struktur mit den Standardwerten in jedem Feld
+            (eingearbeitet).
+            (b) Das ist ein Fehler (bitte Wortlaut).
+Antwort:
+1) Option (a)
+2) `Das Programm endet hier.` innerhalb einer Funktion: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Anweisung 'Das Programm endet hier.' darf nur außerhalb einer Funktion verwendet werden. Innerhalb einer Funktion lautet die Anweisung 'Die Funktion endet hier.'.`
+`Die Funktion endet hier.` außerhalb einer Funktion: `[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Anweisung 'Die Funktion endet hier.' darf nur innerhalb einer Funktion verwendet werden. Außerhalb einer Funktion lautet die Anweisung 'Das Programm endet hier.'.`
+Die Texte gelten auch für die Synonyme, und nennen immer die Grundform der Anweisung. Beides sind nur Fehler des Kompilers, einen Laufzeitfehler dafür gibt es nicht.
+3) Option (b)
+4) Option (b). Die Klammer für die Funktion ist in diesem Fall nur dafür da, um zu zeigen bis wohin ignoriert wird.
+5) Option (a)
+
+--------------------------------------------------------------------------------
+FF-288  Synonyme für Programmende und Funktionsende
+--------------------------------------------------------------------------------
+Status:     OFFEN
+Bezug:      Antwort FF-282 (5); REQ-SEM-07, Synonyme.md Abschnitte 11 und 12,
+            EBNF `end_phrase`
+Problem:    Für `Das Programm endet hier.` sind fünf Varianten festgelegt und in
+            Synonyme.md (Abschnitt 11, Zeile „Programmende“) eingetragen: `Das
+            Programm ist hier zu Ende.`, `Das Programm hört hier auf.`, `Das
+            Programm wird hier beendet.`, `Das Programm stoppt hier.`, `Das
+            Programm endet an dieser Stelle.` Alle beginnen mit `Das Programm`,
+            damit kein Satzanfang wie `Hier …` mit einem Variablennamen
+            verwechselt werden kann.
+            Weil für `Die Funktion endet hier.` dieselben Antworten gelten
+            sollen, sind dieselben fünf Varianten mit `Die Funktion` eingetragen
+            (Zeile „Funktionsende“). Dadurch ist `Funktion` ein neues
+            Schlüsselnomen (Abschnitt 12) und als Name einer Variable oder
+            Funktion nicht mehr verwendbar.
+Frage(n):   1. Sind die fünf Varianten für das Programmende in Ordnung?
+            2. Sollen dieselben Varianten für das Funktionsende gelten?
+            3. Ist es in Ordnung, dass `Funktion` damit ein reserviertes Wort
+            ist?
+Optionen:   Zu 2: (a) Ja (eingearbeitet). (b) Nein, nur `Die Funktion endet
+            hier.`
+Antwort:
+1) Ja
+2) Ja, nur das Statt `Das Programm` `Die Funktion` verwendet werden sollte.
+3) Ja
+
+================================================================================
+ Ende der Follow-up-Fragen (Iteration 25) – 6 offen
+================================================================================

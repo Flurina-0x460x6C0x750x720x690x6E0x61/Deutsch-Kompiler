@@ -85,6 +85,12 @@
 // (REQ-MOD-07, NFR-03).
 #define FEHLER_ZWEI_BIBLIOTHEKEN_GLEICHER_NAME "[FEHLER]: Es wurden dem Kompiler mit <Datei 1> und <Datei 2> zwei Bibliotheken mit dem gleichen Namen übergeben."
 
+// Gilt statt des vorigen Texts, wenn mehr als zwei Dateien mit demselben
+// Bibliotheknamen übergeben wurden: Alle Dateien werden genannt, die Punkte
+// stehen für die weiteren Dateinamen; <Anzahl> ist die Zahl der Dateien als
+// Zahlwort bis zwölf, darüber in Ziffern (REQ-MOD-07).
+#define FEHLER_MEHRERE_BIBLIOTHEKEN_GLEICHER_NAME "[FEHLER]: Es wurden dem Kompiler mit <Datei 1>, <Datei 2>, <Datei 3> ... und <Datei n> <Anzahl> Bibliotheken mit dem gleichen Namen übergeben."
+
 // Ohne Zeile und Spalte: Der Fehler entsteht beim Aufruf des Kompilers und
 // nicht im Programmcode; als <Datei> steht der absolute Pfad des doppelt
 // übergebenen Hauptprogramms. Ohne Namen in Anführungszeichen, weil das
@@ -127,7 +133,13 @@
 #define FEHLER_KOMMAZAHLRECHNUNG_AUSSERHALB_WERTEBEREICH "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Ergebnis der Kommazahlrechnung liegt außerhalb des Wertebereichs und würde ±Unendlich werden."
 #define FEHLER_GANZZAHL_AUSSERHALB_WERTEBEREICH "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Ganzzahlen geht von '-2^{255}' bis '2^{255} - 1'."
 #define FEHLER_GLEITKOMMAZAHL_AUSSERHALB_WERTEBEREICH "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Literal>' liegt außerhalb des gültigen Wertebereichs. Der Wertebereich für 256-Bit-Gleitkommazahlen geht von '-1,61 × 10^{78913}' bis '+1,61 × 10^{78913}'."
-#define WARNUNG_ZAHL_BEI_HEISST_IN_TEXT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl <Wert> wird bei „heißt“ in einen Text umgewandelt."
+#define WARNUNG_ZAHL_BEI_HEISST_IN_TEXT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Wert>' wird bei „heißt“ in einen Text umgewandelt."
+// Ein Wertnomen passt nicht zum Typ der Variable (REQ-SYN-10). <Wert> ist der
+// Wert vor der Umwandlung, <Wertnomen> das Wertnomen so, wie es in der
+// Anweisung steht. Beim Suchen in Listen, Arrays und Strukturen gelten
+// stattdessen die Warnungen aus REQ-SYN-13.
+#define WARNUNG_ZAHL_FUER_WERTNOMEN_IN_TEXT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Wert>' wird für das Wertnomen '<Wertnomen>' in einen Text umgewandelt."
+#define WARNUNG_TEXT_FUER_WERTNOMEN_IN_ZAHL "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Der Text '<Wert>' wird für das Wertnomen '<Wertnomen>' in eine Zahl umgewandelt."
 #define FEHLER_ZUWEISUNG_OHNE_WERT "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, '<Variablenname>' einen Wert zuzuweisen, jedoch fehlt der Wert."
 #define FEHLER_TYPWECHSEL_BESTEHENDER_VARIABLE "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, eine bestehende Variable mit dem Typ <Typ der Variable> in einen anderen Typ umzuwandeln <Typ, in den die Variable konvertiert werden sollte>."
 #define WARNUNG_VARIABLE_HAT_NOCH_KEINEN_WERT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Variable <Name> hat hier noch keinen Wert."
@@ -142,9 +154,17 @@
 // der üblichen Form.
 #define WARNUNG_STRING_IN_ZAHL "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: String wird implizit in eine Zahl konvertiert."
 
+// Gegenstücke der beiden vorigen Warnungen zur Laufzeit, ohne Datei, Zeile und
+// Spalte: Steht der Inhalt des Strings beim Kompilieren nicht fest, gibt
+// nicht der Kompiler, sondern das erzeugte Programm die passende Warnung aus
+// (REQ-SYN-02, REQ-SEM-06, NFR-03).
+#define WARNUNG_LAUFZEIT_STRING_IN_ZAHL_BYTE_SUMME "[WARNUNG]: String wird implizit in eine Zahl konvertiert (UTF-8-Byte-Summe)."
+#define WARNUNG_LAUFZEIT_STRING_IN_ZAHL "[WARNUNG]: String wird implizit in eine Zahl konvertiert."
+
 // Gilt auch für Elemente von Listen und Arrays aus Ganzzahlen und für
-// Ganzzahlfelder von Strukturen; <Variablenname> ist dann der Name der Liste,
-// des Arrays bzw. der Strukturvariable (REQ-SYN-02).
+// Ganzzahlfelder von Strukturen; für <Variablenname> steht dann eine
+// Beschreibung des Elements, z. B. „Position 2 der Liste Flurina“,
+// „Position 2 des Arrays Regal“ oder „Feld Alter von Paul“ (REQ-SYN-02).
 #define WARNUNG_GLEITKOMMAZAHL_IN_GANZZAHLVARIABLE "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, '<Gleitkommazahl>' in die Ganzzahlvariable '<Variablenname>' zu speichern. Es wird der Wert '<Ganzzahlwert nach der Rundung>' in die Variable gespeichert."
 
 // Ohne Datei, Zeile und Spalte und ohne Variablennamen: Diese Warnung stammt
@@ -189,17 +209,21 @@
 
 #define FEHLER_TEXT_WENIGER_ALS_NULL_MAL "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, einen Text weniger als null mal auszugeben."
 #define WARNUNG_MIT_TEXTEN_MULTIPLIZIERT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird mit Texten multipliziert."
-#define WARNUNG_TEXT_GLEITKOMMAZAHL_MAL_WIEDERHOLT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Der Text '<Text>' in der Variable '<Variablenname>' wird versucht '<Gleitkommazahl>' mal zu wiederholen. Der Text wird '<Wert nach der Rundung>' mal wiederholt."
+#define WARNUNG_TEXT_GLEITKOMMAZAHL_MAL_WIEDERHOLT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, den Text '<Text>' in der Variable '<Variablenname>' '<Gleitkommazahl>' mal zu wiederholen. Der Text wird '<Wert nach der Rundung>' mal wiederholt."
+
+// Gilt statt des vorigen Texts, wenn der wiederholte Text als Literal in der
+// Anweisung steht; es gibt dann keine Variable, in der er steht (REQ-SYN-14).
+#define WARNUNG_TEXTLITERAL_GLEITKOMMAZAHL_MAL_WIEDERHOLT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, den Text '<Text>' '<Gleitkommazahl>' mal zu wiederholen. Der Text wird '<Wert nach der Rundung>' mal wiederholt."
 
 // Ohne Datei, Zeile und Spalte und ohne Variablennamen: Diese Warnung stammt
 // nicht vom Kompiler, sondern vom erzeugten Programm zur Laufzeit (REQ-SYN-14,
 // REQ-SEM-06, NFR-03).
-#define WARNUNG_LAUFZEIT_TEXT_GLEITKOMMAZAHL_MAL_WIEDERHOLT "[WARNUNG]: Der Text '<Text>' wird versucht '<Gleitkommazahl>' mal zu wiederholen. Der Text wird '<Wert nach der Rundung>' mal wiederholt."
+#define WARNUNG_LAUFZEIT_TEXT_GLEITKOMMAZAHL_MAL_WIEDERHOLT "[WARNUNG]: Es wird versucht, den Text '<Text>' '<Gleitkommazahl>' mal zu wiederholen. Der Text wird '<Wert nach der Rundung>' mal wiederholt."
 
 #define FEHLER_DIVISION_DURCH_NULL "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Du hast versucht, durch 0 zu teilen."
 #define FEHLER_RUECKGABE_OHNE_ERGEBNIS "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, ein Ergebnis zurückzugeben, obwohl in der Funktion kein Ergebnis berechnet wurde."
 #define FEHLER_ERGEBNIS_OHNE_RECHNUNG "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, auf das Ergebnis einer Rechnung zuzugreifen, wo noch keine Rechnung ausgeführt wurde."
-#define WARNUNG_ZAHL_BEI_DIESE_TEXTE_IN_TEXT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl <Wert> wird bei „diese … Texte“ in einen Text umgewandelt."
+#define WARNUNG_ZAHL_BEI_DIESE_TEXTE_IN_TEXT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Zahl '<Wert>' wird bei „diese … Texte“ in einen Text umgewandelt."
 // Nur ein Fehler des Kompilers: Der Typ jedes Werts steht beim Kompilieren
 // fest, einen Laufzeitfehler dafür gibt es nicht (REQ-SYN-14).
 #define FEHLER_MULTIPLIZIERT_DIESE_TEXTE_ZAHL "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Bei „multipliziert diese … Texte“ muss jeder Wert ein Text sein. Der Wert '<Wert>' ist jedoch eine Zahl."
@@ -226,10 +250,11 @@
 #define FEHLER_LEERE_LISTE_WERT_AUSWAEHLEN "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Es wird versucht, aus der leeren Liste '<Listenname>' einen Wert auszuwählen."
 
 // =============================================================================
-// Programmende (REQ-SEM-07)
+// Programmende und Funktionsende (REQ-SEM-07)
 // =============================================================================
 
-// Ohne Zeile und Spalte: Die Anweisung „Das Programm endet hier.“ fehlt, es
+// Ohne Zeile und Spalte: Die Anweisung „Das Programm endet hier.“ (oder eines
+// ihrer Synonyme) fehlt auf oberster Ebene des Hauptprogramms, es
 // gibt also keine Stelle im Quelltext; vor dem Text steht nur der Dateiname
 // des Hauptprogramms. Gilt auch für ein leeres Hauptprogramm (REQ-FILE-08,
 // NFR-03).
