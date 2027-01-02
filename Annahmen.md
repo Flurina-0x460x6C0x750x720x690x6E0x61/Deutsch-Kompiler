@@ -99,7 +99,8 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 - `FEHLER_EINZELWERT_FUER_STRUKTUR` nennt den Strukturnamen.
 - `länger` und `kürzer` zwischen Text und Zahl vergleichen Textlängen.
 - Texte über 1 MiB werden erst zur Laufzeit gebildet, nicht schon beim Kompilieren.
-- Automatische Parameternamen überspringen Namen, die in derselben Funktion schon vergeben sind.
+- Automatische Parameternamen überspringen Namen, die in derselben Funktion schon vergeben sind oder mit einem
+  vergebenen ein Genitivpaar bilden (`As` neben `A`).
 - Bei `den Wert` in Strukturen zählen die Felder, deren Art zum gesuchten Wert passt, sonst alle.
 - Arrays mit mehr als 2^63 / 64 Feldern ergeben `FEHLER_ARRAYGROESSE`.
 - Dieselbe Deklaration noch einmal ändert den Wert nicht, auch nicht bei Listen.

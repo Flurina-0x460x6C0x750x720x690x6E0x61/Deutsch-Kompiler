@@ -22,7 +22,8 @@ tests/integration/
 
 Namen: `B<Nr>_…` für die Beispiele aus Abschnitt 6 der Spezifikation (mit
 Buchstaben hinter der Nummer für Abwandlungen), `E<Nr>_…` für Fehlerfälle und
-Grenzfälle. Neue Dateien in `beispiele/` werden automatisch registriert.
+Grenzfälle, `U1_…`/`U2_…` für Fälle, die unabhängig nur aus der Spezifikation
+entstanden sind, `R_…` für Regressionstests zu behobenen Fehlern. Neue Dateien in `beispiele/` werden automatisch registriert.
 
 Aufruf: `ctest --test-dir <Build-Ordner> -L integration`; ein einzelner Test mit
 `-R integration.B01`.
