@@ -49,6 +49,12 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 - Elemente und Felder werden nur mit den Formen der EBNF zugewiesen (`Das Feld Alter der Struktur Paul ist 5.`);
   `Pauls Alter ist 5.` ist ungültig.
 - `tuscheln` und `leise sprechen` gelten auch bei einem einzelnen Subjekt, weil Synonyme.md sie als Grundformen nennt.
+- In Funktionskörpern darf bei `zählt … zusammen` das Trennzeichen zwischen zwei Werten fehlen (`zählt A B zusammen`).
+  Könnten zwei Wörter auch ein Feldzugriff sein, gilt der Feldzugriff: `zählt Pauls Alter zusammen` nennt einen Wert.
+- Bei einem Plural-Subjekt gilt neben `werden nun der Wert … übergeben` auch `wird nun der Wert … übergeben`, weil
+  grammatisch `der Wert` das Subjekt ist.
+- `er`, `sie` und `es` als Subjekt stehen immer für eine einzelne Variable; das Verb steht dann in der Einzahl
+  (`schenkt sie`, nicht `schenken sie`).
 - Nach `heißt` ohne Klammern ist jede andere Operation als `+` oder `plus` ein Syntaxfehler.
 - Im Verlustteil von `befördert … und verliert dabei …` gelten auch die Synonyme von `verliert`.
 - Eine Funktion besitzt höchstens 1000 Parameter.
@@ -76,6 +82,9 @@ Code. Herkunft und Abwägung: `docs/Auswertung_Fragen.md` und `docs/Auswertung_S
 - `länger` und `kürzer` vergleichen bei Texten die Anzahl der Zeichen (Codepoints).
 - Ganze Listen, Arrays und Strukturen können nicht verglichen, ganze Arrays und Strukturen nicht ausgegeben werden.
 - Enthält ein Platzhalter einer Frage mehrere Operationen, gilt für sie dieselbe Rangfolge wie für Fragewörter.
+- Plural-Subjekte (REQ-LEX-09) beim Weitergeben von Listen: `Anna und Paula übergeben Emma ihre Liste.` hängt die Werte
+  beider Listen in dieser Reihenfolge aneinander. `zeigen … diese Liste` ist mit zwei Subjekten ein Fehler, weil ein Name
+  nur auf eine Liste verweisen kann. Ebenso haben Definition, Parameter und Rückgabe einer Funktion nur ein Subjekt.
 - Ein Strukturname darf nicht zugleich Variable oder Funktion derselben Datei sein.
 
 ## Rechnen

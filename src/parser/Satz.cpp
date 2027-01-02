@@ -100,4 +100,16 @@ bool istZahl(const Satz& s, std::size_t i) {
            ((s[i].art == TokenArt::WORT_KLEIN || i == s.satzanfang) && lexer::zahlwortwert(phrasenwort(s, i)).has_value());
 }
 
+bool istPlural(const Satz& s, Bereich b) {
+    if (istWort(s, b.anfang, "beide")) {
+        return true;
+    }
+    for (std::size_t i = b.anfang; i < b.ende; ++i) {
+        if (istWort(s, i, "und") || (i == b.anfang + 1 && istWort(s, i, "zwei"))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace deutsch::parser

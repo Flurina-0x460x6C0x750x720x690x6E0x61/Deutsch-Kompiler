@@ -175,8 +175,8 @@ const std::vector<Initform>& initformen() {
     static const std::vector<Initform> ALLE = [] {
         std::vector<Initform> alle;
         static constexpr std::pair<std::string_view, Verbgruppe> TEXTE[] = {
-            {"besitzt {ART:a} {FN:f} {W:w} [ {E:e} ]", Verbgruppe::HAT_DEN_WERT},
-            {"hat {ART:a} {FN:f} von {W:w} [ {E:e} ]", Verbgruppe::HAT_DEN_WERT},
+            {"besitzt|besitzen {ART:a} {FN:f} {W:w} [ {E:e} ]", Verbgruppe::HAT_DEN_WERT},
+            {"hat|haben {ART:a} {FN:f} von {W:w} [ {E:e} ]", Verbgruppe::HAT_DEN_WERT},
             {"{FN:f} ist {W:w} [ {E:e} ]", Verbgruppe::IST}};
         for (const auto& [text, verb] : TEXTE) {
             for (Muster& m : uebersetze(text)) {
@@ -188,8 +188,8 @@ const std::vector<Initform>& initformen() {
     return ALLE;
 }
 
-/** @brief Baut Feldinitialisierungen ab einer Stelle. @param b Satzbau. @param i Anfang. @param ende Ende. @param struktur Strukturname. @param felder Ziel. @return true, wenn der ganze Rest passt. */
-bool feldinits(Satzbau& b, std::size_t i, std::size_t ende, const std::string& struktur, std::vector<ast::FeldInit>& felder) {
+/** @brief Baut Feldinitialisierungen ab einer Stelle. @param b Satzbau. @param i Anfang. @param ende Ende. @param struktur Strukturname. @param plural Die Verben stehen wegen eines Plural-Subjekts im Plural. @param felder Ziel. @return true, wenn der ganze Rest passt. */
+bool feldinits(Satzbau& b, std::size_t i, std::size_t ende, const std::string& struktur, bool plural, std::vector<ast::FeldInit>& felder) {
     const Satz& s = b.satz();
     for (std::size_t k = i + 1; k <= ende; ++k) {
         if (k != ende && s[k].art != TokenArt::KOMMA && !istWort(s, k, "und")) {
@@ -204,6 +204,10 @@ bool feldinits(Satzbau& b, std::size_t i, std::size_t ende, const std::string& s
             if (!gut || (form.verb == Verbgruppe::IST && !istPronomen(s, i))) {
                 continue;
             }
+            // Bei "ist" ist das Feld das Subjekt, sonst die Strukturvariable ("besitzen", "haben").
+            if (form.verb != Verbgruppe::IST && (istWort(s, i, "besitzen") || istWort(s, i, "haben")) != plural) {
+                continue;
+            }
             ast::FeldInit init;
             init.feld = b.feldname(t['f'], struktur);
             init.wert = b.wert(t['w']);
@@ -215,7 +219,7 @@ bool feldinits(Satzbau& b, std::size_t i, std::size_t ende, const std::string& s
                 return true;
             }
             const std::size_t weiter = s[k].art == TokenArt::KOMMA && k + 1 < ende && istWort(s, k + 1, "und") ? k + 2 : k + 1;
-            if (weiter < ende && feldinits(b, weiter, ende, struktur, felder)) {
+            if (weiter < ende && feldinits(b, weiter, ende, struktur, plural, felder)) {
                 return true;
             }
             felder.pop_back();
@@ -224,12 +228,12 @@ bool feldinits(Satzbau& b, std::size_t i, std::size_t ende, const std::string& s
     return false;
 }
 
-/** @brief Baut "Paul ist eine Person, …". @param b Satzbau. @param t Treffer: v Variable, t Struktur, r Felder. @param aus Ziel. @return false, wenn die Felder nicht passen. */
+/** @brief Baut "Paul ist eine Person, …". @param b Satzbau. @param t Treffer: s Variable, t Struktur, r Felder. @param aus Ziel. @return false, wenn die Felder nicht passen. */
 bool strukturInstanz(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) {
     auto& i = neu<ast::StrukturInstanz>(b, aus);
-    i.variable = b.name(t['v']);
+    b.nameOderSubjekt(t['s'], i.variable, i.subjekt);
     i.struktur = b.name(t['t'], Rolle::STRUKTUR);
-    return !t.hat('r') || feldinits(b, t['r'].anfang, t['r'].ende, i.struktur.text, i.felder);
+    return !t.hat('r') || feldinits(b, t['r'].anfang, t['r'].ende, i.struktur.text, istPlural(b.satz(), t['s']), i.felder);
 }
 
 /** @brief Baut "Ein Spielbrett besteht aus 3 * 3 Feldern". @param b Satzbau. @param t Treffer: n Name, x erste Zahl, y zweite Zahl. @param art Elementart. @param aus Ziel. @return true. */
@@ -300,7 +304,7 @@ constexpr Regel REGELN[] = {
     {"{S:s} !hat {L:w} [ {E:e} ] {K:k}", zuweisung, MENGE},
 
     // Zuweisung eines Texts
-    {"{S:s} !heißt {W:w} [ {E:e} ]", zuweisung, HEISST},
+    {"{S:s} !heißt {W:w} [ {E:e} ] [ alt ]", zuweisung, HEISST},
     {"{S:s} !heißt {C:c}", zuweisung, HEISST},
     {"{S:s} !ist benannt {W:w}", zuweisung, HEISST},
     {"{S:s} !ist benannt {C:c}", zuweisung, HEISST},
@@ -328,12 +332,16 @@ constexpr Regel REGELN[] = {
     // Typ aus dem Wert
     {"{S:s} !hat|besitzt|erhält|bekommt|führt den Wert [ von ] {W:w} [ {E:e} ]", zuweisung, WERT},
     {"{S:s} !hat|besitzt|erhält|bekommt|führt den Wert [ von ] {C:c}", zuweisung, WERT},
+    {"{S:s} !wird nun der Wert {W:w} [ {E:e} ] übergeben|gegeben|zugewiesen|zugeteilt|überreicht|überlassen", zuweisung, WERT},
+    {"{S:s} !wird nun der Wert {C:c} übergeben|gegeben|zugewiesen|zugeteilt|überreicht|überlassen", zuweisung, WERT},
+    // Bei einem Plural-Subjekt gilt neben "werden" auch "wird", weil grammatisch "der Wert" das Subjekt ist.
     {"{S:s} ~wird nun der Wert {W:w} [ {E:e} ] übergeben|gegeben|zugewiesen|zugeteilt|überreicht|überlassen", zuweisung, WERT},
     {"{S:s} ~wird nun der Wert {C:c} übergeben|gegeben|zugewiesen|zugeteilt|überreicht|überlassen", zuweisung, WERT},
 
     // Strukturen; "besteht aus dem Text" mit Wert und Arrays stehen weiter oben
     {"ein|eine {B:n} besteht aus {REST:r}", strukturDefinition, 0, false},
-    {"{N:v} ist ein|eine {B:t} [ , {REST:r} ]", strukturInstanz, 0, false},
+    {"{S:s} !ist ein|eine {B:t}", strukturInstanz, 0, false},
+    {"{S:s} !ist {ART:a} {B:t} , {REST:r}", strukturInstanz, 0, false},
 
     // Zuweisung einer Zahl
     {"{S:s} !ist|lautet|entspricht|beträgt|misst {W:w} [ {E:e} ] [ alt ]", zuweisung, IST},

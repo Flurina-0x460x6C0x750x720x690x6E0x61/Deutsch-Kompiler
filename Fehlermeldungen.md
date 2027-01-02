@@ -1379,6 +1379,14 @@ Alle Werte einer Liste haben denselben Typ. Ganzzahlen und Gleitkommazahlen werd
 
 Der hinzugefügte Wert hat einen anderen Typ als die Liste und wird umgewandelt.
 
+### `WARNUNG_FELD_NICHT_INITIALISIERT`
+
+```text
+[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Das Feld '<Name>' von '<Variablenname>' erhält keinen Wert und behält den Standardwert.
+```
+
+Beim Anlegen einer Strukturvariable fehlt der Wert für ein Feld. Ein Feld `Name` oder `Namen` erhält stattdessen ohne Warnung den Namen der Variable.
+
 ### `WARNUNG_SCHLEIFENVARIABLE_NIE_VERAENDERT`
 
 ```text

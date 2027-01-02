@@ -80,10 +80,11 @@ void mischform(Satzbau& b, const Treffer& t, const std::vector<Aufzaehlungsglied
     zusaetze(b, t, aus);
 }
 
-/** @brief Baut "zählt A, B und C zusammen", auch mit "diese … Zahlen" darunter. @param b Satzbau. @param t Treffer: s Subjekt, l Werte. @param aus Ziel. @return false bei weniger als zwei Werten. */
+/** @brief Baut "zählt A, B und C zusammen", auch mit "diese … Zahlen" darunter. @param b Satzbau. @param t Treffer: s Subjekt, l Werte. @param aus Ziel. @return false bei nur einem Wert außerhalb einer Funktion. */
 bool zusammen(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) {
-    const std::vector<Aufzaehlungsglied> werte = zerlegeAufzaehlung(b.satz(), t['l']);
-    if (werte.size() < 2) {
+    const std::vector<Aufzaehlungsglied> werte = zerlegeAufzaehlung(b.satz(), t['l'], true);
+    // In Funktionskörpern genügt ein Wert (EBNF function_arith); die Summe ist dann dieser Wert.
+    if (werte.empty() || (werte.size() < 2 && !b.kontext().inFunktion)) {
         return false;
     }
     if (std::any_of(werte.begin(), werte.end(), [](const Aufzaehlungsglied& g) { return g.istDiese; })) {

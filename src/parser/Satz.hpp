@@ -30,6 +30,7 @@ struct Satz {
     std::size_t satzanfang = 0;                  ///< Index des ersten Worts im Satz.
     bool nachsichtig = false;                    ///< Zweiter Versuch: nimmt verbotene und kleingeschriebene Namen an, damit
                                                  ///< die genaue Meldung statt eines allgemeinen Syntaxfehlers erscheint.
+    bool inFunktion = false;                     ///< In einem Funktionskörper: Dort gilt zusätzlich EBNF function_arith.
     /** @brief Liefert ein Token. @param i Index. @return Token. */
     const Token& operator[](std::size_t i) const { return (*token)[i]; }
 };
@@ -54,6 +55,8 @@ bool istName(const Satz& s, std::size_t i);
 bool istFeldname(const Satz& s, std::size_t i);
 /** @brief Prüft auf ein Zahl-Literal oder Zahlwort. @param s Satz. @param i Index. @return true bei einer Zahl. */
 bool istZahl(const Satz& s, std::size_t i);
+/** @brief Prüft, ob ein Subjekt im Plural steht ("X und Y", "die zwei", "beide"). @param s Satz. @param b Bereich des Subjekts. @return true im Plural. */
+bool istPlural(const Satz& s, Bereich b);
 
 } // namespace deutsch::parser
 #endif // SATZ_HPP

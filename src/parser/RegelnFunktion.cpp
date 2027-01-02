@@ -14,6 +14,9 @@ namespace {
 using ast::AnweisungsArt;
 using ast::Parameterart;
 
+/// Grund bei einem Plural-Subjekt in Definition, Parameterdeklaration und Rückgabe.
+constexpr const char* FUNKTIONSNAME = "Eine Funktion hat nur einen Namen; deshalb muss hier genau ein Name das Subjekt sein.";
+
 /** @brief Meldet eine Anweisung, die nur auf oberster Ebene stehen darf. @param b Satzbau. */
 void verlangeObersteEbene(Satzbau& b) {
     if (!b.kontext().oberste) {
@@ -62,15 +65,21 @@ bool ende(Satzbau& b, const Treffer& t, int funktion, ast::Anweisungen& aus) {
     return true;
 }
 
-/** @brief Baut eine Funktionsdefinition. @param b Satzbau. @param t Treffer: n Name, z Körper. @param aus Ziel. @return true. */
+/** @brief Baut eine Funktionsdefinition. @param b Satzbau. @param t Treffer: s Name, z Körper. @param aus Ziel. @return false bei einem Pronomen. */
 bool definition(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) {
+    if (b.lehnePluralAb(t['s'], FUNKTIONSNAME, aus)) {
+        return true;
+    }
+    if (istPersonalpronomen(b.satz(), t['s'].anfang)) {
+        return false;
+    }
     verlangeObersteEbene(b);
     const std::size_t koerper = t['z'].anfang;
     if (b.satz()[koerper].zitatart != lexer::Zitatart::EINFACH) {
         b.meldeSyntax(b.stelle(koerper), "Die Schritte einer Funktion müssen in einfachen Anführungszeichen (') stehen.");
     }
     auto& f = neu<ast::Funktionsdefinition>(b, aus);
-    f.name = b.name(t['n'], Rolle::FUNKTION);
+    f.name = b.name(t['s'], Rolle::FUNKTION);
     f.koerper = b.block(koerper, {false, true, false});
     return true;
 }
@@ -106,9 +115,8 @@ bool parameterangaben(Satzbau& b, std::size_t i, std::size_t ende, ast::Paramete
     const Satz& s = b.satz();
     ast::Parameter* aktuell = nullptr;
     bool trennung = true;       // Davor stand ein Komma oder "und" (oder der Anfang).
-    bool nameOffen = false;     // Einem Namen fehlt noch "heißt" bzw. "heißen".
     bool verbOffen = false;     // "heißt" steht schon vor dem Namen.
-    bool heisst = false;        // "heißt" kam schon vor; danach darf es fehlen ("…, und die zweite "Bus"").
+    bool angabe = false;        // Der laufende Parameter hat schon eine vollständige Angabe.
     while (i < ende) {
         b.erreicht(i);
         const bool neuerParameter = i + 1 < ende && istArtikel(s, i) && lexer::ordinalwert(s[i + 1].text).has_value();
@@ -135,6 +143,7 @@ bool parameterangaben(Satzbau& b, std::size_t i, std::size_t ende, ast::Paramete
                 return false;
             }
             aktuell = &p.parameter[nummer - 1];
+            angabe = false;
             ++i;
             if (i < ende && parameterart(s[i].text)) {
                 ++i;
@@ -147,15 +156,20 @@ bool parameterangaben(Satzbau& b, std::size_t i, std::size_t ende, ast::Paramete
                 return false;
             }
             aktuell->name = b.parametername(i);
-            nameOffen = !verbOffen;
+            angabe = true;
             verbOffen = false;
             trennung = false;
             ++i;
         } else if (istWort(s, i, "heißt") || istWort(s, i, "heißen")) {
-            // Vor dem Namen ("heißt "X"") oder dahinter; "heißen" am Ende gilt für alle Namen davor.
-            verbOffen = !nameOffen;
-            nameOffen = false;
-            heisst = true;
+            // "heißt" darf vor dem Namen, dahinter, an beiden Stellen oder gar nicht stehen (EBNF param_attr);
+            // "heißen" schließt die Angaben ab und gilt für alle Namen davor.
+            const bool nachName = s[i - 1].art == TokenArt::ZITAT;
+            const bool abschluss = !trennung && (nachName || (angabe && istWort(s, i, "heißen")));
+            if (verbOffen || (!abschluss && (i + 1 >= ende || s[i + 1].art != TokenArt::ZITAT))) {
+                return false;
+            }
+            verbOffen = !abschluss;
+            angabe = false;
             trennung = false;
             ++i;
         } else {
@@ -183,13 +197,14 @@ bool parameterangaben(Satzbau& b, std::size_t i, std::size_t ende, ast::Paramete
             } else {
                 return false;
             }
+            angabe = true;
             trennung = false;
         }
     }
-    return !trennung && (!nameOffen || heisst) && !verbOffen;
+    return !trennung && !verbOffen;
 }
 
-/** @brief Baut "X nimmt zwei Zahlen, wobei …". @param b Satzbau. @param t Treffer: r alles nach dem Verb. @param aus Ziel. @return false, wenn es keine Parameterphrase ist. */
+/** @brief Baut "X nimmt zwei Zahlen, wobei …". @param b Satzbau. @param t Treffer: s Name, r alles nach dem Verb. @param aus Ziel. @return false, wenn es keine Parameterphrase ist. */
 bool parameter(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) {
     const Satz& s = b.satz();
     std::size_t i = t['r'].anfang;
@@ -202,6 +217,9 @@ bool parameter(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus
     const auto art = parameterart(s[i + 1].text);
     if (!wieViele || !art) {
         return false;
+    }
+    if (b.lehnePluralAb(t['s'], FUNKTIONSNAME, aus)) {
+        return true;
     }
     auto& p = neu<ast::ParameterDeklaration>(b, aus);
     p.parameter.resize(*wieViele);
@@ -235,8 +253,11 @@ bool parameter(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus
     return true;
 }
 
-/** @brief Baut "X gibt … zurück." @param b Satzbau. @param t Treffer: e Ergebnis oder w Wert. @param aus Ziel. @return true. */
+/** @brief Baut "X gibt … zurück." @param b Satzbau. @param t Treffer: s Name, e Ergebnis oder w Wert. @param aus Ziel. @return true. */
 bool rueckgabe(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) {
+    if (b.lehnePluralAb(t['s'], FUNKTIONSNAME, aus)) {
+        return true;
+    }
     verlangeFunktion(b);
     auto& r = neu<ast::Rueckgabe>(b, aus);
     if (t.hat('w')) {
@@ -255,7 +276,7 @@ bool rueckgabe(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus
     return true;
 }
 
-/** @brief Baut einen Aufruf. @param b Satzbau. @param t Treffer: f Funktion, r Argumente oder w ein Argument, s Ziel, u Übergebender, k Wertnomen, z zurückgebende Funktion. @param uebergabe 1 bei "Emma übergibt Flurina <Argument>". @param aus Ziel. @return true. */
+/** @brief Baut einen Aufruf. @param b Satzbau. @param t Treffer: f Funktion, r Argumente oder w ein Argument, s Ziel bzw. Übergebender, k Wertnomen, z zurückgebende Funktion. @param uebergabe 1 bei "Emma übergibt Flurina <Argument>". @param aus Ziel. @return true. */
 bool aufruf(Satzbau& b, const Treffer& t, int uebergabe, ast::Anweisungen& aus) {
     auto& a = neu<ast::Aufruf>(b, aus);
     a.funktion = b.name(t['f'], Rolle::FUNKTION);
@@ -273,14 +294,13 @@ bool aufruf(Satzbau& b, const Treffer& t, int uebergabe, ast::Anweisungen& aus) 
     if (t.hat('w')) {
         a.argumente.push_back({b.wert(t['w']), {}});
     }
-    if (t.hat('s')) {
+    if (a.istUebergabe) {
+        b.nameOderSubjekt(t['s'], a.uebergebender, a.uebergebende);
+    } else if (t.hat('s')) {
         a.ziel = b.subjekt(t['s']);
-        if (t.hat('z') && a.ziel->namen.size() == 1) {
-            a.uebergebender = a.ziel->namen.front();
+        if (t.hat('z')) {
+            b.nameOderSubjekt(t['s'], a.uebergebender, a.uebergebende);
         }
-    }
-    if (t.hat('u')) {
-        a.uebergebender = b.name(t['u']);
     }
     a.nomen = b.wort(t['k']);
     if (t.hat('z')) {
@@ -306,19 +326,19 @@ constexpr Regel REGELN[] = {
     {"die Funktion stoppt hier [ und {REST:r} ]", ende, 1, false},
     {"die Funktion endet an dieser Stelle [ und {REST:r} ]", ende, 1, false},
 
-    {"{N:n} !merkt sich : {Z:z}", definition, 0, false},
-    {"{N:n} !merkt sich folgende Schritte : {Z:z}", definition, 0, false},
-    {"{N:n} !lernt|speichert|kennt folgende Schritte : {Z:z}", definition, 0, false},
-    {"{N:n} !behält folgende Schritte im Kopf : {Z:z}", definition, 0, false},
+    {"{S:s} !merkt sich : {Z:z}", definition, 0, false},
+    {"{S:s} !merkt sich folgende Schritte : {Z:z}", definition, 0, false},
+    {"{S:s} !lernt|speichert|kennt folgende Schritte : {Z:z}", definition, 0, false},
+    {"{S:s} !behält folgende Schritte im Kopf : {Z:z}", definition, 0, false},
 
-    {"{N:n} !nimmt|übernimmt {REST:r}", parameter, 0, false},
+    {"{S:s} !nimmt|übernimmt {REST:r}", parameter, 0, false},
 
-    {"{N:n} !gibt|liefert|reicht|meldet {ER:e} zurück", rueckgabe, 0, false},
-    {"{N:n} !gibt|liefert|reicht|meldet {W:w} zurück", rueckgabe, 0, false},
+    {"{S:s} !gibt|liefert|reicht|meldet {ER:e} zurück", rueckgabe, 0, false},
+    {"{S:s} !gibt|liefert|reicht|meldet {W:w} zurück", rueckgabe, 0, false},
 
     {"{N:f} ~wird|werden [ die Zahl|Zahlen|Texte ] {R:r} gegeben|übergeben|gereicht|überreicht|geliefert|zugespielt|mitgegeben", aufruf},
     {"{S:s} !übergibt {N:f} [ die Zahl|Zahlen|Texte ] {R:r} und merkt|merken sich {ART:a} {K:k} , welches|welche|welchen|welcher {B:z} zurückgibt", aufruf},
-    {"{N:u} !übergibt {N:f} {W:w}", aufruf, 1},
+    {"{S:s} !übergibt {N:f} {W:w}", aufruf, 1},
     {"{N:f} ~wird ausgeführt|gestartet|angestoßen|durchgeführt", aufruf},
     {"{N:f} ~läuft ab", aufruf},
     {"{N:f} ~startet", aufruf},

@@ -112,7 +112,8 @@ enum class ElementArt { LISTE, ARRAY, STRUKTUR };
 /** @brief Einzelnes Element einer Liste, eines Arrays oder Feld einer Struktur (element_ref, field_ref, value_read). */
 struct ElementAusdruck : Ausdruck {
     ElementArt worin;       ///< Art des Behälters laut Phrase.
-    Name behaelter;         ///< Variable; bei "Das Regal gibt das erste Feld aus" das Subjekt.
+    Name behaelter;         ///< Variable; bei "Das Regal gibt das erste Feld aus" das Subjekt; leer bei einem Pronomen oder
+                            ///< Plural-Subjekt, dann gilt das Element jedes Subjekts der Ausgabe (REQ-LEX-09).
     AusdruckPtr position;   ///< LISTE/ARRAY: ZAHL oder NAME, ab 1.
     AusdruckPtr zeile;      ///< ARRAY: Zeile ab 1 oder nullptr.
     Name feld;              ///< STRUKTUR: Feldname.
@@ -281,6 +282,7 @@ struct FeldInit {
 /** @brief "Paul ist eine Person, …" */
 struct StrukturInstanz : Anweisung {
     Name variable;                 ///< Neue Strukturvariable.
+    std::optional<Subjekt> subjekt; ///< Gesetzt statt variable, wenn das Subjekt ein Pronomen oder Plural-Subjekt ist.
     Name struktur;                 ///< Strukturname, auch qualifiziert.
     std::vector<FeldInit> felder;  ///< Initialisierte Felder; leer bei "Paul ist eine Person.".
     /** @brief Legt den Knoten an. @param s Stelle. */
@@ -470,6 +472,7 @@ struct Aufruf : Anweisung {
     std::string nomen;                  ///< Wertnomen aus "merkt sich die Zahl" oder leer.
     bool istUebergabe = false;          ///< "Emma übergibt Flurina <Argument>": Ziel kann auch eine Variable sein.
     Name uebergebender;                 ///< Bei Formen mit übergebendem Subjekt.
+    std::optional<Subjekt> uebergebende;  ///< Gesetzt statt uebergebender, wenn es ein Pronomen oder Plural-Subjekt ist.
     Name zurueckgebende;                ///< Name nach "welches" oder leer.
     /** @brief Legt den Knoten an. @param s Stelle. */
     explicit Aufruf(Quellposition s) : Anweisung(AnweisungsArt::AUFRUF, s) {}
@@ -484,6 +487,7 @@ struct ListeAnlegen : Anweisung {
 /** @brief "A übergibt B eine Liste, auf dieser stehen die Zahlen …" */
 struct ListeUebergeben : Anweisung {
     Name geber;                          ///< A.
+    std::optional<Subjekt> subjekt;       ///< Gesetzt statt geber, wenn das Subjekt ein Pronomen oder Plural-Subjekt ist.
     Name empfaenger;                     ///< B.
     std::vector<AusdruckPtr> elemente;   ///< Werte.
     /** @brief Legt den Knoten an. @param s Stelle. */
@@ -492,6 +496,7 @@ struct ListeUebergeben : Anweisung {
 /** @brief "A schenkt B ihre Liste." */
 struct ListeWeitergeben : Anweisung {
     Name geber;                  ///< A.
+    std::optional<Subjekt> subjekt;   ///< Gesetzt statt geber, wenn das Subjekt ein Pronomen oder Plural-Subjekt ist.
     Name empfaenger;             ///< B.
     bool quelleLeeren = false;   ///< schenkt, vermacht, vererbt (REQ-SYN-03).
     /** @brief Legt den Knoten an. @param s Stelle. */
@@ -500,6 +505,7 @@ struct ListeWeitergeben : Anweisung {
 /** @brief "A zeigt B diese Liste." */
 struct ListeZeigen : Anweisung {
     Name quelle;   ///< A.
+    std::optional<Subjekt> subjekt;   ///< Gesetzt statt quelle, wenn das Subjekt ein Pronomen ist.
     Name ziel;     ///< B, wird Referenz auf A.
     /** @brief Legt den Knoten an. @param s Stelle. */
     explicit ListeZeigen(Quellposition s) : Anweisung(AnweisungsArt::LISTE_ZEIGEN, s) {}

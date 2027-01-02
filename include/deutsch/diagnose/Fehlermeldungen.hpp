@@ -374,6 +374,7 @@
 // --- Typen und Semantik ---
 #define WARNUNG_LISTE_GEMISCHT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Liste '<Listenname>' enthält Werte mit verschiedenen Typen. Alle Werte werden in den Typ <Typ> umgewandelt."
 #define WARNUNG_LISTENWERT_UMGEWANDELT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Der Wert '<Wert>' wird für die Liste '<Listenname>' in den Typ <Typ> umgewandelt."
+#define WARNUNG_FELD_NICHT_INITIALISIERT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Das Feld '<Name>' von '<Variablenname>' erhält keinen Wert und behält den Standardwert."
 #define WARNUNG_SCHLEIFENVARIABLE_NIE_VERAENDERT "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Variable '<Name>' der Schleifenbedingung wird in der Schleife nie verändert."
 #define WARNUNG_ENDLOSSCHLEIFE "[WARNUNG]: <Datei>:<Zeile>:<Spalte>: Die Schleife endet nie."
 #define FEHLER_UNBEKANNTE_FUNKTION "[FEHLER]: <Datei>:<Zeile>:<Spalte>: Die Funktion '<Name>' existiert nicht."

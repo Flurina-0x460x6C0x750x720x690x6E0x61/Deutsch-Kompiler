@@ -22,6 +22,7 @@
  */
 #include <array>
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <memory>
 #include <optional>
@@ -267,6 +268,7 @@ private:
     bool istFunktionsname(const ast::Name& name) const;
     Ziel zielVariable(const ast::Name& name, bool anlegen);
     Ziel zielElement(const ast::Ausdruck& element);
+    std::vector<ast::Name> namenVon(const ast::Subjekt& subjekt);
     std::vector<Ziel> loeseSubjektAuf(const ast::Subjekt& subjekt, bool anlegen);
     std::vector<Ziel> zweiErwaehnte(const ast::Subjekt& subjekt);
     std::optional<Ziel> bezugsziel(std::size_t nummer, const std::string& wort, Quellposition stelle);
@@ -370,7 +372,7 @@ private:
     Wert merkerwert(VarId merker, std::int64_t zahl);
     void setzeMerker(VarId merker, std::int64_t zahl);
     void schleifensteuerung(const ast::Schleifensteuerung& a);
-    void programmende(const ast::Anweisung& a);
+    void programmende();
     void verlasseSchleifen();
     void funktionsende(const ast::Anweisung& a);
     std::vector<VarId> variablenIn(const ast::Bedingung* bedingung);
@@ -385,6 +387,9 @@ private:
     Wert rufeAuf(FunktionInfo& f, const ast::Aufruf& a);
     std::vector<std::size_t> ordneZu(const FunktionInfo& f, const ast::Aufruf& a, const std::vector<Wert>& werte, bool& fehler);
     Wert uebergebe(const FunktionInfo& f, std::size_t parameter, Wert wert);
+    void merkeAufruf(const FunktionInfo& f);
+    void uebernimmWirkung(const FunktionInfo& f, const std::vector<std::optional<VarId>>& argumente, Quellposition stelle);
+    void merkeZufall();
     void pruefeRekursion(const FunktionInfo& f, const ast::Aufruf& a);
 
     // --- Sammlungen.cpp ---
@@ -397,8 +402,18 @@ private:
     void listeHinzufuegen(const ast::ListeHinzufuegen& a);
     void listeHerausnehmen(const ast::ListeHerausnehmen& a);
     void wertSuchen(const ast::WertSuchen& a);
-    void sucheInStruktur(const ast::WertSuchen& a, VarId struktur, Wert gesucht);
-    OptKonst sucheKonst(const InhaltPtr& inhalt, const OptKonst& gesucht, bool& fehlt, std::size_t& stelle) const;
+    std::optional<Ziel> definitionsziel(const ast::Name& name, TypArt art, const char* typwort);
+    enum class Suchergebnis { UNKLAR, GEFUNDEN, FEHLT };
+    static Suchergebnis sucheKonst(const InhaltPtr& inhalt, const Wert& gesucht, std::size_t& stelle);
+    Wert sucheInStruktur(const ast::WertSuchen& a, VarId struktur, Wert gesucht);
+    std::vector<std::uint32_t> suchfelder(const Strukturtyp& typ, const std::string& nomen, const Wert& gesucht) const;
+    Wert inHilfsvariable(Wert wert, const std::string& name);
+    void leere(VarId variable, Quellposition stelle);
+    std::vector<Ziel> gebende(const ast::Name& name, const std::optional<ast::Subjekt>& plural, bool anlegen);
+    void gibWeiter(const Ziel& geber, const Ziel& ziel, const std::string& name, Quellposition stelle);
+    void gibAlleWeiter(const std::vector<Ziel>& geber, const Ziel& ziel, const std::string& name, Quellposition stelle);
+    void haengeListeAn(VarId liste, VarId quelle, Inhalt& inhalt, bool& bekannt);
+    std::optional<Ziel> legeStrukturAn(const ast::Name& name, const Typ& typ);
     void wertLesen(const ast::WertLesen& a);
     void auswahl(const ast::Auswahl& a);
     void strukturdefinition(const ast::StrukturDefinition& a);
@@ -406,8 +421,8 @@ private:
     void arraydefinition(const ast::ArrayDefinition& a);
     Wert baueListe(const std::vector<Wert>& elemente, const std::string& name, std::optional<Wertart> art, Quellposition stelle);
     void fuegeHinzu(const Ziel& liste, Wert wert);
-    std::optional<VarId> verlangeListe(const Ziel& ziel);
-    Wert suchwert(Wert wert, Wertart elementart, bool& unmoeglich);
+    bool verlangeListe(const Ziel& ziel);
+    Wert suchwert(Wert wert, Wertart elementart, bool mehrereFelder, bool& unmoeglich);
     Wert position(const ast::Ausdruck& ausdruck);
     std::optional<std::size_t> festePosition(const Ziel& ziel);
     bool pruefePosition(const Ziel& ziel);
@@ -421,7 +436,7 @@ private:
     diagnose::DiagnoseSammler& sammler_;
 
     // Überleben alle Durchläufe.
-    std::vector<VarInfo> vars_;
+    std::deque<VarInfo> vars_;   ///< Referenzen auf Einträge bleiben beim Anlegen weiterer gültig.
     std::map<std::pair<const void*, std::string>, VarId> ids_;
     std::vector<std::unique_ptr<FunktionInfo>> funktionen_;
     std::vector<std::unique_ptr<StrukturInfo>> strukturen_;

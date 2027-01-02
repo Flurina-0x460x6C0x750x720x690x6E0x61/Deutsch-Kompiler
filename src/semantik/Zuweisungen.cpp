@@ -3,6 +3,7 @@
  * @brief Ziele, Zuweisungen, Rechenanweisungen sowie Ein- und Ausgabe.
  */
 #include <algorithm>
+#include <iterator>
 
 #include "Analyse.hpp"
 #include "DialogAnalyse.hpp"
@@ -242,6 +243,7 @@ void Analyse::speichere(const Ziel& ziel, Wert wert) {
         return;
     }
     haengeAn(MAnweisungArt::ZUWEISEN, modellZiel(ziel), std::move(wert.modell));
+    zustandVon(ziel.variable).ungelesen = false;   // Ein Element zu schreiben überschreibt nicht den ganzen Parameter.
     const InhaltPtr alt = inhaltVon(ziel.variable);
     const std::optional<std::size_t> platz = festePosition(ziel);
     std::shared_ptr<Inhalt> neu;
@@ -459,17 +461,8 @@ Wert Analyse::verkette(Wert erster, const std::vector<ast::Zuweisung::Folge>& fo
 
 /** @brief Übersetzt "Anna ist ein Text." (REQ-SYN-01). @param a Anweisung. */
 void Analyse::deklaration(const ast::Deklaration& a) {
-    std::vector<ast::Name> namen = a.ziel.namen;
-    if (a.ziel.art != ast::SubjektArt::NAME && a.ziel.art != ast::SubjektArt::MEHRERE) {
-        namen.clear();
-        for (const Ziel& z : loeseSubjektAuf(a.ziel, false)) {
-            if (z.art == Ziel::Art::VARIABLE) {
-                namen.push_back({vars_[z.variable].name, z.stelle});
-            }
-        }
-    }
     const char* zielwort = a.typ == ast::Deklarationstyp::TEXT ? "str" : a.typ == ast::Deklarationstyp::ZAHL ? "int" : "double";
-    for (const ast::Name& name : namen) {
+    for (const ast::Name& name : namenVon(a.ziel)) {
         if (const std::optional<VarId> v = sucheVariable(name.text)) {
             erwaehne(*v);
             const VarInfo& info = vars_[*v];
@@ -583,19 +576,26 @@ std::vector<Wert> Analyse::funktionswerte(Quellposition stelle) {
 
 /** @brief Übersetzt "addiert diese zwei Zahlen" und "multipliziert diese Texte" (REQ-SYN-14). @param a Anweisung. */
 void Analyse::werteRechnung(const ast::WerteRechnung& a) {
-    if (k_.funktion == nullptr) {
-        melde(FEHLER_ANWEISUNG_NUR_IN_FUNKTION, a.stelle);
+    if (k_.funktion == nullptr) {   // Vom Parser gemeldet.
         return;
     }
     const deu::Rechenart op = rechenart(a.op);
     const std::optional<Wertart> art = bekannteArt(a.ziel);
-    std::vector<Wert> werte = funktionswerte(a.stelle);
+    std::vector<Wert> werte = funktionswerte(a.stelle);   // Nur auf sie bezieht sich die Anzahl.
     const std::string anzahl = a.anzahl.value_or(werte.empty() ? "1" : std::to_string(werte.size()));
     if (anzahl != std::to_string(werte.size())) {
         melde(FEHLER_ANZAHL_WERTE_FALSCH, a.stelle,
               {{"Anzahl erwartet", anzahl}, {"Anzahl vorhanden", std::to_string(werte.size())}});
         loeseSubjektAuf(a.ziel, true);
         return;
+    }
+    std::vector<Wert> davor;
+    for (const ast::AusdruckPtr& operand : a.davor) {
+        davor.push_back(werteAus(*operand));
+    }
+    werte.insert(werte.begin(), std::make_move_iterator(davor.begin()), std::make_move_iterator(davor.end()));
+    for (const ast::AusdruckPtr& operand : a.danach) {
+        werte.push_back(werteAus(*operand));
     }
     bool fehler = false;
     for (Wert& w : werte) {
@@ -634,9 +634,7 @@ void Analyse::durchErgebnis(const ast::DurchErgebnis& a) {
 
 /** @brief Übersetzt "sagt eine zufällige Zahl zwischen A und B" (REQ-SEM-03). @param a Anweisung. */
 void Analyse::zufallszahl(const ast::Zufallszahl& a) {
-    if (k_.zustand.erreichbar) {
-        (k_.funktion != nullptr ? k_.funktion->zufall : hauptZufall_) = true;
-    }
+    merkeZufall();
     const bool ganz = !a.von->istKommazahl && !a.bis->istKommazahl;
     const std::optional<Wertart> erwartet = ganz ? std::nullopt : std::optional<Wertart>(Wertart::KOMMAZAHL);
     const Wert von = werteZahlAus(*a.von, erwartet);
@@ -681,18 +679,25 @@ void Analyse::ausgabe(const ast::Ausgabe& a) {
     setzeSubjekt(a.subjekt);
     const ast::Ausdruck* const altesDies = std::exchange(dies_, a.inhalt.get());
     const auto werte = [&]() -> Wert {
-        if (a.inhalt->art != ast::AusdrucksArt::NOMEN) {
-            return werteAus(*a.inhalt);
-        }
-        const auto& nomen = ast::als<ast::NomenAusdruck>(*a.inhalt);
-        if (!istPlural(a.subjekt) || k_.subjekt.size() < 2) {
-            return werteNomenAus(nomen, 0, true);
+        const auto einzeln = [&](std::size_t nummer) {
+            const std::size_t alt = std::exchange(subjektnummer_, nummer);
+            Wert x = a.inhalt->art == ast::AusdrucksArt::NOMEN
+                         ? werteNomenAus(ast::als<ast::NomenAusdruck>(*a.inhalt), nummer, true)
+                         : werteAus(*a.inhalt);
+            subjektnummer_ = alt;
+            return x;
+        };
+        const bool jeSubjekt = a.inhalt->art == ast::AusdrucksArt::NOMEN ||
+                               (a.inhalt->art == ast::AusdrucksArt::ELEMENT &&
+                                ast::als<ast::ElementAusdruck>(*a.inhalt).behaelter.text.empty());
+        if (!jeSubjekt || !istPlural(a.subjekt) || k_.subjekt.size() < 2) {
+            return einzeln(0);
         }
         // Mehrere Werte stehen wie eine Liste in einer Zeile (REQ-LEX-09).
         Wert w = ausKonst(konstAus(std::string()), a.stelle);
         const std::size_t n = k_.subjekt.size();
         for (std::size_t i = 0; i < n; ++i) {
-            Wert x = alsText(werteNomenAus(nomen, i, true));
+            Wert x = alsText(einzeln(i));
             if (x.typ.art == TypArt::FEHLER || w.typ.art == TypArt::FEHLER) {
                 w = fehlerwert(a.stelle);
                 continue;
@@ -830,9 +835,6 @@ void Analyse::befoerderung(const ast::Befoerderung& a) {
     k_.subjekt = akteur;
     if (!a.verlust) {
         return;
-    }
-    if (a.immer && k_.schleifen.empty()) {
-        melde(FEHLER_IMMER_AUSSERHALB_SCHLEIFE, a.immerStelle);
     }
     const Wert verlust = mitEinheit(*a.verlust, a.verlustEinheit, bekannteArt(a.akteur));
     const auto vermindere = [&] {

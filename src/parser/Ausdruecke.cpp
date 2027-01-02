@@ -391,4 +391,22 @@ ast::Subjekt Satzbau::subjekt(Bereich b) {
     return s;
 }
 
+void Satzbau::nameOderSubjekt(Bereich b, ast::Name& einzeln, std::optional<ast::Subjekt>& andere) {
+    ast::Subjekt s = subjekt(b);
+    if (s.art == ast::SubjektArt::NAME) {
+        einzeln = std::move(s.namen.front());
+    } else {
+        andere = std::move(s);
+    }
+}
+
+bool Satzbau::lehnePluralAb(Bereich b, const std::string& grund, ast::Anweisungen& aus) {
+    if (!istPlural(satz_, b)) {
+        return false;
+    }
+    meldeSyntax(stelle(b.anfang), grund);
+    aus.push_back(std::make_unique<ast::EinfacheAnweisung>(ast::AnweisungsArt::FEHLER, anweisungsanfang()));
+    return true;
+}
+
 } // namespace deutsch::parser

@@ -76,13 +76,10 @@ MBlock Analyse::block(const ast::Anweisungen& anweisungen, const void* knoten, b
 void Analyse::anweisung(const ast::Anweisung& a) {
     using Art = ast::AnweisungsArt;
     switch (a.art) {
-    case Art::MODUL_IMPORT:   // Auf oberster Ebene hat ihn die Modulauflösung schon ausgewertet.
-    case Art::EINSTIEGSPUNKT:
-        if (!istObersteEbene()) {
-            melde(FEHLER_ANWEISUNG_NUR_AUF_OBERSTER_EBENE, a.stelle);
-        }
+    case Art::MODUL_IMPORT:     // Hat die Modulauflösung schon ausgewertet.
+    case Art::EINSTIEGSPUNKT:   // Außerhalb der obersten Ebene vom Parser gemeldet.
         break;
-    case Art::PROGRAMMENDE: programmende(a); break;
+    case Art::PROGRAMMENDE: programmende(); break;
     case Art::FUNKTIONSENDE: funktionsende(a); break;
     case Art::DEKLARATION: deklaration(ast::als<ast::Deklaration>(a)); break;
     case Art::ZUWEISUNG: zuweisung(ast::als<ast::Zuweisung>(a)); break;
@@ -119,13 +116,7 @@ void Analyse::anweisung(const ast::Anweisung& a) {
     }
     case Art::SCHLEIFENSTEUERUNG: schleifensteuerung(ast::als<ast::Schleifensteuerung>(a)); break;
     case Art::FUNKTIONSDEFINITION: funktionsdefinition(ast::als<ast::Funktionsdefinition>(a)); break;
-    case Art::PARAMETER_DEKLARATION:   // Im Funktionskörper schon vorab verarbeitet.
-        if (k_.funktion == nullptr) {
-            melde(FEHLER_ANWEISUNG_NUR_IN_FUNKTION, a.stelle);
-        } else if (k_.bereiche.size() > 2) {
-            melde(FEHLER_SYNTAX, a.stelle, {{"Grund", "Parameter dürfen nicht in einem Block der Funktion stehen."}});
-        }
-        break;
+    case Art::PARAMETER_DEKLARATION: break;   // Im Funktionskörper schon vorab verarbeitet.
     case Art::RUECKGABE: rueckgabe(ast::als<ast::Rueckgabe>(a)); break;
     case Art::AUFRUF: aufruf(ast::als<ast::Aufruf>(a)); break;
     case Art::LISTE_ANLEGEN: listeAnlegen(ast::als<ast::ListeAnlegen>(a)); break;
@@ -192,7 +183,9 @@ void Analyse::wenn(const ast::Wenn& a, std::size_t zweig) {
     ausgabe_ = aussen;
     k_.subjekt = subjekt;
     if (bedingung.wahr) {
-        k_.zustand = *bedingung.wahr ? std::move(nachDann) : std::move(k_.zustand);
+        if (*bedingung.wahr) {
+            k_.zustand = std::move(nachDann);
+        }
         uebernimm(*bedingung.wahr ? dann : sonst);
         return;
     }
@@ -367,8 +360,7 @@ void Analyse::schrittAusBedingung(const ast::Bedingung& bedingung, std::set<VarI
 
 /** @brief Übersetzt "wird dieser Schleifendurchgang übersprungen" und "wird diese Schleife abgebrochen". @param a Anweisung. */
 void Analyse::schleifensteuerung(const ast::Schleifensteuerung& a) {
-    if (k_.schleifen.empty()) {
-        melde(FEHLER_SCHLEIFENSTEUERUNG_AUSSERHALB, a.stelle);
+    if (k_.schleifen.empty()) {   // Vom Parser gemeldet.
         return;
     }
     emittiere(a.abbruch ? MAnweisungArt::ABBRUCH : MAnweisungArt::WEITER);
@@ -388,10 +380,9 @@ void Analyse::verlasseSchleifen() {
     }
 }
 
-/** @brief Übersetzt "Das Programm endet hier." (REQ-SEM-07). @param a Anweisung. */
-void Analyse::programmende(const ast::Anweisung& a) {
-    if (k_.funktion != nullptr) {
-        melde(FEHLER_PROGRAMMENDE_IN_FUNKTION, a.stelle);
+/** @brief Übersetzt "Das Programm endet hier." (REQ-SEM-07). */
+void Analyse::programmende() {
+    if (k_.funktion != nullptr) {   // Vom Parser gemeldet.
         return;
     }
     verlasseSchleifen();
@@ -401,8 +392,7 @@ void Analyse::programmende(const ast::Anweisung& a) {
 
 /** @brief Übersetzt "Die Funktion endet hier." mit dem Standardwert des Rückgabetyps (REQ-SEM-07). @param a Anweisung. */
 void Analyse::funktionsende(const ast::Anweisung& a) {
-    if (k_.funktion == nullptr) {
-        melde(FEHLER_FUNKTIONSENDE_AUSSERHALB_FUNKTION, a.stelle);
+    if (k_.funktion == nullptr) {   // Vom Parser gemeldet.
         return;
     }
     verlasseSchleifen();

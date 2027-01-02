@@ -13,10 +13,10 @@ bool anlegen(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) 
     return true;
 }
 
-/** @brief Baut "A übergibt B eine Liste, auf dieser stehen die Zahlen …". @param b Satzbau. @param t Treffer: a Geber, b Empfänger, l Werte. @param aus Ziel. @return true. */
+/** @brief Baut "A übergibt B eine Liste, auf dieser stehen die Zahlen …". @param b Satzbau. @param t Treffer: s Geber, b Empfänger, l Werte. @param aus Ziel. @return true. */
 bool uebergeben(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) {
     auto& l = neu<ast::ListeUebergeben>(b, aus);
-    l.geber = b.name(t['a']);
+    b.nameOderSubjekt(t['s'], l.geber, l.subjekt);
     l.empfaenger = b.name(t['b']);
     for (const Aufzaehlungsglied& g : zerlegeAufzaehlung(b.satz(), t['l'])) {
         l.elemente.push_back(b.wert(g.wert));
@@ -24,19 +24,22 @@ bool uebergeben(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& au
     return true;
 }
 
-/** @brief Baut "A schenkt B ihre Liste." @param b Satzbau. @param t Treffer: a Geber, b Empfänger. @param leeren 1, wenn die Quelle geleert wird (REQ-SYN-03). @param aus Ziel. @return true. */
+/** @brief Baut "A schenkt B ihre Liste." @param b Satzbau. @param t Treffer: s Geber, b Empfänger. @param leeren 1, wenn die Quelle geleert wird (REQ-SYN-03). @param aus Ziel. @return true. */
 bool weitergeben(Satzbau& b, const Treffer& t, int leeren, ast::Anweisungen& aus) {
     auto& l = neu<ast::ListeWeitergeben>(b, aus);
-    l.geber = b.name(t['a']);
+    b.nameOderSubjekt(t['s'], l.geber, l.subjekt);
     l.empfaenger = b.name(t['b']);
     l.quelleLeeren = leeren != 0;
     return true;
 }
 
-/** @brief Baut "A zeigt B diese Liste." @param b Satzbau. @param t Treffer: a Quelle, b Ziel. @param aus Ziel. @return true. */
+/** @brief Baut "A zeigt B diese Liste." @param b Satzbau. @param t Treffer: s Quelle, b Ziel. @param aus Ziel. @return true. */
 bool zeigen(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) {
+    if (b.lehnePluralAb(t['s'], "Ein Name kann nur auf eine einzige Liste verweisen; deshalb muss hier genau eine Variable das Subjekt sein.", aus)) {
+        return true;
+    }
     auto& l = neu<ast::ListeZeigen>(b, aus);
-    l.quelle = b.name(t['a']);
+    b.nameOderSubjekt(t['s'], l.quelle, l.subjekt);
     l.ziel = b.name(t['b']);
     return true;
 }
@@ -105,25 +108,25 @@ bool auswahl(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) 
 constexpr Regel REGELN[] = {
     {"{S:s} !ist eine Liste", anlegen},
 
-    {"{N:a} !übergibt|kopiert|schenkt|überreicht|vermacht|überlässt|vererbt {N:b} eine Liste , auf dieser stehen die Zahlen {LL:l}", uebergeben},
-    {"{N:a} !übergibt|kopiert|schenkt|überreicht|vermacht|überlässt|vererbt {N:b} eine Liste , auf der die Zahlen {LL:l} stehen", uebergeben},
-    {"{N:a} !reicht weiter {N:b} eine Liste , auf dieser stehen die Zahlen {LL:l}", uebergeben},
-    {"{N:a} !reicht weiter {N:b} eine Liste , auf der die Zahlen {LL:l} stehen", uebergeben},
-    {"{N:a} !reicht {N:b} eine Liste weiter , auf dieser stehen die Zahlen {LL:l}", uebergeben},
-    {"{N:a} !reicht {N:b} eine Liste weiter , auf der die Zahlen {LL:l} stehen", uebergeben},
-    {"{N:a} !übergibt|kopiert|überreicht|überlässt {N:b} ihre|seine Liste", weitergeben, 0},
-    {"{N:a} !schenkt|vermacht|vererbt {N:b} ihre|seine Liste", weitergeben, 1},
-    {"{N:a} !reicht weiter {N:b} ihre|seine Liste", weitergeben, 0},
-    {"{N:a} !reicht {N:b} ihre|seine Liste weiter", weitergeben, 0},
+    {"{S:s} !übergibt|kopiert|schenkt|überreicht|vermacht|überlässt|vererbt {N:b} eine Liste , auf dieser stehen die Zahlen {LL:l}", uebergeben},
+    {"{S:s} !übergibt|kopiert|schenkt|überreicht|vermacht|überlässt|vererbt {N:b} eine Liste , auf der die Zahlen {LL:l} stehen", uebergeben},
+    {"{S:s} !reicht weiter {N:b} eine Liste , auf dieser stehen die Zahlen {LL:l}", uebergeben},
+    {"{S:s} !reicht weiter {N:b} eine Liste , auf der die Zahlen {LL:l} stehen", uebergeben},
+    {"{S:s} !reicht {N:b} eine Liste weiter , auf dieser stehen die Zahlen {LL:l}", uebergeben},
+    {"{S:s} !reicht {N:b} eine Liste weiter , auf der die Zahlen {LL:l} stehen", uebergeben},
+    {"{S:s} !übergibt|kopiert|überreicht|überlässt {N:b} ihre|seine Liste", weitergeben, 0},
+    {"{S:s} !schenkt|vermacht|vererbt {N:b} ihre|seine Liste", weitergeben, 1},
+    {"{S:s} !reicht weiter {N:b} ihre|seine Liste", weitergeben, 0},
+    {"{S:s} !reicht {N:b} ihre|seine Liste weiter", weitergeben, 0},
 
-    {"{N:a} !zeigt|präsentiert {N:b} diese Liste", zeigen},
-    {"{N:a} !verweist|zeigt auf {N:b} diese Liste", zeigen},
-    {"{N:a} !verweist|zeigt {N:b} auf diese Liste", zeigen},
-    {"{N:a} !teilt mit {N:b} diese Liste", zeigen},
-    {"{N:a} !teilt diese Liste mit {N:b}", zeigen},
-    {"{N:a} !teilt {N:b} diese Liste mit", zeigen},
-    {"{N:a} !führt vor {N:b} diese Liste", zeigen},
-    {"{N:a} !führt {N:b} diese Liste vor", zeigen},
+    {"{S:s} !zeigt|präsentiert {N:b} diese Liste", zeigen},
+    {"{S:s} !verweist|zeigt auf {N:b} diese Liste", zeigen},
+    {"{S:s} !verweist|zeigt {N:b} auf diese Liste", zeigen},
+    {"{S:s} !teilt mit {N:b} diese Liste", zeigen},
+    {"{S:s} !teilt diese Liste mit {N:b}", zeigen},
+    {"{S:s} !teilt {N:b} diese Liste mit", zeigen},
+    {"{S:s} !führt vor {N:b} diese Liste", zeigen},
+    {"{S:s} !führt {N:b} diese Liste vor", zeigen},
 
     {"{S:s} !löscht|entfernt|streicht|tilgt|verwirft {ART:a} letzte|letzten|letztes|letzter {K:k} der Liste", letztesLoeschen},
 

@@ -52,7 +52,8 @@ bool ausgabe(Satzbau& b, const Treffer& t, int modus, ast::Anweisungen& aus) {
 bool feldausgabe(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) {
     auto& a = neu<ast::Ausgabe>(b, aus);
     a.subjekt = b.subjekt(t['s']);
-    a.inhalt = b.arrayfeld(t['r'], b.name(t['s']));
+    // Bei einem Pronomen oder Plural-Subjekt bleibt der Name des Arrays leer: Gemeint ist das Feld jedes Subjekts.
+    a.inhalt = b.arrayfeld(t['r'], a.subjekt.art == ast::SubjektArt::NAME ? a.subjekt.namen.front() : ast::Name{});
     if (t.hat('b')) {
         a.bedingung = b.bedingung(t['b']);
         return a.bedingung != nullptr;
@@ -81,8 +82,12 @@ bool frage(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) {
     return true;
 }
 
-/** @brief Baut eine Antwort. @param b Satzbau. @param t Treffer: s Antwortender, r Rechner, z Text. @param aus Ziel. @return true. */
-bool antwort(Satzbau& b, const Treffer& t, int /*wert*/, ast::Anweisungen& aus) {
+/** @brief Baut eine Antwort. @param b Satzbau. @param t Treffer: s Antwortender, r Rechner, z Text. @param plural 1, wenn die Verben zum Rechner im Plural stehen. @param aus Ziel. @return false, wenn ihr Numerus nicht zum Rechner passt. */
+bool antwort(Satzbau& b, const Treffer& t, int plural, ast::Anweisungen& aus) {
+    // Der Musterabgleich prüft den Numerus nur beim Antwortenden ("s").
+    if (t.hat('r') && istPlural(b.satz(), t['r']) != (plural != 0)) {
+        return false;
+    }
     auto& a = neu<ast::Antwort>(b, aus);
     a.antwortender = b.subjekt(t['s']);
     a.text = b.text(t['z'].anfang);
@@ -104,7 +109,7 @@ constexpr int KLEIN = static_cast<int>(Ausgabemodus::KLEIN);
 constexpr Regel REGELN[] = {
     {"{S:s} !sagt|erzählt|nennt|meldet|verkündet|äußert {I:i}" WENN, ausgabe, NORMAL},
     {"{S:s} !sagt|erzählt|nennt|meldet|verkündet|äußert : {Z:z}" WENN, ausgabe, NORMAL},
-    {"{N:s} !gibt das {RF:r} aus" WENN, feldausgabe},
+    {"{S:s} !gibt das {RF:r} aus" WENN, feldausgabe},
     {"{S:s} !gibt {I:i} aus" WENN, ausgabe, NORMAL},
     {"{S:s} !gibt aus : {Z:z}" WENN, ausgabe, NORMAL},
     {"{S:s} !ruft|schreit|brüllt|grölt|kreischt|johlt|poltert|donnert {I:i}" WENN, ausgabe, GROSS},
@@ -129,8 +134,10 @@ constexpr Regel REGELN[] = {
     {"{S:s} !bittet {S:g} um Auskunft : {Z:z}", frage},
 
     {"{S:s} !antwortet|entgegnet|erwidert|kontert|versetzt : {Z:z}", antwort},
-    {"{S:r} ~rechnet|rechnen es aus|nach [ und merkt|merken sich das Ergebnis ]" ANTWORTET, antwort},
-    {"{S:r} ~berechnet|berechnen|ermittelt|ermitteln|errechnet|errechnen es [ und merkt|merken sich das Ergebnis ]" ANTWORTET, antwort},
+    {"{S:r} ~rechnet es aus|nach [ und merkt sich das Ergebnis ]" ANTWORTET, antwort, 0},
+    {"{S:r} ~rechnen es aus|nach [ und merken sich das Ergebnis ]" ANTWORTET, antwort, 1},
+    {"{S:r} ~berechnet|ermittelt|errechnet es [ und merkt sich das Ergebnis ]" ANTWORTET, antwort, 0},
+    {"{S:r} ~berechnen|ermitteln|errechnen es [ und merken sich das Ergebnis ]" ANTWORTET, antwort, 1},
 };
 #undef WENN
 #undef ANTWORTET

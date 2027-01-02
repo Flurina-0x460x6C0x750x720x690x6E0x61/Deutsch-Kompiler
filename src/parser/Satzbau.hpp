@@ -6,6 +6,7 @@
  */
 #include <functional>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -75,6 +76,18 @@ public:
     ast::Name name(std::size_t i, Rolle rolle = Rolle::VARIABLE);
     /** @brief Baut einen Namen aus einem Bereich mit oder ohne Artikel. @param b Bereich. @param rolle Verwendung. @return Name. */
     ast::Name name(Bereich b, Rolle rolle = Rolle::VARIABLE) { return name(b.ende - 1, rolle); }
+    /**
+     * @brief Baut ein Subjekt, für das der AST einen einzelnen Namen und jede andere Form getrennt führt (REQ-LEX-09).
+     * @param b Bereich eines Subjekts. @param einzeln Erhält den Namen; bleibt sonst leer.
+     * @param andere Erhält ein Pronomen oder ein Plural-Subjekt ("X und Y", "die zwei", "beide"); bleibt bei einem Namen leer.
+     */
+    void nameOderSubjekt(Bereich b, ast::Name& einzeln, std::optional<ast::Subjekt>& andere);
+    /**
+     * @brief Meldet ein Plural-Subjekt bei einer Anweisung, die nur ein einzelnes Subjekt haben kann, und legt dann einen FEHLER-Knoten an.
+     * @param b Bereich des Subjekts. @param grund Satz, der den Grund nennt. @param aus Erhält den Knoten.
+     * @return true, wenn das Subjekt im Plural steht.
+     */
+    bool lehnePluralAb(Bereich b, const std::string& grund, ast::Anweisungen& aus);
     /** @brief Baut einen Feldnamen und meldet verbotene. @param b Bereich. @param struktur Strukturname für die Meldung. @return Name. */
     ast::Name feldname(Bereich b, const std::string& struktur);
     /** @brief Baut einen Parameternamen aus einem Zitat. @param i Index des Zitats. @return Name; leer nach einer Meldung. */

@@ -190,19 +190,6 @@ private:
     bool mitPronomen_;
 };
 
-/** @brief Prüft, ob ein Subjekt mehrere Variablen nennt. @param s Satz. @param b Bereich des Subjekts. @return true bei einem Plural-Subjekt. */
-bool istPlural(const Satz& s, Bereich b) {
-    if (istWort(s, b.anfang, "beide")) {
-        return true;
-    }
-    for (std::size_t i = b.anfang; i < b.ende; ++i) {
-        if (istWort(s, i, "und") || (i == b.anfang + 1 && istWort(s, i, "zwei"))) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /** @brief Hängt Enden an. @param ziel Ziel. @param quelle Weitere Enden. */
 void ergaenze(Enden& ziel, const Enden& quelle) { ziel.insert(ziel.end(), quelle.begin(), quelle.end()); }
 
@@ -293,20 +280,12 @@ std::size_t endeDiese(const Satz& s, std::size_t i, std::size_t g) {
 }
 
 /**
- * @brief Sucht Enden einer Aufzählung.
+ * @brief Sucht Enden einer Aufzählung (EBNF argument_list, list_literal).
  * @param s Satz. @param i Anfang. @param g Grenze. @param mitFuer Glieder dürfen "für F.P" tragen. @param einzeln Ein einzelnes Glied genügt.
- * @param freieTrennung "und" darf mehrfach und das Komma auch zuletzt stehen; Glieder dürfen "diese zwei Zahlen" sein.
  * @param aus Erhält die Enden.
  */
-void endenAufzaehlung(const Satz& s, std::size_t i, std::size_t g, bool mitFuer, bool einzeln, bool freieTrennung, Enden& aus) {
-    if (i >= g) {
-        return;
-    }
-    Enden glied = enden(s, Teilart::WERT, i, g);
-    if (const std::size_t ende = endeDiese(s, i, g); freieTrennung && ende != 0) {
-        glied.push_back(ende);
-    }
-    for (std::size_t ende : glied) {
+void endenAufzaehlung(const Satz& s, std::size_t i, std::size_t g, bool mitFuer, bool einzeln, Enden& aus) {
+    for (std::size_t ende : enden(s, Teilart::WERT, i, g)) {
         if (mitFuer && ende + 1 < g && istWort(s, ende, "für") && istName(s, ende + 1)) {
             ende += 2;
         }
@@ -316,18 +295,43 @@ void endenAufzaehlung(const Satz& s, std::size_t i, std::size_t g, bool mitFuer,
         if (ende + 1 >= g) {
             continue;
         }
-        if (freieTrennung) {
-            if (istWort(s, ende, "und") || s[ende].art == TokenArt::KOMMA) {
-                endenAufzaehlung(s, ende + 1, g, false, true, true, aus);
-            }
-        } else if (s[ende].art == TokenArt::KOMMA) {
-            endenAufzaehlung(s, ende + 1, g, mitFuer, false, false, aus);
+        if (s[ende].art == TokenArt::KOMMA) {
+            endenAufzaehlung(s, ende + 1, g, mitFuer, false, aus);
         } else if (istWort(s, ende, "und")) {
             for (std::size_t letztes : enden(s, Teilart::WERT, ende + 1, g)) {
                 if (mitFuer && letztes + 1 < g && istWort(s, letztes, "für") && istName(s, letztes + 1)) {
                     letztes += 2;
                 }
                 aus.push_back(letztes);
+            }
+        }
+    }
+}
+
+/**
+ * @brief Sucht Enden der Werte vor "zusammen" (EBNF function_arith).
+ *
+ * Jedes Glied darf auch "diese zwei Zahlen" sein. In Funktionskörpern ist das Trennzeichen wahlfrei ("zählt A B zusammen"),
+ * außerhalb nicht. Jede Stelle wird nur einmal untersucht, damit lange Reihen ohne Trennzeichen schnell bleiben.
+ * @param s Satz. @param i Anfang. @param g Grenze. @param aus Erhält die Enden.
+ */
+void endenSummanden(const Satz& s, std::size_t i, std::size_t g, Enden& aus) {
+    std::vector<bool> beginnt(g + 1 - i, false);   // Stellen ab i, an denen ein Glied anfangen kann.
+    beginnt[0] = true;
+    for (std::size_t p = i; p < g; ++p) {
+        if (!beginnt[p - i]) {
+            continue;
+        }
+        Enden glied = enden(s, Teilart::WERT, p, g);
+        if (const std::size_t ende = endeDiese(s, p, g); ende != 0) {
+            glied.push_back(ende);
+        }
+        for (const std::size_t ende : glied) {
+            aus.push_back(ende);
+            if (ende < g && (s[ende].art == TokenArt::KOMMA || istWort(s, ende, "und"))) {
+                beginnt[ende + 1 - i] = true;
+            } else if (s.inFunktion) {
+                beginnt[ende - i] = true;
             }
         }
     }
@@ -378,8 +382,20 @@ void endenRechnung(const Satz& s, std::size_t i, std::size_t g, Enden& aus) {
     }
 }
 
-/** @brief Zerlegt eine Aufzählung ab einer Stelle. @param s Satz. @param i Anfang. @param g Ende der Aufzählung. @param aus Erhält die Glieder. @return true, wenn der Rest vollständig zerlegt ist. */
-bool gliedere(const Satz& s, std::size_t i, std::size_t g, std::vector<Aufzaehlungsglied>& aus) {
+/**
+ * @brief Zerlegt eine Aufzählung ab einer Stelle.
+ *
+ * Auslegung: Ohne Trennzeichen könnte "Pauls Alter" auch zwei Werte meinen. Der längste Wert hat Vorrang (EBNF: längste
+ * Ableitung), deshalb bleiben "Pauls Alter", "Hans Alter" und "Alter von Max" ein Feldzugriff; für zwei Werte steht dort ein
+ * Komma oder "und".
+ * @param s Satz. @param i Anfang. @param g Ende der Aufzählung. @param ohneTrennung Zwischen zwei Gliedern darf das Trennzeichen fehlen.
+ * @param erfolglos Stellen, ab denen der Rest nachweislich nicht zerlegbar ist. @param aus Erhält die Glieder.
+ * @return true, wenn der Rest vollständig zerlegt ist.
+ */
+bool gliedere(const Satz& s, std::size_t i, std::size_t g, bool ohneTrennung, std::vector<bool>& erfolglos, std::vector<Aufzaehlungsglied>& aus) {
+    if (i >= g || erfolglos[i]) {
+        return false;
+    }
     const std::size_t diese = endeDiese(s, i, g);
     for (const std::size_t wertende : diese != 0 ? Enden{diese} : enden(s, Teilart::WERT, i, g)) {
         Aufzaehlungsglied glied{{i, wertende}, 0, diese != 0};
@@ -389,11 +405,16 @@ bool gliedere(const Satz& s, std::size_t i, std::size_t g, std::vector<Aufzaehlu
             ende += 2;
         }
         aus.push_back(glied);
-        if (ende == g || ((s[ende].art == TokenArt::KOMMA || istWort(s, ende, "und")) && gliedere(s, ende + 1, g, aus))) {
+        if (ende == g) {
+            return true;
+        }
+        const bool trennung = s[ende].art == TokenArt::KOMMA || istWort(s, ende, "und");
+        if ((trennung || ohneTrennung) && gliedere(s, trennung ? ende + 1 : ende, g, ohneTrennung, erfolglos, aus)) {
             return true;
         }
         aus.pop_back();
     }
+    erfolglos[i] = true;
     return false;
 }
 
@@ -461,9 +482,10 @@ bool istRechenzeichen(const Satz& s, std::size_t i) {
            istWort(s, i, "plus") || istWort(s, i, "minus") || istWort(s, i, "mal") || istWort(s, i, "durch");
 }
 
-std::vector<Aufzaehlungsglied> zerlegeAufzaehlung(const Satz& s, Bereich bereich) {
+std::vector<Aufzaehlungsglied> zerlegeAufzaehlung(const Satz& s, Bereich bereich, bool summanden) {
     std::vector<Aufzaehlungsglied> glieder;
-    gliedere(s, bereich.anfang, bereich.ende, glieder);
+    std::vector<bool> erfolglos(bereich.ende, false);
+    gliedere(s, bereich.anfang, bereich.ende, summanden && s.inFunktion, erfolglos, glieder);
     return glieder;
 }
 
@@ -558,6 +580,7 @@ std::vector<std::size_t> enden(const Satz& s, Teilart art, std::size_t i, std::s
     case Teilart::OPERAND:
         wenn(istWort(s, i, "dies") || istPersonalpronomen(s, i));
         if (artikel && i + 1 < g) {
+            wenn(istWort(s, i + 1, "dies"), 2);
             endenWert(s, i + 1, g, aus);
         }
         endenWert(s, i, g, aus);
@@ -609,13 +632,13 @@ std::vector<std::size_t> enden(const Satz& s, Teilart art, std::size_t i, std::s
         wenn(artikel);
         break;
     case Teilart::ARGUMENTE:
-        endenAufzaehlung(s, i, g, true, true, false, aus);
+        endenAufzaehlung(s, i, g, true, true, aus);
         break;
     case Teilart::WERTELISTE:
-        endenAufzaehlung(s, i, g, false, false, false, aus);
+        endenAufzaehlung(s, i, g, false, false, aus);
         break;
     case Teilart::SUMMANDEN:
-        endenAufzaehlung(s, i, g, false, true, true, aus);
+        endenSummanden(s, i, g, aus);
         break;
     case Teilart::FELDANGABE:
     case Teilart::ELEMENT:

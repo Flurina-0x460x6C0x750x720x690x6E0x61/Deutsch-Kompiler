@@ -183,7 +183,7 @@ bool Schreiber::schreibeZuweisung(const Anweisung& a, std::size_t tiefe) {
     case AnweisungsArt::STRUKTUR_INSTANZ: {
         const auto& s = als<StrukturInstanz>(a);
         zeile(tiefe, "STRUKTUR_INSTANZ");
-        angabe("variable", s.variable.text);
+        angabe("variable", s.subjekt ? alsText(*s.subjekt) : s.variable.text);
         angabe("struktur", s.struktur.text);
         for (const FeldInit& f : s.felder) {
             zeile(tiefe + 1, "FELD");
@@ -357,7 +357,7 @@ bool Schreiber::schreibeAblauf(const Anweisung& a, std::size_t tiefe) {
         angabe("ziel", f.ziel ? alsText(*f.ziel) : std::string());
         angabe("nomen", f.nomen);
         schalter("uebergabe", f.istUebergabe);
-        angabe("uebergebender", f.uebergebender.text);
+        angabe("uebergebender", f.uebergebende ? alsText(*f.uebergebende) : f.uebergebender.text);
         angabe("zurueckgebende", f.zurueckgebende.text);
         return true;
     }
@@ -375,7 +375,7 @@ void Schreiber::schreibeListen(const Anweisung& a, std::size_t tiefe) {
     case AnweisungsArt::LISTE_UEBERGEBEN: {
         const auto& l = als<ListeUebergeben>(a);
         zeile(tiefe, "LISTE_UEBERGEBEN");
-        angabe("geber", l.geber.text);
+        angabe("geber", l.subjekt ? alsText(*l.subjekt) : l.geber.text);
         angabe("empfaenger", l.empfaenger.text);
         angabe("elemente", alsListe(l.elemente));
         break;
@@ -383,14 +383,14 @@ void Schreiber::schreibeListen(const Anweisung& a, std::size_t tiefe) {
     case AnweisungsArt::LISTE_WEITERGEBEN: {
         const auto& l = als<ListeWeitergeben>(a);
         zeile(tiefe, "LISTE_WEITERGEBEN");
-        angabe("geber", l.geber.text);
+        angabe("geber", l.subjekt ? alsText(*l.subjekt) : l.geber.text);
         angabe("empfaenger", l.empfaenger.text);
         schalter("quelleLeeren", l.quelleLeeren);
         break;
     }
     case AnweisungsArt::LISTE_ZEIGEN:
         zeile(tiefe, "LISTE_ZEIGEN");
-        angabe("quelle", als<ListeZeigen>(a).quelle.text);
+        angabe("quelle", als<ListeZeigen>(a).subjekt ? alsText(*als<ListeZeigen>(a).subjekt) : als<ListeZeigen>(a).quelle.text);
         angabe("ziel", als<ListeZeigen>(a).ziel.text);
         break;
     case AnweisungsArt::LISTE_LETZTES_LOESCHEN:

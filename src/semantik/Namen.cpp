@@ -322,19 +322,30 @@ Ziel Analyse::zielElement(const ast::Ausdruck& element) {
         return mitNomen(z, f.feld.text, f.feld.stelle);
     }
     const auto& e = ast::als<ast::ElementAusdruck>(element);
-    const std::optional<VarId> v = verlangeVariable(e.behaelter);
+    std::optional<VarId> v;
+    z.name = e.behaelter.text;
+    Quellposition stelle = e.behaelter.stelle;
+    if (e.behaelter.text.empty()) {   // Plural-Subjekt: gemeint ist das Element des gerade ausgegebenen Subjekts.
+        stelle = element.stelle;
+        const std::optional<Ziel> bezug = bezugsziel(subjektnummer_, "Element", stelle);
+        if (bezug && bezug->art == Ziel::Art::VARIABLE) {
+            v = bezug->variable;
+            z.name = vars_[*v].name;
+        }
+    } else {
+        v = verlangeVariable(e.behaelter);
+    }
     if (!v) {
         return z;
     }
     z.variable = *v;
-    z.name = e.behaelter.text;
     const Typ& typ = vars_[*v].typ;
     if (typ.art == TypArt::UNBEKANNT) {
         return z;
     }
     if (e.worin == ast::ElementArt::STRUKTUR) {
         if (typ.art != TypArt::STRUKTUR) {
-            melde(FEHLER_KEINE_STRUKTUR, e.behaelter.stelle, {{"Name", e.behaelter.text}});
+            melde(FEHLER_KEINE_STRUKTUR, stelle, {{"Name", z.name}});
             return z;
         }
         const std::optional<std::uint32_t> nummer = feldnummer(typ, e.feld.text);
@@ -350,19 +361,19 @@ Ziel Analyse::zielElement(const ast::Ausdruck& element) {
     z.zeile = e.zeile.get();
     if (e.worin == ast::ElementArt::LISTE) {
         if (typ.art != TypArt::LISTE) {
-            melde(FEHLER_KEINE_LISTE, e.behaelter.stelle, {{"Name", e.behaelter.text}});
+            melde(FEHLER_KEINE_LISTE, stelle, {{"Name", z.name}});
             return z;
         }
         z.art = Ziel::Art::LISTENELEMENT;
         return z;
     }
     if (typ.art != TypArt::ARRAY) {
-        melde(FEHLER_KEIN_ARRAY, e.behaelter.stelle, {{"Name", e.behaelter.text}});
+        melde(FEHLER_KEIN_ARRAY, stelle, {{"Name", z.name}});
         return z;
     }
     if ((typ.zeilen > 0) != (e.zeile != nullptr)) {
         melde(FEHLER_ARRAYDIMENSION, element.stelle,
-              {{"Name", e.behaelter.text},
+              {{"Name", z.name},
                {"eine Dimension/zwei Dimensionen", typ.zeilen > 0 ? "zwei Dimensionen" : "eine Dimension"}});
         return z;
     }
@@ -403,6 +414,20 @@ std::vector<Ziel> Analyse::loeseSubjektAuf(const ast::Subjekt& subjekt, bool anl
     return ziele;
 }
 
+/** @brief Liefert die Namen eines Subjekts, auch hinter "die zwei" und Pronomen. @param subjekt Subjekt. @return Namen. */
+std::vector<ast::Name> Analyse::namenVon(const ast::Subjekt& subjekt) {
+    if (subjekt.art == ast::SubjektArt::NAME || subjekt.art == ast::SubjektArt::MEHRERE) {
+        return subjekt.namen;
+    }
+    std::vector<ast::Name> namen;
+    for (const Ziel& z : loeseSubjektAuf(subjekt, false)) {
+        if (z.art == Ziel::Art::VARIABLE) {
+            namen.push_back({vars_[z.variable].name, z.stelle});
+        }
+    }
+    return namen;
+}
+
 /** @brief Ermittelt die Art eines schon bestehenden Ziels, ohne etwas anzulegen oder zu melden. @param subjekt Subjekt. @return Gemeinsame Art aller Ziele oder nullopt. */
 std::optional<Wertart> Analyse::bekannteArt(const ast::Subjekt& subjekt) {
     ++stumm_;
@@ -438,7 +463,8 @@ std::vector<Ziel> Analyse::zweiErwaehnte(const ast::Subjekt& subjekt) {
                     hier.push_back(v);
                 }
             }
-            gefunden.insert(gefunden.begin(), hier.begin(), hier.end());
+            hier.insert(hier.end(), gefunden.begin(), gefunden.end());
+            gefunden = std::move(hier);
         }
     }
     std::vector<Ziel> ziele;
@@ -499,15 +525,13 @@ void Analyse::setzeSubjekt(const std::vector<Ziel>& ziele) {
     k_.subjekt.clear();
     for (const Ziel& z : ziele) {
         Bezug b;
-        if (z.art == Ziel::Art::FEHLER) {
+        if (z.art == Ziel::Art::FEHLER && !z.name.empty()) {
             b.name = {z.name, z.stelle};
-        } else {
+        } else {   // Ohne Namen ist der Fehler schon gemeldet; das Pronomen meldet ihn nicht noch einmal.
             b.ziel = z;
             b.ziel->neu = false;
         }
-        if (b.ziel || !z.name.empty()) {
-            k_.subjekt.push_back(std::move(b));
-        }
+        k_.subjekt.push_back(std::move(b));
     }
 }
 
@@ -664,9 +688,12 @@ void Analyse::wendeWirkungAn(const Wirkung& wirkung) {
         z.wert.reset();
         z.inhalt = nullptr;
         z.belegt = z.belegt == Sicher::NIE ? Sicher::VIELLEICHT : z.belegt;
+        if (vars_[v].typ.art == TypArt::LISTE) {
+            k_.zustand.listen[z.objekt] = nullptr;
+        }
     }
-    if (wirkung.listen || wirkung.verweise) {
-        k_.zustand.verweiseUnklar = true;
+    k_.zustand.verweiseUnklar = k_.zustand.verweiseUnklar || wirkung.verweise;
+    if (wirkung.verweise || (wirkung.listen && k_.zustand.verweiseUnklar)) {
         for (auto& [objekt, inhalt] : k_.zustand.listen) {
             inhalt = nullptr;
         }
@@ -691,9 +718,13 @@ void Analyse::merkeSchreiben(VarId variable, Quellposition stelle) {
     }
     // Ein Referenzparameter kann dieselbe Variable meinen wie eine globale oder ein anderer Referenzparameter.
     for (auto& [v, y] : k_.zustand.variablen) {
-        if (v != variable && (vars_[v].istReferenz || (vars_[v].istGlobal && geschrieben.istReferenz))) {
+        const bool beideListen = vars_[v].typ.art == TypArt::LISTE && geschrieben.typ.art == TypArt::LISTE;
+        if (v != variable && (vars_[v].istReferenz || (vars_[v].istGlobal && (geschrieben.istReferenz || beideListen)))) {
             y.wert.reset();
             y.inhalt = nullptr;
+            if (beideListen) {
+                k_.zustand.listen[y.objekt] = nullptr;
+            }
         }
     }
 }

@@ -104,6 +104,7 @@ Blockergebnis Satzbau::parse(std::string_view text, quelle::Quellposition anfang
     lexer::Lexergebnis gelext = lexer::lexe(text, anfang, sammler_);
     Blockergebnis ergebnis;
     satz_.token = &gelext.token;
+    satz_.inFunktion = kontext_.inFunktion;
     std::size_t i = 0;
     bool fertig = false;
     while (!fertig && gelext.token[i].art != TokenArt::DATEIENDE) {
